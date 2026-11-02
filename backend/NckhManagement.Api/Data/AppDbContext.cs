@@ -1,9 +1,34 @@
 using Microsoft.EntityFrameworkCore;
+using NckhManagement.Api.Models.Entities;
 
 namespace NckhManagement.Api.Data;
 
 public class AppDbContext : DbContext
 {
+    public DbSet<NguoiDung> NguoiDungs => Set<NguoiDung>();
+    public DbSet<DotDangKy> DotDangKys => Set<DotDangKy>();
+    public DbSet<MocThoiGian> MocThoiGians => Set<MocThoiGian>();
+    public DbSet<TieuChiRubric> TieuChiRubrics => Set<TieuChiRubric>();
+    public DbSet<DeTai> DeTais => Set<DeTai>();
+    public DbSet<CauHinhDot> CauHinhDots => Set<CauHinhDot>();
+    public DbSet<HoiDong> HoiDongs => Set<HoiDong>();
+    public DbSet<ThanhVienHoiDong> ThanhVienHoiDongs => Set<ThanhVienHoiDong>();
+    public DbSet<LichBaoVe> LichBaoVes => Set<LichBaoVe>();
+    public DbSet<NhatKyHeThong> NhatKyHeThongs => Set<NhatKyHeThong>();
+    public DbSet<ThongBao> ThongBaos => Set<ThongBao>();
+    public DbSet<MauThongBao> MauThongBaos => Set<MauThongBao>();
+    public DbSet<VaiTroGiangVien> VaiTroGiangViens => Set<VaiTroGiangVien>();
+    public DbSet<PhienBanDeTai> PhienBanDeTais => Set<PhienBanDeTai>();
+    public DbSet<NhomSinhVien> NhomSinhViens => Set<NhomSinhVien>();
+    public DbSet<ThanhVienNhom> ThanhVienNhoms => Set<ThanhVienNhom>();
+    public DbSet<TaiLieu> TaiLieus => Set<TaiLieu>();
+    public DbSet<PhanBienTaiLieu> PhanBienTaiLieus => Set<PhanBienTaiLieu>();
+    public DbSet<GiaiDoan> GiaiDoans => Set<GiaiDoan>();
+    public DbSet<CongViec> CongViecs => Set<CongViec>();
+    public DbSet<BinhLuan> BinhLuans => Set<BinhLuan>();
+    public DbSet<NghiemThu> NghiemThus => Set<NghiemThu>();
+    public DbSet<CamDangKy> CamDangKys => Set<CamDangKy>();
+
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
