@@ -24,4 +24,5 @@ public class LichBaoVe
     public DeTai DeTai { get; set; } = null!;
     public NguoiDung? NguoiXacNhanChinhSua { get; set; }
     public NguoiDung? NguoiChotDiem { get; set; }
+    public ICollection<YeuCau> YeuCaus { get; set; } = new List<YeuCau>();
 }

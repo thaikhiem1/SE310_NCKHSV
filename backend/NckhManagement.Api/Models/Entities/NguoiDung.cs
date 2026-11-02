@@ -40,4 +40,7 @@ public class NguoiDung
     public ICollection<NghiemThu> NghiemThusDaDanhGia { get; set; } = new List<NghiemThu>();
     public ICollection<CamDangKy> CamDangKySinhViens { get; set; } = new List<CamDangKy>();
     public ICollection<CamDangKy> CamDangKyMienTrus { get; set; } = new List<CamDangKy>();
+    public ICollection<YeuCau> YeuCausDaGui { get; set; } = new List<YeuCau>();
+    public ICollection<YeuCau> YeuCausDaDuyet { get; set; } = new List<YeuCau>();
+    public ICollection<LichSuCauHinhDot> LichSuCauHinhDots { get; set; } = new List<LichSuCauHinhDot>();
 }

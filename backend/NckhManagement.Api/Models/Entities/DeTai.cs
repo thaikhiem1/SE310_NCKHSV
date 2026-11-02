@@ -33,4 +33,5 @@ public class DeTai
     public ICollection<TaiLieu> TaiLieus { get; set; } = new List<TaiLieu>();
     public ICollection<GiaiDoan> GiaiDoans { get; set; } = new List<GiaiDoan>();
     public ICollection<NghiemThu> NghiemThus { get; set; } = new List<NghiemThu>();
+    public ICollection<YeuCau> YeuCaus { get; set; } = new List<YeuCau>();
 }

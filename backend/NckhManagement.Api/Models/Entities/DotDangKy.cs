@@ -26,4 +26,6 @@ public class DotDangKy
     public ICollection<NhomSinhVien> NhomSinhViens { get; set; } = new List<NhomSinhVien>();
     public ICollection<CamDangKy> CamDangKyDotPhatSinhs { get; set; } = new List<CamDangKy>();
     public ICollection<CamDangKy> CamDangKyDotBatDaus { get; set; } = new List<CamDangKy>();
+    public ICollection<YeuCau> YeuCaus { get; set; } = new List<YeuCau>();
+    public ICollection<LichSuCauHinhDot> LichSuCauHinhDots { get; set; } = new List<LichSuCauHinhDot>();
 }
