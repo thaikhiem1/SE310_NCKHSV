@@ -10,7 +10,7 @@ export const adminNavItems: AdminNavItem[] = [
   { label: 'Quản lý tài khoản', to: '/admin/accounts' },
   { label: 'Phân công vai trò nghiệp vụ', to: '/admin/role-assignments' },
   { label: 'Danh sách Đợt', to: '/admin/rounds' },
-  { label: 'Cấu hình Đợt (wizard)', to: '/admin/round-config' },
+  { label: 'Cấu hình đợt', to: '/admin/round-config' },
   { label: 'Đề xuất sửa cấu hình giữa Đợt', to: '/admin/config-requests' },
   { label: 'Nhật ký audit', to: '/admin/audit-logs', title: 'Nhật ký hệ thống' },
   { label: 'Kho lưu trữ & tra cứu', to: '/admin/archive' },

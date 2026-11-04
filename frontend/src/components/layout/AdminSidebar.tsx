@@ -36,6 +36,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
               <li key={item.to}>
                 <NavLink
                   to={item.to}
+                  end={item.to === '/admin/rounds'}
                   onClick={onClose}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-lg px-3 py-3 text-base transition-colors ${

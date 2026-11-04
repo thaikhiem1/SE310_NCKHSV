@@ -165,7 +165,11 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasIndex("MaNguoiMienTru");
 
-                    b.HasIndex("MaSinhVien");
+                    b.HasIndex("MaSinhVien")
+                        .HasDatabaseName("IX_camdangky_masinhvien");
+
+                    b.HasIndex("MaSinhVien", "MaNghiemThu")
+                        .IsUnique();
 
                     b.ToTable("camdangky", null, t =>
                         {
@@ -549,6 +553,11 @@ namespace NckhManagement.Api.Migrations
                     b.HasIndex("ThuTuKichHoat")
                         .IsUnique();
 
+                    b.HasIndex("TrangThai")
+                        .IsUnique()
+                        .HasDatabaseName("ux_dotdangky_one_active")
+                        .HasFilter("trangthai = 'DaKichHoat' AND daxoa = false");
+
                     b.ToTable("dotdangky", null, t =>
                         {
                             t.HasCheckConstraint("ck_dotdangky_trangthai", "trangthai IN ('Nhap', 'DaKichHoat', 'KetThuc')");
@@ -918,7 +927,11 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasKey("MaMoc");
 
-                    b.HasIndex("MaDot");
+                    b.HasIndex("MaDot")
+                        .HasDatabaseName("IX_mocthoigian_madot");
+
+                    b.HasIndex("MaDot", "LoaiMoc")
+                        .IsUnique();
 
                     b.ToTable("mocthoigian", (string)null);
                 });
