@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Helpers;
+using NckhManagement.Api.Services;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 DotNetEnv.Env.TraversePath().NoClobber().Load();
@@ -22,6 +23,8 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()));
+
+builder.Services.AddScoped<NhatKyHeThongService>();
 
 var app = builder.Build();
 

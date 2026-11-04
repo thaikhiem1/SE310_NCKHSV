@@ -1138,7 +1138,10 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasIndex("MaNguoiDung");
 
-                    b.ToTable("nhatkyhethong", (string)null);
+                    b.ToTable("nhatkyhethong", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_nhatkyhethong_hanhdong", "hanhdong IN ('LOGIN', 'LOGOUT', 'VIEW', 'ADD', 'UPDATE', 'CANCEL', 'LOCK', 'UNLOCK', 'AUTO_LOCK', 'DELETE', 'EXPORT', 'APPROVE', 'REJECT')");
+                        });
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.NhomSinhVien", b =>
