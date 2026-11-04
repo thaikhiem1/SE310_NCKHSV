@@ -24,6 +24,7 @@ function LegacyRegistrationConfigurationRedirect() {
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
       </Route>
