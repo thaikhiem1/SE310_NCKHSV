@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using NckhManagement.Api.Models.DTOs.Requests;
 using NckhManagement.Api.Models.DTOs.Responses;
 using NckhManagement.Api.Services;
@@ -6,6 +8,7 @@ using NckhManagement.Api.Services;
 namespace NckhManagement.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin,Khoa")]
 [Route("api/v1/audit-logs")]
 public class NhatKyHeThongController : ControllerBase
 {
@@ -15,7 +18,7 @@ public class NhatKyHeThongController : ControllerBase
     {
         _service = service;
     }
-
+    
     [HttpGet]
     public async Task<ActionResult<PagedResult<NhatKyHeThongListItem>>> GetList(
         [FromQuery] NhatKyHeThongQuery query, CancellationToken ct)
