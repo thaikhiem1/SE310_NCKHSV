@@ -1,0 +1,8 @@
+// Chạy Script này để Auto Seed đợt:
+Tại root:
+
+$dbUser = (docker exec nckh-postgres printenv POSTGRES_USER).Trim()
+$dbName = (docker exec nckh-postgres printenv POSTGRES_DB).Trim()
+
+Get-Content "scripts/seed_registration_2022_2026.sql" -Raw -Encoding UTF8 |
+    docker exec -i nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -1
