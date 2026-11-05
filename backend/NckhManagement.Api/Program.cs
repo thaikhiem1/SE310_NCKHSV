@@ -45,6 +45,8 @@ builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
 
+builder.Services.AddScoped<IAuthService, AuthService>();
+
 const string FrontendCorsPolicy = "Frontend";
 var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? string.Empty)
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
