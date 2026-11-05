@@ -95,6 +95,17 @@ public class ThongBaoConfiguration : IEntityTypeConfiguration<ThongBao>
             .HasConstraintName("thongbao_manguoidung_fkey")
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(x => x.MaMau).HasColumnName("mamau");
+        builder.Property(x => x.MaSuKien).HasColumnName("masukien").HasMaxLength(120);
+        builder.Property(x => x.LoiGui).HasColumnName("loigui").HasMaxLength(1000);
+        builder.HasOne(x => x.MauThongBao).WithMany().HasForeignKey(x => x.MaMau)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => new { x.MaSuKien, x.MaNguoiDung, x.KenhGui })
+            .IsUnique().HasFilter("masukien IS NOT NULL")
+            .HasDatabaseName("uq_thongbao_sukien_nguoinhan_kenh");
+        builder.HasIndex(x => new { x.MaNguoiDung, x.DaDoc, x.NgayTao })
+            .HasDatabaseName("ix_thongbao_hopthu");
+
         builder.HasOne(notification => notification.MocThoiGian)
             .WithMany(milestone => milestone.ThongBaos)
             .HasForeignKey(notification => notification.MaMoc)

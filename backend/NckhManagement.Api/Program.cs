@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Helpers;
+using NckhManagement.Api.Services.Notifications;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 DotNetEnv.Env.TraversePath().NoClobber().Load();
@@ -8,6 +9,7 @@ DotNetEnv.Env.TraversePath().NoClobber().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddNotificationFeature();
 builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -31,6 +33,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(FrontendCorsPolicy);
+// Khi ghép UC01–03: đặt UseAuthentication() trước middleware feature này.
+app.UseNotificationFeature();
 
 app.MapControllers();
 

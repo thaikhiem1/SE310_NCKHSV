@@ -1544,9 +1544,18 @@ namespace NckhManagement.Api.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("loaithongbao");
 
+                    b.Property<string>("LoiGui")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("loigui");
+
                     b.Property<long?>("MaDoiTuong")
                         .HasColumnType("bigint")
                         .HasColumnName("madoituong");
+
+                    b.Property<int?>("MaMau")
+                        .HasColumnType("integer")
+                        .HasColumnName("mamau");
 
                     b.Property<int?>("MaMoc")
                         .HasColumnType("integer")
@@ -1555,6 +1564,11 @@ namespace NckhManagement.Api.Migrations
                     b.Property<int>("MaNguoiDung")
                         .HasColumnType("integer")
                         .HasColumnName("manguoidung");
+
+                    b.Property<string>("MaSuKien")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("masukien");
 
                     b.Property<DateTimeOffset?>("NgayGui")
                         .HasColumnType("timestamp with time zone")
@@ -1595,9 +1609,17 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasKey("MaThongBao");
 
+                    b.HasIndex("MaMau");
+
                     b.HasIndex("MaMoc");
 
-                    b.HasIndex("MaNguoiDung");
+                    b.HasIndex("MaNguoiDung", "DaDoc", "NgayTao")
+                        .HasDatabaseName("ix_thongbao_hopthu");
+
+                    b.HasIndex("MaSuKien", "MaNguoiDung", "KenhGui")
+                        .IsUnique()
+                        .HasDatabaseName("uq_thongbao_sukien_nguoinhan_kenh")
+                        .HasFilter("masukien IS NOT NULL");
 
                     b.ToTable("thongbao", null, t =>
                         {
@@ -2321,6 +2343,11 @@ namespace NckhManagement.Api.Migrations
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.ThongBao", b =>
                 {
+                    b.HasOne("NckhManagement.Api.Models.Entities.MauThongBao", "MauThongBao")
+                        .WithMany()
+                        .HasForeignKey("MaMau")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("NckhManagement.Api.Models.Entities.MocThoiGian", "MocThoiGian")
                         .WithMany("ThongBaos")
                         .HasForeignKey("MaMoc")
@@ -2333,6 +2360,8 @@ namespace NckhManagement.Api.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("thongbao_manguoidung_fkey");
+
+                    b.Navigation("MauThongBao");
 
                     b.Navigation("MocThoiGian");
 

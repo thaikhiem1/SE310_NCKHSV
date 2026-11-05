@@ -19,7 +19,11 @@ public class ThongBao
     public bool DaDoc { get; set; }
     public DateTimeOffset? NgayGui { get; set; }
     public DateTimeOffset NgayTao { get; set; }
+    public int? MaMau { get; set; }
+    public string? MaSuKien { get; set; }
+    public string? LoiGui { get; set; }
 
+    public MauThongBao? MauThongBao { get; set; }
     public NguoiDung NguoiDung { get; set; } = null!;
     public MocThoiGian? MocThoiGian { get; set; }
 }

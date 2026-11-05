@@ -1,1 +1,22 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  --color-primary: #1e4fb8;
+  --color-primary-dark: #1a3a85;
+  --color-primary-soft: #e3eafa;
+  --color-page: #f5f7fa;
+  --color-ink: #1f2937;
+  --color-pending: #6b7280;
+  --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-danger: #dc2626;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
