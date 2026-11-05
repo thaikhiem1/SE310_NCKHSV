@@ -29,7 +29,9 @@ export function preCheck(w: RegistrationWizard, startIso: string, endIso: string
     errors.push('Tổng trọng số ba tiêu chí phải bằng 100%.')
 
   const grades = [...s.thangXepLoai].sort((a, b) => a.tu - b.tu)
-  if (grades.length === 0 || grades[0].tu !== 0 || grades[grades.length - 1].den !== 10 ||
+  if (s.thangXepLoai.some(g => Number.isNaN(g.tu) || Number.isNaN(g.den)))
+    errors.push('Thang xếp loại: nhập đủ điểm "Từ" và "Đến" cho mọi xếp loại.')
+  else if (grades.length === 0 || grades[0].tu !== 0 || grades[grades.length - 1].den !== 10 ||
       grades.some((g, i) => g.tu >= g.den || (i > 0 && grades[i - 1].den !== g.tu)))
     errors.push('Thang xếp loại phải phủ liên tục từ 0 đến 10, không chồng lấn.')
 

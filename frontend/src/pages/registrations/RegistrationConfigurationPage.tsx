@@ -65,7 +65,11 @@ export default function RegistrationConfigurationPage() {
     if (readOnly) return
     setWizard(current => update(current)); setValidation(null); setMessage('')
   }
+  // Ô điểm để trống được lưu tạm là NaN (không ép về 0) nên phải chặn trước khi gửi lên máy chủ.
+  const blankGradeMessage = 'Thang xếp loại: nhập đủ điểm "Từ" và "Đến" cho mọi xếp loại.'
+  const hasBlankGrade = () => wizard.chamDiem.thangXepLoai.some(g => Number.isNaN(g.tu) || Number.isNaN(g.den))
   const save = async () => {
+    if (hasBlankGrade()) { setError(blankGradeMessage); return }
     setBusy(true); setError(''); setMessage('')
     try {
       await registrationService.saveWizard(registrationId, wizard)
@@ -74,6 +78,7 @@ export default function RegistrationConfigurationPage() {
     finally { setBusy(false) }
   }
   const check = async (activate = false) => {
+    if (!readOnly && hasBlankGrade()) { setError(blankGradeMessage); return }
     setBusy(true); setError(''); setMessage(''); setValidation(null)
     try {
       if (!readOnly) await registrationService.saveWizard(registrationId, wizard)
@@ -156,9 +161,9 @@ export default function RegistrationConfigurationPage() {
                 <label className="text-sm">Xếp loại<input className={inputClass} value={grade.ten} onChange={e => edit(w => ({ ...w, chamDiem: { ...w.chamDiem,
                   thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) => i === index ? { ...g, ten: e.target.value } : g) } }))} /></label>
                 {(['tu', 'den'] as const).map(key => <label className="text-sm" key={key}>{key === 'tu' ? 'Từ điểm' : 'Đến điểm'}
-                  <input type="number" step="0.01" min="0" max="10" className={inputClass} value={grade[key]}
+                  <input type="number" step="0.01" min="0" max="10" className={inputClass} value={Number.isNaN(grade[key]) ? '' : grade[key]}
                     onChange={e => edit(w => ({ ...w, chamDiem: { ...w.chamDiem, thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) =>
-                      i === index ? { ...g, [key]: Number(e.target.value) } : g) } }))} /></label>)}
+                      i === index ? { ...g, [key]: e.target.value === '' ? Number.NaN : Number(e.target.value) } : g) } }))} /></label>)}
               </div>)}</div></div>
           </div>}
           {step === 3 && <div className="max-w-3xl space-y-6">

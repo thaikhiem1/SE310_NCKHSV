@@ -21,8 +21,10 @@ function getPageWindow(page: number, totalPages: number): (number | null)[] {
   return result
 }
 
-const buttonClass =
-  'min-w-9 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-base transition-colors hover:bg-page disabled:cursor-not-allowed disabled:opacity-50'
+const baseButtonClass =
+  'min-w-9 rounded-lg border px-3 py-1.5 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+const buttonClass = `${baseButtonClass} border-gray-200 bg-white hover:bg-page`
+const activeButtonClass = `${baseButtonClass} border-primary bg-primary font-semibold text-white`
 
 export default function Pagination({
   page,
@@ -77,9 +79,7 @@ export default function Pagination({
                 key={p}
                 type="button"
                 aria-current={p === page ? 'page' : undefined}
-                className={`${buttonClass} ${
-                  p === page ? 'border-primary bg-primary text-white hover:bg-primary' : ''
-                }`}
+                className={p === page ? activeButtonClass : buttonClass}
                 onClick={() => onPageChange(p)}
               >
                 {p}

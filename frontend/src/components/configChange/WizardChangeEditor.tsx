@@ -245,9 +245,9 @@ export default function WizardChangeEditor({ base, value, onChange, now }: Wizar
                         thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) => (i === index ? { ...g, ten: e.target.value } : g)) } }))} />
                     {(['tu', 'den'] as const).map(key => (
                       <input key={key} type="number" step="0.01" min="0" max="10" className={inputClass}
-                        aria-label={key === 'tu' ? 'Từ điểm' : 'Đến điểm'} value={grade[key]}
+                        aria-label={key === 'tu' ? 'Từ điểm' : 'Đến điểm'} value={Number.isNaN(grade[key]) ? '' : grade[key]}
                         onChange={e => update(w => ({ ...w, chamDiem: { ...w.chamDiem,
-                          thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) => (i === index ? { ...g, [key]: Number(e.target.value) } : g)) } }))} />
+                          thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) => (i === index ? { ...g, [key]: e.target.value === '' ? Number.NaN : Number(e.target.value) } : g)) } }))} />
                     ))}
                   </div>
                 ))}

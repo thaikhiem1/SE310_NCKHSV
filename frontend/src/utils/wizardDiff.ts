@@ -46,7 +46,9 @@ export const fmtDate = (iso: string | null): string => {
 const fmtNum = (value: number | null): string => (value === null || value === undefined ? DASH : String(value))
 const fmtBool = (value: boolean | null): string => (value === null ? DASH : value ? 'Bật' : 'Tắt')
 const fmtBatBuoc = (value: boolean): string => (value ? 'Bắt buộc' : 'Không bắt buộc')
-const fmtGrades = (grades: GradeBand[]): string => grades.map(g => `${g.ten} ${g.tu}–${g.den}`).join(' · ')
+const gradeNum = (value: number): string => (Number.isNaN(value) ? '…' : String(value))
+const fmtGrades = (grades: GradeBand[]): string =>
+  grades.map(g => `${g.ten} ${gradeNum(g.tu)}–${gradeNum(g.den)}`).join(' · ')
 
 export const milestoneName = (code: string): string =>
   MILESTONES.find(([c]) => c === code)?.[1] ?? code

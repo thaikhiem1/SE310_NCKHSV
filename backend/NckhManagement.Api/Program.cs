@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Helpers;
 using NckhManagement.Api.Services;
+using NckhManagement.Api.Services.AuditLogs;
 using NckhManagement.Api.Services.ConfigChangeRequests;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Security;
@@ -52,7 +53,7 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
-builder.Services.AddScoped<NhatKyHeThongService>();
+builder.Services.AddScoped<AuditLogService>();
 
 var app = builder.Build();
 
@@ -130,8 +131,12 @@ if (app.Environment.IsDevelopment())
             var missing = await checker.MissingTablesAsync(ct);
             return missing.Count == 0
                 ? Results.Ok(new { status = "Ready" })
-                : Results.Json(new { status = "SchemaMissing", missingTables = missing,
-                    message = "Check the configured database and its EF Core migrations." },
+                : Results.Json(new
+                {
+                    status = "SchemaMissing",
+                    missingTables = missing,
+                    message = "Check the configured database and its EF Core migrations."
+                },
                     statusCode: StatusCodes.Status503ServiceUnavailable);
         }
         catch (Exception ex) when (ex is DbException or TimeoutException)
