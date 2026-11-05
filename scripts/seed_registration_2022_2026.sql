@@ -37,7 +37,7 @@ BEGIN
 
     FOR v_year IN 2022..2026 LOOP
         FOR v_term IN 1..2 LOOP
-            v_name := format('Nghien Cuu Khoa Hoc %s - Hoc Ky %s', v_year, v_term);
+            v_name := format('Nghiên Cứu Khoa Học %s - Học Kỳ %s', v_year, v_term);
             IF EXISTS (SELECT 1 FROM dotdangky WHERE tendot = v_name AND daxoa = false) THEN
                 RAISE NOTICE 'Skip existing: %', v_name;
                 CONTINUE;
@@ -118,5 +118,5 @@ SELECT madot, tendot, ngaybatdau AT TIME ZONE 'Asia/Ho_Chi_Minh' AS bat_dau_gmt7
        ngayketthuc AT TIME ZONE 'Asia/Ho_Chi_Minh' AS ket_thuc_gmt7,
        trangthai, jsonb_array_length(dulieuwizardnhap->'mocThoiGian') AS so_moc
 FROM dotdangky
-WHERE tendot LIKE 'Nghien Cuu Khoa Hoc 202% - Hoc Ky %' AND daxoa = false
+WHERE tendot LIKE 'Nghiên Cứu Khoa Học 202% - Học Kỳ %' AND daxoa = false
 ORDER BY ngaybatdau;
