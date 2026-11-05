@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Helpers;
 using NckhManagement.Api.Services;
+using NckhManagement.Api.Services.ConfigChangeRequests;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Security;
 
@@ -36,6 +37,7 @@ builder.Services.AddAuthentication(LocalAdminAuthenticationHandler.Authenticatio
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
+builder.Services.AddScoped<ConfigChangeRequestService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
