@@ -60,6 +60,12 @@ public class DotDangKyConfiguration : IEntityTypeConfiguration<DotDangKy>
         builder.Property(period => period.ThuTuKichHoat)
             .HasColumnName("thutukichhoat");
 
+        // PostgreSQL is the last line of defence against concurrent activations.
+        builder.HasIndex(period => period.TrangThai)
+            .HasDatabaseName("ux_dotdangky_one_active")
+            .IsUnique()
+            .HasFilter("trangthai = 'DaKichHoat' AND daxoa = false");
+
         builder.HasIndex(period => period.ThuTuKichHoat)
             .IsUnique();
 

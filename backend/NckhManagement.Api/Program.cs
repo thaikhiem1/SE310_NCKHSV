@@ -1,14 +1,44 @@
+using Microsoft.AspNetCore.Authentication;
+using System.Net;
+using NckhManagement.Api.Models.Enums;
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Helpers;
+using NckhManagement.Api.Services;
+using NckhManagement.Api.Services.AuditLogs;
+using NckhManagement.Api.Services.ConfigChangeRequests;
+using NckhManagement.Api.Services.Registrations;
+using NckhManagement.Api.Security;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
-DotNetEnv.Env.TraversePath().NoClobber().Load();
+// Resolve .env regardless of whether `dotnet run --project ...` is invoked from
+// the repository root or from the API project directory.
+var envPaths = new[]
+{
+    Path.Combine(Directory.GetCurrentDirectory(), "backend", ".env"),
+    Path.Combine(Directory.GetCurrentDirectory(), ".env"),
+    Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", "..", ".env")),
+    Path.GetFullPath(Path.Combine(
+        AppContext.BaseDirectory, "..", "..", "..", ".env"))
+};
+var localEnvFile = envPaths.FirstOrDefault(File.Exists);
+if (localEnvFile is not null)
+    DotNetEnv.Env.NoClobber().Load(localEnvFile);
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+// Local-only authentication adapter. Replace with the team's SSO before deployment.
+builder.Services.AddAuthentication(LocalAdminAuthenticationHandler.AuthenticationSchemeName)
+    .AddScheme<AuthenticationSchemeOptions, LocalAdminAuthenticationHandler>(
+        LocalAdminAuthenticationHandler.AuthenticationSchemeName, _ => { });
+builder.Services.AddAuthorization();
+builder.Services.AddScoped<RegistrationService>();
+builder.Services.AddScoped<RegistrationSchemaChecker>();
+builder.Services.AddScoped<ConfigChangeRequestService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
@@ -23,7 +53,13 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
+builder.Services.AddScoped<AuditLogService>();
+
 var app = builder.Build();
+
+// A local Development Admin is provisioned lazily by the authentication handler
+// only when the first eligible Registration request arrives. This avoids a
+// permanent 401 if the API was started before EF migrations completed.
 
 if (app.Environment.IsDevelopment())
 {
@@ -32,11 +68,136 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors(FrontendCorsPolicy);
 
+// A readable 503 is more accurate than an authentication failure when a local
+// development database has not had its migrations applied. Never modify the DB here.
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (context, next) =>
+    {
+        if (!context.Request.Path.StartsWithSegments("/api/registrations"))
+        {
+            await next();
+            return;
+        }
+
+        try
+        {
+            var checker = context.RequestServices.GetRequiredService<RegistrationSchemaChecker>();
+            var missing = await checker.MissingTablesAsync(context.RequestAborted);
+            if (missing.Count > 0)
+            {
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    code = "REGISTRATION_SCHEMA_NOT_READY",
+                    message = "Dữ liệu hệ thống chưa sẵn sàng. Vui lòng liên hệ người quản trị để kiểm tra cơ sở dữ liệu."
+                }, context.RequestAborted);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is DbException or TimeoutException)
+        {
+            app.Logger.LogWarning(ex, "Registration database readiness check failed");
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                code = "REGISTRATION_DATABASE_UNAVAILABLE",
+                message = "Không thể kết nối dữ liệu đợt nghiên cứu. Vui lòng thử lại sau."
+            }, context.RequestAborted);
+            return;
+        }
+
+        await next();
+    });
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 
 app.MapGet("/api/health/db", async (AppDbContext db, CancellationToken ct) =>
     await db.Database.CanConnectAsync(ct)
         ? Results.Ok(new { status = "Healthy" })
         : Results.Json(new { status = "Unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable));
+
+// Read-only diagnostics for local setup. Do not expose schema details publicly.
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/health/schema", async (RegistrationSchemaChecker checker, CancellationToken ct) =>
+    {
+        try
+        {
+            var missing = await checker.MissingTablesAsync(ct);
+            return missing.Count == 0
+                ? Results.Ok(new { status = "Ready" })
+                : Results.Json(new
+                {
+                    status = "SchemaMissing",
+                    missingTables = missing,
+                    message = "Check the configured database and its EF Core migrations."
+                },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+        catch (Exception ex) when (ex is DbException or TimeoutException)
+        {
+            app.Logger.LogWarning(ex, "Schema diagnostics could not reach PostgreSQL");
+            return Results.Json(new { status = "DatabaseUnavailable" },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    });
+}
+
+// Read-only local diagnostics for persistent 401s. Never expose to remote clients.
+if (app.Environment.IsDevelopment())
+{
+    app.MapGet("/api/health/registration-auth", async (HttpContext context, AppDbContext db, CancellationToken ct) =>
+    {
+        var remote = context.Connection.RemoteIpAddress;
+        if (remote is null || !(IPAddress.IsLoopback(remote) ||
+            (remote.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(remote.MapToIPv4()))))
+            return Results.NotFound();
+
+        try
+        {
+            var activeAdminExists = await db.NguoiDungs.AsNoTracking().AnyAsync(user =>
+                user.VaiTroHeThong == VaiTroHeThong.Admin && !user.DaKhoa && !user.DaXoa, ct);
+            var connectionHost = new Npgsql.NpgsqlConnectionStringBuilder(
+                ConnectionStringBuilder.Resolve(app.Configuration)).Host;
+            var localDatabase = connectionHost.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+                (IPAddress.TryParse(connectionHost, out var ip) && IPAddress.IsLoopback(ip));
+            var reservedAdminExists = await db.NguoiDungs.AsNoTracking().AnyAsync(user =>
+                user.MaSo == "LOCAL-REGISTRATION-ADMIN" || user.Email == "registration-admin@localhost.invalid", ct);
+            var bootstrapBlockReason = !activeAdminExists && reservedAdminExists
+                ? "RESERVED_ADMIN_INACTIVE"
+                : LocalAdminAuthenticationHandler.GetBootstrapBlockReason(app.Configuration, app.Environment);
+            var apiBinding = app.Configuration["urls"] ?? app.Configuration["ASPNETCORE_URLS"] ?? "NotConfigured";
+            return Results.Ok(new
+            {
+                status = activeAdminExists ? "Ready" : "AdminMissing",
+                development = true,
+                autoAdminEnabled = !string.Equals(app.Configuration["REGISTRATION_DEV_AUTO_ADMIN"], "false", StringComparison.OrdinalIgnoreCase),
+                seedAdminEnabled = string.Equals(app.Configuration["REGISTRATION_DEV_SEED_ADMIN"], "true", StringComparison.OrdinalIgnoreCase),
+                localDatabase,
+                activeAdminExists,
+                reservedAdminExists,
+                bootstrapAvailable = bootstrapBlockReason is null,
+                bootstrapBlockReason,
+                apiBinding,
+                message = activeAdminExists
+                    ? "Active Admin found; check the API response code and Origin if requests still fail."
+                    : bootstrapBlockReason is null
+                        ? "Local auto-provisioning is enabled. Request /api/registrations once, then check this endpoint again."
+                        : "Local Admin cannot be created with the current settings; see bootstrapBlockReason."
+            });
+        }
+        catch (Exception ex) when (ex is DbException or TimeoutException)
+        {
+            app.Logger.LogWarning(ex, "Registration authentication diagnostic could not read local DB");
+            return Results.Json(new { status = "DatabaseUnavailable" },
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
+    });
+}
 
 app.Run();
