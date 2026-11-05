@@ -33,9 +33,39 @@ function NumberField({ label, value, onChange, min, max, disabled }: {
 }) {
   return <label className="block space-y-1.5 text-sm font-medium text-slate-700">
     <span>{label}</span>
-    <input className={inputClass} type="number" step="0.01" min={min} max={max} disabled={disabled}
+    <input className={inputClass} type="number" step="0.1" min={min} max={max} disabled={disabled}
       value={value ?? ''} onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))} />
   </label>
+}
+
+// Keep an unfinished edit (including an empty input) locally instead of converting '' to 0.
+// The persisted Wizard field remains a number; an empty edit is restored on blur.
+function GradeBoundaryInput({ value, onChange }: {
+  value: number; onChange: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value))
+  const [editing, setEditing] = useState(false)
+
+  useEffect(() => {
+    if (!editing) setDraft(String(value))
+  }, [value, editing])
+
+  return <input
+    type="number" step="0.1" min="0" max="10" className={inputClass}
+    value={draft}
+    onFocus={() => setEditing(true)}
+    onChange={e => {
+      const next = e.target.value
+      setDraft(next)
+      if (next.trim() !== '' && Number.isFinite(Number(next))) {
+        onChange(Number(next))
+      }
+    }}
+    onBlur={() => {
+      setEditing(false)
+      setDraft(String(value))
+    }}
+  />
 }
 
 export default function RegistrationConfigurationPage() {
@@ -56,7 +86,7 @@ export default function RegistrationConfigurationPage() {
     try {
       const [c, w] = await Promise.all([registrationService.get(registrationId), registrationService.wizard(registrationId)])
       setRegistration(c); setWizard(w.duLieu ?? emptyWizard()); setError('')
-    } catch (e) { setRegistration(null); setError(errorMessage(e)) }
+    } catch (e) { setError(errorMessage(e)) }
     finally { setLoading(false) }
   }, [registrationId])
   useEffect(() => { void reload() }, [reload])
@@ -90,30 +120,23 @@ export default function RegistrationConfigurationPage() {
   }
 
   if (loading) return <p className="p-6">Đang tải cấu hình đợt...</p>
-  if (!registration) return <div className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-    <h1 className="text-xl font-bold text-slate-900">Không thể tải cấu hình đợt</h1>
-    <p role="alert" className="text-sm text-red-700">{error || 'Không tìm thấy đợt.'}</p>
-    <div className="flex flex-wrap gap-3">
-      <button type="button" onClick={() => { setLoading(true); void reload() }} className="rounded-lg bg-blue-800 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-900">Thử tải lại</button>
-      <Link to="/admin/rounds" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Về danh sách đợt</Link>
-    </div>
-  </div>
+  if (!registration) return <div className="space-y-3"><p role="alert" className="text-red-700">{error || 'Không tìm thấy đợt.'}</p><Link to="/admin/rounds" className="text-blue-700 underline">Về danh sách đợt</Link></div>
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="mx-auto max-w-7xl space-y-6 pb-10">
       <div><Link to="/admin/rounds" className="text-sm font-medium text-blue-700 hover:underline">← Danh sách đợt</Link>
-        <p className="mt-3 text-sm font-medium text-pending">Quản trị / Cấu hình đợt</p>
-        <h1 className="mt-2 text-xl font-bold">Thiết lập cấu hình đợt nghiên cứu</h1>
+        <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-blue-700">Quản trị / Cấu hình đợt</p>
+        <h1 className="mt-2 text-3xl font-bold">Thiết lập cấu hình đợt nghiên cứu</h1>
         <p className="mt-2 text-slate-600">{registration.tenDot} · #{registration.maDot} · {readOnly ? 'Cấu hình đã khóa' : 'Đang cấu hình'}</p>
         <p className="mt-1 text-sm text-slate-500">Thời gian đợt: {new Date(registration.ngayBatDau).toLocaleString('vi-VN')} – {new Date(registration.ngayKetThuc).toLocaleString('vi-VN')}</p>
       </div>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-5" aria-label="Các bước cấu hình">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5" aria-label="Các bước cấu hình">
         {STEPS.map((name, index) => <button type="button" key={name} onClick={() => setStep(index)}
           aria-current={step === index ? 'step' : undefined}
-          className={`rounded-xl border p-3 text-left text-sm transition ${step === index ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-ink hover:border-primary'}`}>
+          className={`rounded-xl border p-3 text-left text-sm transition ${step === index ? 'border-blue-700 bg-blue-800 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>
           <span className="block text-xs opacity-80">Bước {index + 1}</span><span className="font-semibold">{name}</span></button>)}
       </div>
-      <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
         <div className="mb-6 border-b border-slate-100 pb-4"><h2 className="text-xl font-semibold">{step + 1}. {STEPS[step]}</h2>
           <p className="mt-1 text-sm text-slate-500">{readOnly ? 'Cấu hình đã được kích hoạt và chỉ có thể xem.' : 'Thiết lập thông tin và lưu thay đổi trong từng bước.'}</p></div>
         <fieldset disabled={readOnly || busy}>
@@ -156,9 +179,9 @@ export default function RegistrationConfigurationPage() {
                 <label className="text-sm">Xếp loại<input className={inputClass} value={grade.ten} onChange={e => edit(w => ({ ...w, chamDiem: { ...w.chamDiem,
                   thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) => i === index ? { ...g, ten: e.target.value } : g) } }))} /></label>
                 {(['tu', 'den'] as const).map(key => <label className="text-sm" key={key}>{key === 'tu' ? 'Từ điểm' : 'Đến điểm'}
-                  <input type="number" step="0.01" min="0" max="10" className={inputClass} value={grade[key]}
-                    onChange={e => edit(w => ({ ...w, chamDiem: { ...w.chamDiem, thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) =>
-                      i === index ? { ...g, [key]: Number(e.target.value) } : g) } }))} /></label>)}
+                  <GradeBoundaryInput value={grade[key]}
+                    onChange={value => edit(w => ({ ...w, chamDiem: { ...w.chamDiem, thangXepLoai: w.chamDiem.thangXepLoai.map((g, i) =>
+                      i === index ? { ...g, [key]: value } : g) } }))} /></label>)}
               </div>)}</div></div>
           </div>}
           {step === 3 && <div className="max-w-3xl space-y-6">
