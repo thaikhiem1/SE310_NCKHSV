@@ -41,7 +41,7 @@ export default function AuditLogDetailDrawer({ id, onClose }: AuditLogDetailDraw
 
       <aside className="relative flex h-full w-full max-w-3xl flex-col bg-white shadow-xl">
         <header className="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-6">
-          <h3 className="text-xl font-bold">Chi tiết nhật ký #{id}</h3>
+          <h3 className="text-xl font-bold">Chi tiết nhật ký NK-{id}</h3>
           <button
             type="button"
             onClick={onClose}

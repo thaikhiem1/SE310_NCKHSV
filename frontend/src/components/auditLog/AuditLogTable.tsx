@@ -82,7 +82,7 @@ export default function AuditLogTable({ items, onSelect }: AuditLogTableProps) {
               className="w-full rounded-xl border border-gray-200 p-4 text-left transition-colors hover:bg-primary-soft/50"
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="text-base font-bold">#{log.maNhatKy}</span>
+                <span className="text-base font-bold">NK-{log.maNhatKy}</span>
                 <ActionBadge action={log.hanhDong} />
               </div>
               <p className="mt-1 text-sm text-pending">{formatDateTime(log.thoiGian)}</p>

@@ -1,10 +1,13 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { adminNavItems } from '../components/layout/adminNavItems'
 import AdminLayout from '../layouts/AdminLayout'
+import KhoaLayout from '../layouts/KhoaLayout'
 import MainLayout from '../layouts/MainLayout'
 import HomePage from '../pages/HomePage'
 import AdminPlaceholderPage from '../pages/admin/AdminPlaceholderPage'
 import AuditLogPage from '../pages/admin/AuditLogPage'
+import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
+import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
@@ -31,8 +34,10 @@ export default function AppRoutes() {
         <Route path="round-config" element={<RegistrationConfigurationSelectionPage />} />
         <Route path="round-config/:id" element={<RegistrationConfigurationPage />} />
         <Route path="rounds/:id/configuration" element={<LegacyRegistrationConfigurationRedirect />} />
+        <Route path="config-requests" element={<ConfigChangeListPage role="Admin" />} />
+        <Route path="config-requests/new" element={<ConfigChangeCreatePage />} />
         {adminNavItems
-          .filter((item) => ![AUDIT_LOG_PATH, '/admin/rounds', '/admin/round-config'].includes(item.to))
+          .filter((item) => ![AUDIT_LOG_PATH, '/admin/rounds', '/admin/round-config', '/admin/config-requests'].includes(item.to))
           .map((item) => (
             <Route
               key={item.to}
@@ -40,6 +45,12 @@ export default function AppRoutes() {
               element={<AdminPlaceholderPage />}
             />
           ))}
+      </Route>
+
+      <Route path="/khoa" element={<KhoaLayout />}>
+        <Route index element={<Navigate to="/khoa/config-requests" replace />} />
+        <Route path="config-requests" element={<ConfigChangeListPage role="Khoa" />} />
+        <Route path="audit-logs" element={<AuditLogPage />} />
       </Route>
     </Routes>
   )
