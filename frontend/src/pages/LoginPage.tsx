@@ -95,9 +95,9 @@ export default function Login() {
                   />
                   <span className="sr-only">Tài khoản trường</span>
                   <input
-                    autoComplete="username"
+                    autoComplete="Mã số"
                     className="relative z-10 h-full w-full bg-transparent px-[21px] text-[11px] leading-normal text-[#374151] outline-none placeholder:text-[#6b7280] focus:ring-2 focus:ring-[#2457c5]/20"
-                    name="username"
+                    name="idNumber"
                     placeholder="Tài khoản trường"
                     required
                     style={{ fontFamily: "'Inter:Regular'" }}
