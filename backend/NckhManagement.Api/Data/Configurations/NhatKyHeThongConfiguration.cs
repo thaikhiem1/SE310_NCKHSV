@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NckhManagement.Api.Models.Entities;
+using NckhManagement.Api.Models.Enums;
 
 namespace NckhManagement.Api.Data.Configurations;
 
@@ -8,7 +9,12 @@ public class NhatKyHeThongConfiguration : IEntityTypeConfiguration<NhatKyHeThong
 {
     public void Configure(EntityTypeBuilder<NhatKyHeThong> builder)
     {
-        builder.ToTable("nhatkyhethong");
+        var allowedActions = string.Join(", ", HanhDongNhatKy.All.Select(action => $"'{action}'"));
+
+        builder.ToTable("nhatkyhethong", table =>
+            table.HasCheckConstraint(
+                "ck_nhatkyhethong_hanhdong",
+                $"hanhdong IN ({allowedActions})"));
 
         builder.HasKey(log => log.MaNhatKy);
 

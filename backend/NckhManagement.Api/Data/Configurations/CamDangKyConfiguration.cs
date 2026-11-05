@@ -64,6 +64,12 @@ public class CamDangKyConfiguration : IEntityTypeConfiguration<CamDangKy>
             .HasColumnName("manghiemthu")
             .IsRequired();
 
+        builder.HasIndex(ban => ban.MaSinhVien)
+        .HasDatabaseName("IX_camdangky_masinhvien");
+        
+        builder.HasIndex(ban => new { ban.MaSinhVien, ban.MaNghiemThu })
+            .IsUnique();
+
         builder.HasOne(ban => ban.SinhVien)
             .WithMany(user => user.CamDangKySinhViens)
             .HasForeignKey(ban => ban.MaSinhVien)

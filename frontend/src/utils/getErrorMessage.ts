@@ -18,7 +18,5 @@ export function getErrorMessage(error: unknown): string {
     return `Yêu cầu thất bại (${error.response.status}).`
   }
 
-  return error instanceof Error
-    ? error.message
-    : 'Đã xảy ra lỗi không xác định.'
+  return error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định.'
 }

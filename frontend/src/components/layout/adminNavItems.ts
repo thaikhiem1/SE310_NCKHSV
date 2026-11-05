@@ -12,14 +12,7 @@ export const adminNavItems: AdminNavItem[] = [
   { label: 'Danh sách Đợt', to: '/admin/rounds' },
   { label: 'Cấu hình đợt', to: '/admin/round-config' },
   { label: 'Đề xuất sửa cấu hình giữa Đợt', to: '/admin/config-requests' },
-  {
-    label: 'Nhật ký audit',
-    to: '/admin/audit-logs',
-    title: 'Nhật ký hệ thống',
-  },
+  { label: 'Nhật ký audit', to: '/admin/audit-logs', title: 'Nhật ký hệ thống' },
   { label: 'Kho lưu trữ & tra cứu', to: '/admin/archive' },
-  {
-    label: 'Cấu hình kênh & template thông báo',
-    to: '/admin/notification-config',
-  },
+  { label: 'Cấu hình kênh & template thông báo', to: '/admin/notification-config' },
 ]

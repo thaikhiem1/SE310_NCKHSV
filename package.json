@@ -1,0 +1,16 @@
+{
+  "name": "nckh-management-workspace",
+  "private": true,
+  "description": "Scripts for the existing backend/frontend project layout",
+  "scripts": {
+    "install": "npm --prefix frontend ci",
+    "dev": "npm --prefix frontend run dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "dev:api": "dotnet run --project backend/NckhManagement.Api",
+    "build:api": "dotnet build backend/NckhManagement.Api",
+    "test:api": "dotnet test backend/NckhManagement.Api.Tests",
+    "db:migrate": "dotnet ef database update --project backend/NckhManagement.Api --startup-project backend/NckhManagement.Api"
+  }
+}

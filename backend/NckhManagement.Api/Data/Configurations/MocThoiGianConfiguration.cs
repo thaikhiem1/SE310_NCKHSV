@@ -43,6 +43,12 @@ public class MocThoiGianConfiguration : IEntityTypeConfiguration<MocThoiGian>
             .HasColumnName("thoigianbatdau")
             .HasColumnType("timestamp with time zone");
 
+        builder.HasIndex(milestone => milestone.MaDot)
+        .HasDatabaseName("IX_mocthoigian_madot");
+
+        builder.HasIndex(milestone => new { milestone.MaDot, milestone.LoaiMoc })
+            .IsUnique();
+
         builder.HasOne(milestone => milestone.DotDangKy)
             .WithMany(period => period.MocThoiGians)
             .HasForeignKey(milestone => milestone.MaDot)

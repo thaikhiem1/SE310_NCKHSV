@@ -8,8 +8,8 @@ export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { pathname } = useLocation()
 
-  const current = adminNavItems.find(
-    (item) => pathname === item.to || pathname.startsWith(`${item.to}/`),
+  const current = adminNavItems.find((item) =>
+    pathname === item.to || pathname.startsWith(`${item.to}/`),
   )
 
   // Đóng menu mobile bằng phím Esc.

@@ -11,9 +11,7 @@ type PaginationProps = {
 /** Trả về danh sách số trang quanh trang hiện tại, null = dấu "…". */
 function getPageWindow(page: number, totalPages: number): (number | null)[] {
   const pages = new Set([1, totalPages, page - 1, page, page + 1])
-  const sorted = [...pages]
-    .filter((p) => p >= 1 && p <= totalPages)
-    .sort((a, b) => a - b)
+  const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b)
 
   const result: (number | null)[] = []
   sorted.forEach((p, i) => {
@@ -23,9 +21,10 @@ function getPageWindow(page: number, totalPages: number): (number | null)[] {
   return result
 }
 
-const buttonBaseClass =
+const baseButtonClass =
   'min-w-9 rounded-lg border px-3 py-1.5 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-const buttonClass = `${buttonBaseClass} border-gray-200 bg-white text-ink hover:bg-page`
+const buttonClass = `${baseButtonClass} border-gray-200 bg-white hover:bg-page`
+const activeButtonClass = `${baseButtonClass} border-primary bg-primary font-semibold text-white`
 
 export default function Pagination({
   page,
@@ -61,10 +60,7 @@ export default function Pagination({
           </select>
         </label>
 
-        <nav
-          aria-label="Phân trang"
-          className="flex flex-wrap items-center gap-1"
-        >
+        <nav aria-label="Phân trang" className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             className={buttonClass}
@@ -83,11 +79,7 @@ export default function Pagination({
                 key={p}
                 type="button"
                 aria-current={p === page ? 'page' : undefined}
-                className={`${buttonBaseClass} ${
-                  p === page
-                    ? 'border-primary bg-primary text-white hover:bg-primary'
-                    : 'border-gray-200 bg-white text-ink hover:bg-page'
-                }`}
+                className={p === page ? activeButtonClass : buttonClass}
                 onClick={() => onPageChange(p)}
               >
                 {p}
