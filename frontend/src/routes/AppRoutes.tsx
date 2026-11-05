@@ -4,6 +4,7 @@ import AdminLayout from '../layouts/AdminLayout'
 import KhoaLayout from '../layouts/KhoaLayout'
 import MainLayout from '../layouts/MainLayout'
 import HomePage from '../pages/HomePage'
+import { notificationRoutes } from './notificationRoutes'
 import AdminPlaceholderPage from '../pages/admin/AdminPlaceholderPage'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
@@ -37,7 +38,7 @@ export default function AppRoutes() {
         <Route path="config-requests" element={<ConfigChangeListPage role="Admin" />} />
         <Route path="config-requests/new" element={<ConfigChangeCreatePage />} />
         {adminNavItems
-          .filter((item) => ![AUDIT_LOG_PATH, '/admin/rounds', '/admin/round-config', '/admin/config-requests'].includes(item.to))
+          .filter((item) => ![AUDIT_LOG_PATH, '/admin/rounds', '/admin/round-config', '/admin/config-requests', '/admin/notification-config'].includes(item.to))
           .map((item) => (
             <Route
               key={item.to}
@@ -52,6 +53,7 @@ export default function AppRoutes() {
         <Route path="config-requests" element={<ConfigChangeListPage role="Khoa" />} />
         <Route path="audit-logs" element={<AuditLogPage />} />
       </Route>
+      {notificationRoutes}
     </Routes>
   )
 }

@@ -30,7 +30,10 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
           <p className="mt-2 text-base text-white/70">Hệ thống học thuật</p>
         </div>
 
-        <nav aria-label="Menu quản trị" className="flex-1 overflow-y-auto px-4 py-2">
+        <nav
+          aria-label="Menu quản trị"
+          className="flex-1 overflow-y-auto px-4 py-2"
+        >
           <ul className="space-y-1">
             {adminNavItems.map((item) => (
               <li key={item.to}>
@@ -40,16 +43,32 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
                   onClick={onClose}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-lg px-3 py-3 text-base transition-colors ${
-                      isActive ? 'bg-white/15 font-medium' : 'text-white/90 hover:bg-white/10'
+                      isActive
+                        ? 'bg-white/15 font-medium'
+                        : 'text-white/90 hover:bg-white/10'
                     }`
                   }
                 >
-                  <span className="size-2.5 shrink-0 rounded-full bg-white" aria-hidden="true" />
+                  <span
+                    className="size-2.5 shrink-0 rounded-full bg-white"
+                    aria-hidden="true"
+                  />
                   <span>{item.label}</span>
                 </NavLink>
               </li>
             ))}
           </ul>
+          <NavLink
+            to="/notifications"
+            onClick={onClose}
+            className="mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-base text-white/90 hover:bg-white/10"
+          >
+            <span
+              className="size-2.5 shrink-0 rounded-full bg-white"
+              aria-hidden="true"
+            />
+            Thông báo cá nhân
+          </NavLink>
         </nav>
 
         <div className="mx-6 border-t border-white/20 py-5">

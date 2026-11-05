@@ -10,6 +10,7 @@ using NckhManagement.Api.Services.AuditLogs;
 using NckhManagement.Api.Services.ConfigChangeRequests;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Security;
+using NckhManagement.Api.Services.Notifications;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 // Resolve .env regardless of whether `dotnet run --project ...` is invoked from
@@ -30,6 +31,7 @@ if (localEnvFile is not null)
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddNotificationFeature();
 builder.Services.AddOpenApi();
 // Local-only authentication adapter. Replace with the team's SSO before deployment.
 builder.Services.AddAuthentication(LocalAdminAuthenticationHandler.AuthenticationSchemeName)
@@ -112,6 +114,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+// Resolve notification test identity after the local authentication adapter.
+app.UseNotificationFeature();
 app.UseAuthorization();
 
 app.MapControllers();
