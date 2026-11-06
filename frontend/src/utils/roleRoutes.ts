@@ -1,10 +1,10 @@
 import { VaiTroHeThong } from '../types/auth'
 
 export const ROLE_HOME_PATHS: Record<VaiTroHeThong, string> = {
-  [VaiTroHeThong.SinhVien]: '/SinhVien',
-  [VaiTroHeThong.GiangVien]: '/GiangVien',
-  [VaiTroHeThong.Khoa]: '/Khoa',
-  [VaiTroHeThong.Admin]: '/Admin',
+  [VaiTroHeThong.SinhVien]: '/sinhvien',
+  [VaiTroHeThong.GiangVien]: '/giangvien',
+  [VaiTroHeThong.Khoa]: '/khoa',
+  [VaiTroHeThong.Admin]: '/admin',
 }
 
 export function getHomePathByRole(role: VaiTroHeThong): string {

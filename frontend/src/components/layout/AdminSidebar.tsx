@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { adminNavItems } from './adminNavItems'
+import { adminNavItems } from './NavItems'
 
 type AdminSidebarProps = {
   open: boolean

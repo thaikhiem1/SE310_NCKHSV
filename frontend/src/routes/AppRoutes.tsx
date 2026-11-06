@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { adminNavItems } from '../components/layout/adminNavItems'
+import { adminNavItems } from '../components/layout/NavItems'
 import AdminLayout from '../layouts/AdminLayout'
 import KhoaLayout from '../layouts/KhoaLayout'
 import MainLayout from '../layouts/MainLayout'
@@ -13,10 +13,8 @@ import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
 import Login from "../pages/LoginPage"
-import SVHomePage from '../pages/SVHomePage'
-import GVHomePage from '../pages/GVHomePage'
-import KhoaHomePage from '../pages/KhoaHomePage'
-import AdminHomePage from '../pages/AdminHomePage'
+import SVLayout from '../layouts/SVLayout'
+import GVLayout from '../layouts/GVLayout'
 import { VaiTroHeThong } from '../types/auth'
 import ProtectedRoute from './ProtectedRoute'
 const AUDIT_LOG_PATH = '/admin/audit-logs'
@@ -33,42 +31,34 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route
-        path="/SinhVien"
+        path="/sinhvien"
         element={
           <ProtectedRoute role={VaiTroHeThong.SinhVien}>
-            <SVHomePage />
+            <SVLayout />
           </ProtectedRoute>
         }
       />
       <Route
-        path="/GiangVien"
+        path="/giangvien"
         element={
           <ProtectedRoute role={VaiTroHeThong.GiangVien}>
-            <GVHomePage />
+            <GVLayout />
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/Khoa"
-        element={
-          <ProtectedRoute role={VaiTroHeThong.Khoa}>
-            <KhoaHomePage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/Admin"
-        element={
-          <ProtectedRoute role={VaiTroHeThong.Admin}>
-            <AdminHomePage />
-          </ProtectedRoute>
-        }
-      />
+
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
       </Route>
 
-      <Route path="/admin" element={<AdminLayout />}>
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.Admin}>
+            <AdminLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<Navigate to={AUDIT_LOG_PATH} replace />} />
         <Route path="audit-logs" element={<AuditLogPage />} />
         <Route path="rounds" element={<RegistrationListPage />} />
@@ -88,7 +78,14 @@ export default function AppRoutes() {
           ))}
       </Route>
 
-      <Route path="/khoa" element={<KhoaLayout />}>
+      <Route
+        path="/khoa"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.Khoa}>
+            <KhoaLayout />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<Navigate to="/khoa/config-requests" replace />} />
         <Route path="config-requests" element={<ConfigChangeListPage role="Khoa" />} />
         <Route path="audit-logs" element={<AuditLogPage />} />

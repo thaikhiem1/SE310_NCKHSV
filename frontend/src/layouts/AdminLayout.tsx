@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import AdminSidebar from '../components/layout/AdminSidebar'
-import AdminTopbar from '../components/layout/AdminTopbar'
-import { adminNavItems } from '../components/layout/adminNavItems'
+import Topbar from '../components/layout/Topbar'
+import { adminNavItems } from '../components/layout/NavItems'
 
 export default function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -27,7 +27,7 @@ export default function AdminLayout() {
       <AdminSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminTopbar
+        <Topbar
           title={current?.title ?? current?.label ?? 'Quản trị'}
           onMenuClick={() => setMenuOpen(true)}
         />

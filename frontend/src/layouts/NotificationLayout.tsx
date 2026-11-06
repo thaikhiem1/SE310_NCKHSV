@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import AdminTopbar from '../components/layout/AdminTopbar'
+import AdminTopbar from '../components/layout/Topbar'
 import { useNotificationSession } from '../hooks/useNotificationSession'
 
 // Hộp thư dùng cho mọi vai trò, cùng màu và kích thước bố cục với AdminLayout.

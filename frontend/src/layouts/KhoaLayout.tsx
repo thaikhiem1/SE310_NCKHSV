@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import AdminTopbar from '../components/layout/AdminTopbar'
+import AdminTopbar from '../components/layout/Topbar'
 import KhoaSidebar from '../components/layout/KhoaSidebar'
 import { khoaNavItems } from '../components/layout/khoaNavItems'
 
