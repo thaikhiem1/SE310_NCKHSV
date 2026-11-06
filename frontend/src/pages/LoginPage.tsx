@@ -1,4 +1,6 @@
-import { useState } from "react"
+import { useState, type FormEvent } from "react"
+import { isAxiosError } from "axios"
+import { useNavigate } from "react-router-dom"
 import '../styles/login.css'
 
 import loginBackground from "../assets/Login/LoginBackground.svg"
@@ -6,6 +8,17 @@ import loginButton from "../assets/Login/LoginButton.svg"
 import loginCard from "../assets/Login/LoginCard.svg"
 import loginInputField from "../assets/Login/LoginInputField.svg"
 import loginSidePanel from "../assets/Login/LoginSidePanel.svg"
+import { login } from "../services/authService"
+import { saveAuthUser } from "../utils/authStorage"
+import { getHomePathByRole } from "../utils/roleRoutes"
+
+function getErrorMessage(error: unknown): string {
+  if (isAxiosError<{ message?: string }>(error)) {
+    if (!error.response) return "Không kết nối được máy chủ, vui lòng thử lại sau."
+    if (error.response.data?.message) return error.response.data.message
+  }
+  return "Đăng nhập thất bại, vui lòng thử lại."
+}
 
 const assets = {
   page: loginBackground,
@@ -16,17 +29,26 @@ const assets = {
 }
 
 export default function Login() {
+  const navigate = useNavigate()
+  const [idNumber, setIdNumber] = useState("")
+  const [password, setPassword] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState("Lịch sử đăng nhập sẽ được ghi nhận.")
 
-  const handleSubmit = () => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setIsSubmitting(true)
     setMessage("Đang kết nối đến hệ thống SSO...")
 
-    window.setTimeout(() => {
+    try {
+      const user = await login({ idNumber: idNumber.trim(), password })
+      saveAuthUser(user)
+      navigate(getHomePathByRole(user.role), { replace: true })
+    } catch (error) {
+      setMessage(getErrorMessage(error))
+    } finally {
       setIsSubmitting(false)
-      setMessage("Yêu cầu đăng nhập SSO đã sẵn sàng.")
-    }, 900)
+    }
   }
 
   return (
@@ -98,8 +120,10 @@ export default function Login() {
                     autoComplete="Mã số"
                     className="relative z-10 h-full w-full bg-transparent px-[21px] text-[11px] leading-normal text-[#374151] outline-none placeholder:text-[#6b7280] focus:ring-2 focus:ring-[#2457c5]/20"
                     name="idNumber"
+                    onChange={(event) => setIdNumber(event.target.value)}
                     placeholder="Tài khoản trường"
                     required
+                    value={idNumber}
                     style={{ fontFamily: "'Inter:Regular'" }}
                     type="text"
                   />
@@ -117,8 +141,10 @@ export default function Login() {
                     autoComplete="current-password"
                     className="relative z-10 h-full w-full bg-transparent px-[21px] text-[11px] leading-normal text-[#374151] outline-none placeholder:text-[#6b7280] focus:ring-2 focus:ring-[#2457c5]/20"
                     name="password"
+                    onChange={(event) => setPassword(event.target.value)}
                     placeholder="Mật khẩu"
                     required
+                    value={password}
                     style={{ fontFamily: "'Inter:Regular'" }}
                     type="password"
                   />

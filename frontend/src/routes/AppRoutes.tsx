@@ -20,11 +20,50 @@ function LegacyRegistrationConfigurationRedirect() {
   const { id } = useParams()
   return <Navigate to={id ? `/admin/round-config/${id}` : '/admin/round-config'} replace />
 }
+import Login from "../pages/LoginPage"
+import SVHomePage from '../pages/SVHomePage'
+import GVHomePage from '../pages/GVHomePage'
+import KhoaHomePage from '../pages/KhoaHomePage'
+import AdminHomePage from '../pages/AdminHomePage'
+import { VaiTroHeThong } from '../types/auth'
+import ProtectedRoute from './ProtectedRoute'
 
 export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route
+        path="/SinhVien"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.SinhVien}>
+            <SVHomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/GiangVien"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.GiangVien}>
+            <GVHomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/Khoa"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.Khoa}>
+            <KhoaHomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/Admin"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.Admin}>
+            <AdminHomePage />
+          </ProtectedRoute>
+        }
+      />
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
       </Route>
