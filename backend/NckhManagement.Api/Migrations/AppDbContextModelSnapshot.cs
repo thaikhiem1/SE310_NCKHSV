@@ -1342,6 +1342,49 @@ namespace NckhManagement.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.PhienDangNhap", b =>
+                {
+                    b.Property<Guid>("MaPhien")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("maphien");
+
+                    b.Property<string>("DiaChiIP")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("diachiip");
+
+                    b.Property<int>("MaNguoiDung")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoidung");
+
+                    b.Property<DateTimeOffset>("ThoiGianHetHan")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("thoigianhethan");
+
+                    b.Property<DateTimeOffset>("ThoiGianTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("thoigiantao")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("ThoiGianThuHoi")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("thoigianthuhoi");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("useragent");
+
+                    b.HasKey("MaPhien");
+
+                    b.HasIndex("MaNguoiDung")
+                        .HasDatabaseName("IX_phiendangnhap_manguoidung");
+
+                    b.ToTable("phiendangnhap", (string)null);
+                });
+
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.TaiLieu", b =>
                 {
                     b.Property<int>("MaTaiLieu")
@@ -2267,6 +2310,18 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("DeTai");
 
                     b.Navigation("NguoiSua");
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.PhienDangNhap", b =>
+                {
+                    b.HasOne("NckhManagement.Api.Models.Entities.NguoiDung", "NguoiDung")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDung")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("phiendangnhap_manguoidung_fkey");
+
+                    b.Navigation("NguoiDung");
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.TaiLieu", b =>

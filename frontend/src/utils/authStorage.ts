@@ -11,7 +11,12 @@ export function getAuthUser(): LoginResponse | null {
   if (!raw) return null
 
   try {
-    return JSON.parse(raw) as LoginResponse
+    const user = JSON.parse(raw) as LoginResponse
+    if (Date.parse(user.expiresAt) <= Date.now()) {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY)
+      return null
+    }
+    return user
   } catch {
     sessionStorage.removeItem(AUTH_STORAGE_KEY)
     return null

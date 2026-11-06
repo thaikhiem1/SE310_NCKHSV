@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { clearAuthUser, getAuthUser } from '../utils/authStorage'
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ||
@@ -6,6 +7,27 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Production authentication must be supplied by the team's SSO integration.
-// Development authentication is resolved on the server from an existing Admin
-// account, and does not require the UI to send an identity header.
+api.interceptors.request.use((config) => {
+  const user = getAuthUser()
+  if (user?.accessToken) {
+    config.headers.Authorization = `Bearer ${user.accessToken}`
+  }
+  return config
+})
+
+api.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      !error.config?.url?.endsWith('/auth/login')
+    ) {
+      clearAuthUser()
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login')
+      }
+    }
+    return Promise.reject(error)
+  },
+)

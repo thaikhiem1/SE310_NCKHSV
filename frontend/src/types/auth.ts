@@ -19,4 +19,6 @@ export type LoginResponse = {
   email: string
   role: VaiTroHeThong
   redirectUrl: string
+  accessToken: string
+  expiresAt: string
 }
