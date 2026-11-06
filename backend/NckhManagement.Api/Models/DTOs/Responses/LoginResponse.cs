@@ -9,4 +9,6 @@ public class LoginResponse
     public string Email { get; set; } = string.Empty;
     public VaiTroHeThong Role { get; set; }
     public string RedirectUrl { get; set; } = string.Empty;
+    public string AccessToken { get; set; } = string.Empty;
+    public DateTimeOffset ExpiresAt { get; set; }
 }

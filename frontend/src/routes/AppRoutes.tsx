@@ -12,14 +12,6 @@ import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
-
-const AUDIT_LOG_PATH = '/admin/audit-logs'
-
-// Preserve bookmarks created with the previous URL without keeping the old menu highlight.
-function LegacyRegistrationConfigurationRedirect() {
-  const { id } = useParams()
-  return <Navigate to={id ? `/admin/round-config/${id}` : '/admin/round-config'} replace />
-}
 import Login from "../pages/LoginPage"
 import SVHomePage from '../pages/SVHomePage'
 import GVHomePage from '../pages/GVHomePage'
@@ -27,6 +19,14 @@ import KhoaHomePage from '../pages/KhoaHomePage'
 import AdminHomePage from '../pages/AdminHomePage'
 import { VaiTroHeThong } from '../types/auth'
 import ProtectedRoute from './ProtectedRoute'
+const AUDIT_LOG_PATH = '/admin/audit-logs'
+
+// Preserve bookmarks created with the previous URL without keeping the old menu highlight.
+function LegacyRegistrationConfigurationRedirect() {
+  const { id } = useParams()
+  return <Navigate to={id ? `/admin/round-config/${id}` : '/admin/round-config'} replace />
+}
+
 
 export default function AppRoutes() {
   return (

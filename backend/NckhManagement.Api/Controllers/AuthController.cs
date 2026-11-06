@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NckhManagement.Api.Models.DTOs.Requests;
 using NckhManagement.Api.Models.DTOs.Responses;
+using NckhManagement.Api.Security;
 using NckhManagement.Api.Services;
+using System.Security.Claims;
 
 namespace NckhManagement.Api.Controllers;
 
@@ -18,9 +21,10 @@ public class AuthController : ControllerBase
 
     /// <summary>
     /// Login with idNumber (MaSo) and password.
-    /// Returns user info and redirect URL based on role.
+    /// Returns user info, redirect URL based on role, and a bearer access token bound to a new session.
     /// </summary>
     [HttpPost("login")]
+    [AllowAnonymous]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.IdNumber) || string.IsNullOrWhiteSpace(request.Password))
@@ -31,7 +35,10 @@ public class AuthController : ControllerBase
             });
         }
 
-        var result = await _authService.LoginAsync(request);
+        var result = await _authService.LoginAsync(
+            request,
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            Request.Headers.UserAgent.ToString());
 
         if (result == null)
         {
@@ -42,5 +49,20 @@ public class AuthController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Revokes the session bound to the current access token.
+    /// </summary>
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout()
+    {
+        if (Guid.TryParse(User.FindFirstValue(JwtTokenService.SessionClaimName), out var sessionId))
+        {
+            await _authService.LogoutAsync(sessionId);
+        }
+
+        return NoContent();
     }
 }
