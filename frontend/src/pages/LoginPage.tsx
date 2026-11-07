@@ -8,8 +8,8 @@ import loginButton from "../assets/Login/LoginButton.svg"
 import loginCard from "../assets/Login/LoginCard.svg"
 import loginInputField from "../assets/Login/LoginInputField.svg"
 import loginSidePanel from "../assets/Login/LoginSidePanel.svg"
+import { useAuthSession } from "../hooks/useAuthSession"
 import { login } from "../services/authService"
-import { saveAuthUser } from "../utils/authStorage"
 import { getHomePathByRole } from "../utils/roleRoutes"
 
 function getErrorMessage(error: unknown): string {
@@ -30,6 +30,7 @@ const assets = {
 
 export default function Login() {
   const navigate = useNavigate()
+  const { signIn } = useAuthSession()
   const [idNumber, setIdNumber] = useState("")
   const [password, setPassword] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -42,7 +43,7 @@ export default function Login() {
 
     try {
       const user = await login({ idNumber: idNumber.trim(), password })
-      saveAuthUser(user)
+      signIn(user)
       navigate(getHomePathByRole(user.role), { replace: true })
     } catch (error) {
       setMessage(getErrorMessage(error))
