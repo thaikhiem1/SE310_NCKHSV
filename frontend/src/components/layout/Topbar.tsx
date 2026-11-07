@@ -2,20 +2,9 @@ import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { NotificationContext } from '../../hooks/useNotificationSession'
 import { useAuthSession } from '../../hooks/useAuthSession'
-import { VaiTroHeThong } from '../../types/auth'
 import { getErrorMessage } from '../../utils/getErrorMessage'
+import { TEN_VAI_TRO } from '../../utils/roleLabels'
 import NotificationBell from '../notifications/NotificationBell'
-
-const TEN_VAI_TRO: Record<string, string> = {
-  [VaiTroHeThong.SinhVien]: 'Sinh viên',
-  [VaiTroHeThong.GiangVien]: 'Giảng viên',
-  [VaiTroHeThong.Khoa]: 'Khoa',
-  [VaiTroHeThong.Admin]: 'Quản trị viên',
-  SinhVien: 'Sinh viên',
-  GiangVien: 'Giảng viên',
-  Khoa: 'Khoa',
-  Admin: 'Quản trị viên',
-}
 
 type TopbarProps = {
   title: string
