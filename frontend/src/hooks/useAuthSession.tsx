@@ -4,6 +4,7 @@ import type { LoginResponse } from '../types/auth'
 type AuthSessionValue = {
   user: LoginResponse | null
   signIn: (user: LoginResponse) => void
+  signOut: () => Promise<void>
 }
 
 export const AuthContext = createContext<AuthSessionValue | null>(null)

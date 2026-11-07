@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import AdminTopbar from '../components/layout/Topbar'
+import Topbar from '../components/layout/Topbar'
 import KhoaSidebar from '../components/layout/KhoaSidebar'
 import { khoaNavItems } from '../components/layout/khoaNavItems'
 
@@ -27,7 +27,7 @@ export default function KhoaLayout() {
       <KhoaSidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminTopbar
+        <Topbar
           title={current?.title ?? current?.label ?? 'Khoa'}
           roleLabel="Khoa"
           onMenuClick={() => setMenuOpen(true)}
