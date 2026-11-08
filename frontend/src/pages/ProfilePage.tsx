@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { isAxiosError } from 'axios'
 import { Navigate } from 'react-router-dom'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -29,8 +29,7 @@ export default function ProfilePage() {
     setEmailError('')
   }
 
-  const saveEmail = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const saveEmail = async () => {
     setEmailError('')
     setSavingEmail(true)
     try {
@@ -54,7 +53,7 @@ export default function ProfilePage() {
   const attributes = [
     { property: 'Họ tên', value: user.fullName || 'Chưa có thông tin' },
     { property: 'Email', value: user.email || 'Chưa có thông tin' },
-    { property: 'Đơn vị', value: 'Chưa có thông tin' },
+    { property: 'Khoa', value: user.khoa || 'Chưa có thông tin' },
     { property: 'Vai trò', value: TEN_VAI_TRO[user.role] ?? 'Không xác định' },
   ]
 

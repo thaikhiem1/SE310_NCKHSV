@@ -78,6 +78,7 @@ public class AuthService : IAuthService
             UserId = user.MaNguoiDung,
             FullName = user.HoTen,
             Email = user.Email,
+            Khoa = user.Khoa,
             Role = user.VaiTroHeThong,
             RedirectUrl = redirectUrl,
             AccessToken = _tokens.CreateAccessToken(user, session.MaPhien, issuedAt, expiresAt),

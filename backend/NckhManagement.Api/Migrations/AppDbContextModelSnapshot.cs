@@ -1047,6 +1047,11 @@ namespace NckhManagement.Api.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("hoten");
 
+                    b.Property<string>("Khoa")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("khoa");
+
                     b.Property<string>("MaSo")
                         .IsRequired()
                         .HasMaxLength(30)

@@ -8,6 +8,7 @@ public class NguoiDung
     public string MaSo { get; set; } = string.Empty;
     public string HoTen { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
+    public string? Khoa { get; set; }
     public string PasswordHash { get; set; } = string.Empty;
     public VaiTroHeThong VaiTroHeThong { get; set; }
     public bool DaKhoa { get; set; }

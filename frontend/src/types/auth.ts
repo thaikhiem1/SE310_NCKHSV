@@ -17,6 +17,7 @@ export type LoginResponse = {
   userId: number
   fullName: string
   email: string
+  khoa: string | null
   role: VaiTroHeThong
   redirectUrl: string
   accessToken: string
