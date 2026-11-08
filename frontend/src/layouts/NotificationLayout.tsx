@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import AdminTopbar from '../components/layout/AdminTopbar'
+import Topbar from '../components/layout/Topbar'
 import { useNotificationSession } from '../hooks/useNotificationSession'
 
 // Hộp thư dùng cho mọi vai trò, cùng màu và kích thước bố cục với AdminLayout.
@@ -50,13 +50,32 @@ export default function NotificationLayout() {
           <NavLink
             to="/notifications"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center gap-3 rounded-lg bg-white/15 px-3 py-3 text-base font-medium"
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium ${
+                isActive ? 'bg-white/15' : 'text-white/90 hover:bg-white/10'
+              }`
+            }
           >
             <span
               className="size-2.5 rounded-full bg-white"
               aria-hidden="true"
             />
             Thông báo <span className="ml-auto text-sm">{unread}</span>
+          </NavLink>
+          <NavLink
+            to="/profile"
+            onClick={() => setMenuOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg px-3 py-3 text-base font-medium ${
+                isActive ? 'bg-white/15' : 'text-white/90 hover:bg-white/10'
+              }`
+            }
+          >
+            <span
+              className="size-2.5 rounded-full bg-white"
+              aria-hidden="true"
+            />
+            Thông tin cá nhân
           </NavLink>
           {user.vaiTro === 'Admin' && (
             <Link
@@ -78,7 +97,7 @@ export default function NotificationLayout() {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <AdminTopbar title="Thông báo" onMenuClick={() => setMenuOpen(true)} />
+        <Topbar title="Thông báo" onMenuClick={() => setMenuOpen(true)} />
         <main className="flex-1 p-4 sm:p-6">
           <Outlet />
         </main>

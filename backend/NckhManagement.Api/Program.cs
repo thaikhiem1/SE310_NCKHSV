@@ -33,17 +33,16 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddNotificationFeature();
 builder.Services.AddOpenApi();
-// Local-only authentication adapter. Replace with the team's SSO before deployment.
-builder.Services.AddAuthentication(LocalAdminAuthenticationHandler.AuthenticationSchemeName)
-    .AddScheme<AuthenticationSchemeOptions, LocalAdminAuthenticationHandler>(
-        LocalAdminAuthenticationHandler.AuthenticationSchemeName, _ => { });
-builder.Services.AddAuthorization();
+builder.Services.AddNckhAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
+
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 const string FrontendCorsPolicy = "Frontend";
 var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"] ?? string.Empty)
@@ -65,7 +64,7 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseCors(FrontendCorsPolicy);
@@ -123,7 +122,8 @@ app.MapControllers();
 app.MapGet("/api/health/db", async (AppDbContext db, CancellationToken ct) =>
     await db.Database.CanConnectAsync(ct)
         ? Results.Ok(new { status = "Healthy" })
-        : Results.Json(new { status = "Unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable));
+        : Results.Json(new { status = "Unhealthy" }, statusCode: StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous();
 
 // Read-only diagnostics for local setup. Do not expose schema details publicly.
 if (app.Environment.IsDevelopment())
@@ -149,7 +149,7 @@ if (app.Environment.IsDevelopment())
             return Results.Json(new { status = "DatabaseUnavailable" },
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
-    });
+    }).AllowAnonymous();
 }
 
 // Read-only local diagnostics for persistent 401s. Never expose to remote clients.
@@ -201,7 +201,7 @@ if (app.Environment.IsDevelopment())
             return Results.Json(new { status = "DatabaseUnavailable" },
                 statusCode: StatusCodes.Status503ServiceUnavailable);
         }
-    });
+    }).AllowAnonymous();
 }
 
 app.Run();

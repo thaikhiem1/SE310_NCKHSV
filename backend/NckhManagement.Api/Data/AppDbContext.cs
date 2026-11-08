@@ -30,6 +30,7 @@ public class AppDbContext : DbContext
     public DbSet<CamDangKy> CamDangKys => Set<CamDangKy>();
     public DbSet<YeuCau> YeuCaus => Set<YeuCau>();
     public DbSet<LichSuCauHinhDot> LichSuCauHinhDots => Set<LichSuCauHinhDot>();
+    public DbSet<PhienDangNhap> PhienDangNhaps => Set<PhienDangNhap>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {

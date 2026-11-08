@@ -1,7 +1,7 @@
-import type { AdminNavItem } from './adminNavItems'
+import type { NavItem } from './NavItems'
 
 /** Menu cho vai trò Khoa: chỉ các chức năng Khoa được phép (duyệt đề xuất, xem nhật ký). */
-export const khoaNavItems: AdminNavItem[] = [
+export const khoaNavItems: NavItem[] = [
   {
     label: 'Duyệt đề xuất cấu hình',
     to: '/khoa/config-requests',

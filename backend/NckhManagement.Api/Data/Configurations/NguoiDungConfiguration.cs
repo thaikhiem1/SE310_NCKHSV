@@ -34,6 +34,10 @@ public class NguoiDungConfiguration : IEntityTypeConfiguration<NguoiDung>
             .HasMaxLength(254)
             .IsRequired();
 
+        builder.Property(user => user.Khoa)
+            .HasColumnName("khoa")
+            .HasMaxLength(150);
+
         builder.Property(user => user.PasswordHash)
             .HasColumnName("password_hash")
             .HasMaxLength(200)
