@@ -4,6 +4,7 @@ import { NotificationContext } from '../../hooks/useNotificationSession'
 import { useAuthSession } from '../../hooks/useAuthSession'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { TEN_VAI_TRO } from '../../utils/roleLabels'
+import { PATHS } from '../../routes/paths'
 import NotificationBell from '../notifications/NotificationBell'
 
 type TopbarProps = {
@@ -51,7 +52,7 @@ export default function Topbar({ title, roleLabel, onMenuClick }: TopbarProps) {
     setLogoutError('')
     try {
       await signOut()
-      navigate('/login', { replace: true })
+      navigate(PATHS.login, { replace: true })
     } catch (error) {
       setLogoutError(`Đăng xuất thất bại: ${getErrorMessage(error)}`)
     } finally {
@@ -113,7 +114,7 @@ export default function Topbar({ title, roleLabel, onMenuClick }: TopbarProps) {
               className="absolute right-0 z-50 mt-2 w-56 rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
             >
               <Link
-                to="/profile"
+                to={PATHS.profile}
                 onClick={() => setMenuOpen(false)}
                 className="block px-4 py-2 text-sm text-ink hover:bg-page focus-visible:bg-page"
               >

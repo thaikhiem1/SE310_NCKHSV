@@ -1,6 +1,7 @@
 import { useContext } from 'react'
 import { Link } from 'react-router-dom'
 import { NotificationContext } from '../../hooks/useNotificationSession'
+import { PATHS } from '../../routes/paths'
 import { BellIcon } from './NotificationParts'
 
 // Có thể đặt trong topbar chung; vẫn là link tới hộp thư nếu chưa có session UC48.
@@ -9,7 +10,7 @@ export default function NotificationBell() {
   const unread = session?.unread
   return (
     <Link
-      to="/notifications"
+      to={PATHS.notifications}
       className="relative grid size-9 place-items-center rounded-full bg-primary-soft text-primary"
       aria-label={
         unread === undefined ? 'Mở thông báo' : `${unread} thông báo chưa đọc`

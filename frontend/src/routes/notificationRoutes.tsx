@@ -1,6 +1,4 @@
 import { Route } from 'react-router-dom'
-import AdminLayout from '../layouts/AdminLayout'
-import NotificationLayout from '../layouts/NotificationLayout'
 import {
   NotificationAdminGuard,
   NotificationSession,
@@ -10,22 +8,21 @@ import NotificationTemplatesPage from '../pages/notifications/NotificationTempla
 import ProfilePage from '../pages/ProfilePage'
 import '../styles/notifications.css'
 
-// Route elements để ghép vào AppRoutes của dev, cấu hình đợt hoặc audit.
-export const notificationRoutes = (
-  <Route element={<NotificationSession />}>
-    <Route element={<NotificationLayout />}>
+// Thông báo và hồ sơ cá nhân dùng chung cho mọi vai trò: một URL, dữ liệu theo người đăng nhập.
+export const sharedAccountRoutes = (
+  <>
+    <Route element={<NotificationSession />}>
       <Route path="/notifications" element={<NotificationsPage />} />
     </Route>
-    <Route element={<NotificationLayout />}>
-      <Route path="/profile" element={<ProfilePage />} />
-    </Route>
+    <Route path="/profile" element={<ProfilePage />} />
+  </>
+)
+
+// Trang riêng của Admin, cần phiên thông báo và quyền Admin.
+export const adminNotificationRoutes = (
+  <Route element={<NotificationSession />}>
     <Route element={<NotificationAdminGuard />}>
-      <Route element={<AdminLayout />}>
-        <Route
-          path="/admin/notification-config"
-          element={<NotificationTemplatesPage />}
-        />
-      </Route>
+      <Route path="notification-config" element={<NotificationTemplatesPage />} />
     </Route>
   </Route>
 )
