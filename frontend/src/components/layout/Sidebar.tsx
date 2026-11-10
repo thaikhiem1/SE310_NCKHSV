@@ -1,12 +1,15 @@
-import { Link, NavLink } from 'react-router-dom'
-import { khoaNavItems } from './khoaNavItems'
+import { NavLink } from 'react-router-dom'
+import { PATHS } from '../../routes/paths'
+import type { NavItem } from './NavItems'
 
-type KhoaSidebarProps = {
+type SidebarProps = {
   open: boolean
   onClose: () => void
+  navItems: NavItem[]
+  roleLabel: string
 }
 
-export default function KhoaSidebar({ open, onClose }: KhoaSidebarProps) {
+export default function Sidebar({ open, onClose, navItems, roleLabel }: SidebarProps) {
   return (
     <>
       {/* Lớp phủ trên mobile/tablet khi mở menu */}
@@ -30,36 +33,51 @@ export default function KhoaSidebar({ open, onClose }: KhoaSidebarProps) {
           <p className="mt-2 text-base text-white/70">Hệ thống học thuật</p>
         </div>
 
-        <nav aria-label="Menu Khoa" className="flex-1 overflow-y-auto px-4 py-2">
+        <nav
+          aria-label="Menu chức năng"
+          className="flex-1 overflow-y-auto px-4 py-2"
+        >
           <ul className="space-y-1">
-            {khoaNavItems.map((item) => (
+            {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
+                  end={item.end}
                   onClick={onClose}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-lg px-3 py-3 text-base transition-colors ${
-                      isActive ? 'bg-white/15 font-medium' : 'text-white/90 hover:bg-white/10'
+                      isActive
+                        ? 'bg-white/15 font-medium'
+                        : 'text-white/90 hover:bg-white/10'
                     }`
                   }
                 >
-                  <span className="size-2.5 shrink-0 rounded-full bg-white" aria-hidden="true" />
+                  <span
+                    className="size-2.5 shrink-0 rounded-full bg-white"
+                    aria-hidden="true"
+                  />
                   <span>{item.label}</span>
                 </NavLink>
               </li>
             ))}
           </ul>
+          <NavLink
+            to={PATHS.notifications}
+            onClick={onClose}
+            className={({ isActive }) =>
+              `mt-3 flex items-center gap-3 rounded-lg px-3 py-3 text-base transition-colors ${
+                isActive ? 'bg-white/15 font-medium' : 'text-white/90 hover:bg-white/10'
+              }`
+            }
+          >
+            <span className="size-2.5 shrink-0 rounded-full bg-white" aria-hidden="true" />
+            Thông báo cá nhân
+          </NavLink>
         </nav>
 
-        <div className="mx-6 space-y-2 border-t border-white/20 py-5">
-          <div>
-            <p className="text-sm text-white/70">Vai trò</p>
-            <p className="text-base font-bold uppercase">Khoa</p>
-          </div>
-          {/* Tạm thời: chưa có đăng nhập nên chuyển giao diện bằng liên kết; bỏ khi có xác thực. */}
-          <Link to="/admin/config-requests" className="block text-sm text-white/70 underline hover:text-white">
-            Chuyển sang giao diện Admin
-          </Link>
+        <div className="mx-6 border-t border-white/20 py-5">
+          <p className="text-sm text-white/70">Vai trò</p>
+          <p className="text-base font-bold uppercase">{roleLabel}</p>
         </div>
       </aside>
     </>

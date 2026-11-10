@@ -1,96 +1,114 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { adminNavItems } from '../components/layout/NavItems'
-import AdminLayout from '../layouts/AdminLayout'
-import KhoaLayout from '../layouts/KhoaLayout'
-import MainLayout from '../layouts/MainLayout'
-import HomePage from '../pages/HomePage'
-import { notificationRoutes } from './notificationRoutes'
-import AdminPlaceholderPage from '../pages/admin/AdminPlaceholderPage'
+import {
+  adminNavItems,
+  gvNavItems,
+  khoaNavItems,
+  svNavItems,
+} from '../components/layout/NavItems'
+import CurrentRoleLayout from '../layouts/CurrentRoleLayout'
+import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
+import ForbiddenPage from '../pages/ForbiddenPage'
+import Login from '../pages/LoginPage'
+import NotFoundPage from '../pages/NotFoundPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
-import Login from "../pages/LoginPage"
-import SVLayout from '../layouts/SVLayout'
-import GVLayout from '../layouts/GVLayout'
 import { VaiTroHeThong } from '../types/auth'
+import { menuRoutes } from './menuRoutes'
+import { adminNotificationRoutes, sharedAccountRoutes } from './notificationRoutes'
+import { PATHS } from './paths'
 import ProtectedRoute from './ProtectedRoute'
-const AUDIT_LOG_PATH = '/admin/audit-logs'
+import { GuestRoute, RootRedirect } from './RouteRedirects'
 
-// Preserve bookmarks created with the previous URL without keeping the old menu highlight.
+// Giữ bookmark của URL cũ mà không làm sáng sai mục menu.
 function LegacyRegistrationConfigurationRedirect() {
   const { id } = useParams()
   return <Navigate to={id ? `/admin/round-config/${id}` : '/admin/round-config'} replace />
 }
 
-
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route
-        path="/sinhvien"
-        element={
-          <ProtectedRoute role={VaiTroHeThong.SinhVien}>
-            <SVLayout />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/giangvien"
-        element={
-          <ProtectedRoute role={VaiTroHeThong.GiangVien}>
-            <GVLayout />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route element={<MainLayout />}>
-        <Route path="/" element={<HomePage />} />
-      </Route>
+      <Route path="/" element={<RootRedirect />} />
+      <Route path={PATHS.login} element={<GuestRoute><Login /></GuestRoute>} />
 
       <Route
         path="/admin"
         element={
           <ProtectedRoute role={VaiTroHeThong.Admin}>
-            <AdminLayout />
+            <RoleLayout role={VaiTroHeThong.Admin} />
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to={AUDIT_LOG_PATH} replace />} />
-        <Route path="audit-logs" element={<AuditLogPage />} />
-        <Route path="rounds" element={<RegistrationListPage />} />
-        <Route path="round-config" element={<RegistrationConfigurationSelectionPage />} />
+        <Route index element={<Navigate to="audit-logs" replace />} />
+        {menuRoutes('/admin', adminNavItems, {
+          '/admin/audit-logs': <AuditLogPage />,
+          '/admin/rounds': <RegistrationListPage />,
+          '/admin/round-config': <RegistrationConfigurationSelectionPage />,
+          '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
+          '/admin/notification-config': null,
+        })}
         <Route path="round-config/:id" element={<RegistrationConfigurationPage />} />
         <Route path="rounds/:id/configuration" element={<LegacyRegistrationConfigurationRedirect />} />
-        <Route path="config-requests" element={<ConfigChangeListPage role="Admin" />} />
         <Route path="config-requests/new" element={<ConfigChangeCreatePage />} />
-        {adminNavItems
-          .filter((item) => ![AUDIT_LOG_PATH, '/admin/rounds', '/admin/round-config', '/admin/config-requests', '/admin/notification-config'].includes(item.to))
-          .map((item) => (
-            <Route
-              key={item.to}
-              path={item.to.replace('/admin/', '')}
-              element={<AdminPlaceholderPage />}
-            />
-          ))}
+        {adminNotificationRoutes}
       </Route>
 
       <Route
         path="/khoa"
         element={
           <ProtectedRoute role={VaiTroHeThong.Khoa}>
-            <KhoaLayout />
+            <RoleLayout role={VaiTroHeThong.Khoa} />
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="/khoa/config-requests" replace />} />
-        <Route path="config-requests" element={<ConfigChangeListPage role="Khoa" />} />
-        <Route path="audit-logs" element={<AuditLogPage />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
+        {menuRoutes('/khoa', khoaNavItems, {
+          '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
+          '/khoa/audit-logs': <AuditLogPage />,
+        })}
       </Route>
-      {notificationRoutes}
+
+      <Route
+        path="/giangvien"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.GiangVien}>
+            <RoleLayout role={VaiTroHeThong.GiangVien} />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        {menuRoutes('/giangvien', gvNavItems)}
+      </Route>
+
+      <Route
+        path="/sinhvien"
+        element={
+          <ProtectedRoute role={VaiTroHeThong.SinhVien}>
+            <RoleLayout role={VaiTroHeThong.SinhVien} />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        {menuRoutes('/sinhvien', svNavItems)}
+      </Route>
+
+      {/* Trang dùng chung cho mọi vai trò: chỉ cần đăng nhập, khung theo vai trò hiện tại. */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <CurrentRoleLayout />
+          </ProtectedRoute>
+        }
+      >
+        {sharedAccountRoutes}
+        <Route path={PATHS.forbidden} element={<ForbiddenPage />} />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
