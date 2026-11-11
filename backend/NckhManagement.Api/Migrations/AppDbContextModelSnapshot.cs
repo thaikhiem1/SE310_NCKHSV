@@ -379,6 +379,12 @@ namespace NckhManagement.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MaDeTai"));
 
+                    b.Property<bool>("DaHuy")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("dahuy");
+
                     b.Property<bool>("DaLuuTru")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -436,6 +442,10 @@ namespace NckhManagement.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ngaygvhdxacnhan");
 
+                    b.Property<DateTimeOffset?>("NgayHuy")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngayhuy");
+
                     b.Property<DateTimeOffset?>("NgayLuuTru")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ngayluutru");
@@ -466,6 +476,14 @@ namespace NckhManagement.Api.Migrations
                         .HasDefaultValue("ChoGVHDXacNhan")
                         .HasColumnName("trangthai");
 
+                    b.Property<string>("TrangThaiDuyet")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("ChoDuyet")
+                        .HasColumnName("trangthaiduyet");
+
                     b.Property<string>("XepLoai")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -477,13 +495,21 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasIndex("MaNguoiTao");
 
+                    b.HasIndex("TrangThaiDuyet", "MaDot")
+                        .HasDatabaseName("ix_detai_madot_trangthaiduyet")
+                        .HasFilter("dahuy = false");
+
                     b.ToTable("detai", null, t =>
                         {
                             t.HasCheckConstraint("ck_detai_diemtong", "diemtong BETWEEN 0 AND 10");
 
+                            t.HasCheckConstraint("ck_detai_huy", "dahuy = (ngayhuy IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_detai_luutru", "daluutru = FALSE OR ngayluutru IS NOT NULL");
 
                             t.HasCheckConstraint("ck_detai_nguondexuat", "nguondexuat IN ('GV_DeXuat', 'SV_DeXuat')");
+
+                            t.HasCheckConstraint("ck_detai_trangthaiduyet", "trangthaiduyet IN ('ChoDuyet', 'DaDuyet', 'TuChoi')");
                         });
                 });
 

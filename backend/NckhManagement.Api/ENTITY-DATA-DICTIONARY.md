@@ -70,6 +70,8 @@ Navigation: một-một với đợt đăng ký.
 `NgayCNDTXacNhan: DateTimeOffset?`, `NgayGVHDXacNhan: DateTimeOffset?`,
 `DiemTong: decimal? (5,2)`, `XepLoai: string?` (20),
 `NgayCongBo: DateTimeOffset?`, `DaLuuTru: bool`, `NgayLuuTru: DateTimeOffset?`,
+`TrangThaiDuyet: string` (20; `ChoDuyet`/`DaDuyet`/`TuChoi`, mặc định `ChoDuyet`; tách khỏi `TrangThai`),
+`DaHuy: bool`, `NgayHuy: DateTimeOffset?` (ràng buộc `DaHuy = (NgayHuy IS NOT NULL)`),
 `NgayTao: DateTimeOffset`, `NgayCapNhat: DateTimeOffset`.
 
 Navigation: đợt đăng ký, người tạo; lịch bảo vệ, nhật ký, vai trò giảng viên,
