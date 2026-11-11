@@ -37,6 +37,8 @@ builder.Services.AddNckhAuthentication(builder.Configuration, builder.Environmen
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<NckhManagement.Api.Services.Topics.TopicService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
