@@ -19,7 +19,6 @@ public class DeTai
     public decimal? DiemTong { get; set; }
     public string? XepLoai { get; set; }
     public DateTimeOffset? NgayCongBo { get; set; }
-    public string TrangThaiDuyet { get; set; } = TrangThaiDuyetDeTai.ChoDuyet;
     public bool DaHuy { get; set; }
     public DateTimeOffset? NgayHuy { get; set; }
     public bool DaLuuTru { get; set; }

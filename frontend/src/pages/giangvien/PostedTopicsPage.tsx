@@ -4,12 +4,12 @@ import TopicDetailPanel from '../../components/topics/TopicDetailPanel'
 import TopicForm from '../../components/topics/TopicForm'
 import TopicTable from '../../components/topics/TopicTable'
 import { topicApiError, topicService, type TopicApiError } from '../../services/topicService'
-import type { ApprovalStatus, TopicDetail, TopicListItem, TopicPage, TopicPayload, TopicPeriodOption } from '../../types/topic'
+import type { TopicDetail, TopicListItem, TopicPage, TopicPayload, TopicPeriodOption } from '../../types/topic'
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50]
 
 type FormState = { mode: 'create' } | { mode: 'edit'; topic: TopicDetail } | null
-type Filters = { keyword: string; trangThaiDuyet: ApprovalStatus | ''; trangThai: '' | 'active' | 'cancelled' }
+type Filters = { keyword: string; lifecycle: string; trangThai: '' | 'active' | 'cancelled' }
 
 const noError: TopicApiError = { message: '', fieldErrors: {} }
 const inputClass = 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-base'
@@ -17,7 +17,7 @@ const inputClass = 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-ba
 /** GV02: đăng, sửa, hủy đề tài hướng dẫn và danh sách đề tài của tôi. */
 export default function PostedTopicsPage() {
   const [periods, setPeriods] = useState<TopicPeriodOption[]>([])
-  const [filters, setFilters] = useState<Filters>({ keyword: '', trangThaiDuyet: '', trangThai: '' })
+  const [filters, setFilters] = useState<Filters>({ keyword: '', lifecycle: '', trangThai: '' })
   const [applied, setApplied] = useState<Filters>(filters)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -42,7 +42,7 @@ export default function PostedTopicsPage() {
     let cancelled = false
     topicService.listMine({
       keyword: applied.keyword.trim() || undefined,
-      trangThaiDuyet: applied.trangThaiDuyet || undefined,
+      trangThai: applied.lifecycle || undefined,
       daHuy: applied.trangThai === '' ? undefined : applied.trangThai === 'cancelled',
       page,
       pageSize,
@@ -79,7 +79,7 @@ export default function PostedTopicsPage() {
     try {
       if (form?.mode === 'edit') await topicService.update(form.topic.maDeTai, payload)
       else await topicService.create(payload)
-      setNotice(form?.mode === 'edit' ? 'Đã cập nhật đề tài.' : 'Đã đăng đề tài. Đề tài chờ Khoa duyệt trước khi sinh viên nhìn thấy.')
+      setNotice(form?.mode === 'edit' ? 'Đã cập nhật đề tài.' : 'Đã đăng đề tài.')
       setForm(null)
       refresh()
     } catch (e) {
@@ -154,16 +154,18 @@ export default function PostedTopicsPage() {
             <input className={inputClass} value={filters.keyword} onChange={e => setFilters({ ...filters, keyword: e.target.value })} />
           </label>
           <label className="flex flex-col text-sm font-semibold">
-            Duyệt
+            Trạng thái đề tài
             <select
               className={inputClass}
-              value={filters.trangThaiDuyet}
-              onChange={e => setFilters({ ...filters, trangThaiDuyet: e.target.value as ApprovalStatus | '' })}
+              value={filters.lifecycle}
+              onChange={e => setFilters({ ...filters, lifecycle: e.target.value })}
             >
               <option value="">Tất cả</option>
-              <option value="ChoDuyet">Chờ duyệt</option>
-              <option value="DaDuyet">Đã duyệt</option>
-              <option value="TuChoi">Từ chối</option>
+              <option value="GVDang">Giảng viên đăng</option>
+              <option value="ChoGVHD">Chờ GVHD duyệt</option>
+              <option value="ChoKhoa">Chờ Khoa duyệt</option>
+              <option value="ChoNopDeCuong">Chờ nộp đề cương</option>
+              <option value="BiTuChoi">Bị từ chối</option>
             </select>
           </label>
           <label className="flex flex-col text-sm font-semibold">

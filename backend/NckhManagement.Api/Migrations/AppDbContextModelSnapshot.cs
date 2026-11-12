@@ -17,7 +17,7 @@ namespace NckhManagement.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.22")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -476,14 +476,6 @@ namespace NckhManagement.Api.Migrations
                         .HasDefaultValue("ChoGVHDXacNhan")
                         .HasColumnName("trangthai");
 
-                    b.Property<string>("TrangThaiDuyet")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasDefaultValue("ChoDuyet")
-                        .HasColumnName("trangthaiduyet");
-
                     b.Property<string>("XepLoai")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -495,8 +487,8 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasIndex("MaNguoiTao");
 
-                    b.HasIndex("TrangThaiDuyet", "MaDot")
-                        .HasDatabaseName("ix_detai_madot_trangthaiduyet")
+                    b.HasIndex("TrangThai", "MaDot")
+                        .HasDatabaseName("ix_detai_madot_trangthai")
                         .HasFilter("dahuy = false");
 
                     b.ToTable("detai", null, t =>
@@ -508,8 +500,6 @@ namespace NckhManagement.Api.Migrations
                             t.HasCheckConstraint("ck_detai_luutru", "daluutru = FALSE OR ngayluutru IS NOT NULL");
 
                             t.HasCheckConstraint("ck_detai_nguondexuat", "nguondexuat IN ('GV_DeXuat', 'SV_DeXuat')");
-
-                            t.HasCheckConstraint("ck_detai_trangthaiduyet", "trangthaiduyet IN ('ChoDuyet', 'DaDuyet', 'TuChoi')");
                         });
                 });
 

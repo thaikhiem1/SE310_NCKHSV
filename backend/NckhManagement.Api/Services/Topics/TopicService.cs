@@ -37,9 +37,7 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
             MucTieu = request.MucTieu!.Trim(),
             NguonDeXuat = NguonDeXuat.GV_DeXuat,
             MaNguoiTao = actor,
-            TrangThai = "DaGVHDXacNhan",
-            NgayGVHDXacNhan = now,
-            TrangThaiDuyet = TrangThaiDuyetDeTai.ChoDuyet,
+            TrangThai = TrangThaiDeTai.GVDang,
             NgayTao = now,
             NgayCapNhat = now
         };
@@ -81,15 +79,12 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
                 .SetProperty(t => t.TenDeTai, title)
                 .SetProperty(t => t.MoTa, description)
                 .SetProperty(t => t.MucTieu, objective)
-                .SetProperty(t => t.TrangThaiDuyet,
-                    t => t.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet ? TrangThaiDuyetDeTai.ChoDuyet : t.TrangThaiDuyet)
                 .SetProperty(t => t.NgayCapNhat, now), ct);
         if (rows == 0) throw new RegistrationProblem(409, "Đề tài đã có nhóm đăng ký hoặc đã thay đổi. Vui lòng tải lại.");
 
         var after = before with
         {
-            TenDeTai = title, MoTa = description, MucTieu = objective,
-            TrangThaiDuyet = before.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet ? TrangThaiDuyetDeTai.ChoDuyet : before.TrangThaiDuyet
+            TenDeTai = title, MoTa = description, MucTieu = objective
         };
         WriteAudit(actor, HanhDongNhatKy.Update, id, before, after, ip, now);
         await db.SaveChangesAsync(ct);
@@ -125,7 +120,7 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
         var query = db.DeTais.AsNoTracking()
             .Where(t => t.NguonDeXuat == NguonDeXuat.GV_DeXuat && t.MaNguoiTao == actor);
         if (q.MaDot is { } dot) query = query.Where(t => t.MaDot == dot);
-        if (q.TrangThaiDuyet is { } approval) query = query.Where(t => t.TrangThaiDuyet == approval);
+        if (q.TrangThai is { } status) query = query.Where(t => t.TrangThai == status);
         if (q.DaHuy is { } cancelled) query = query.Where(t => t.DaHuy == cancelled);
         if (q.CoNhom is { } hasGroup)
             query = query.Where(t => db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa) == hasGroup);
@@ -169,9 +164,11 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
         await db.VaiTroGiangViens.AsNoTracking()
             .Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null
                 && v.DeTai.NguonDeXuat == NguonDeXuat.GV_DeXuat && !v.DeTai.DaHuy
-                && v.DeTai.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet)
-            .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen))
-            .Distinct().OrderBy(l => l.HoTen).ToListAsync(ct);
+                && v.DeTai.TrangThai == TrangThaiDeTai.GVDang)
+            .Select(v => new { v.MaGiangVien, v.GiangVien.HoTen })
+            .Distinct().OrderBy(l => l.HoTen)
+            .Select(l => new TopicSupervisor(l.MaGiangVien, l.HoTen))
+            .ToListAsync(ct);
 
     // ----- Helpers -----
 
@@ -183,7 +180,7 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
             .ToListAsync(ct);
 
     private IQueryable<DeTai> Catalogue() => db.DeTais.AsNoTracking()
-        .Where(t => t.NguonDeXuat == NguonDeXuat.GV_DeXuat && !t.DaHuy && t.TrangThaiDuyet == TrangThaiDuyetDeTai.DaDuyet);
+        .Where(t => t.NguonDeXuat == NguonDeXuat.GV_DeXuat && !t.DaHuy && t.TrangThai == TrangThaiDeTai.GVDang);
 
     private static IQueryable<DeTai> ApplyKeyword(IQueryable<DeTai> query, string? keyword)
     {
@@ -208,22 +205,22 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
         t.MaDeTai, t.MaDot, t.TenDeTai,
         db.VaiTroGiangViens.Where(v => v.MaDeTai == t.MaDeTai && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
             .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen)).FirstOrDefault(),
-        t.TrangThaiDuyet, t.DaHuy,
+        t.TrangThai, t.DaHuy,
         db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa));
 
     private System.Linq.Expressions.Expression<Func<DeTai, TopicDetail>> ToDetail() => t => new TopicDetail(
         t.MaDeTai, t.MaDot, t.TenDeTai,
         db.VaiTroGiangViens.Where(v => v.MaDeTai == t.MaDeTai && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
             .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen)).FirstOrDefault(),
-        t.TrangThaiDuyet, t.DaHuy,
+        t.TrangThai, t.DaHuy,
         db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa),
         t.MoTa, t.MucTieu, t.NgayTao, t.NgayCapNhat);
 
     private sealed record TopicSnapshot(
-        int MaDeTai, int MaDot, string TenDeTai, string? MoTa, string? MucTieu, string TrangThaiDuyet, bool DaHuy);
+        int MaDeTai, int MaDot, string TenDeTai, string? MoTa, string? MucTieu, string TrangThai, bool DaHuy);
 
     private static TopicSnapshot Snapshot(DeTai t) =>
-        new(t.MaDeTai, t.MaDot, t.TenDeTai, t.MoTa, t.MucTieu, t.TrangThaiDuyet, t.DaHuy);
+        new(t.MaDeTai, t.MaDot, t.TenDeTai, t.MoTa, t.MucTieu, t.TrangThai, t.DaHuy);
 
     /// <summary>Kiểm tra tồn tại, chủ sở hữu, chưa hủy, chưa có nhóm và còn trong cửa sổ đăng.</summary>
     private async Task<TopicSnapshot> LoadEditableAsync(int id, int actor, CancellationToken ct)

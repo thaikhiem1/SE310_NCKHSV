@@ -65,12 +65,6 @@ export default function TopicForm({ topic, periods, submitting, error, fieldErro
         {fieldError('mucTieu')}
       </label>
 
-      {topic?.trangThaiDuyet === 'DaDuyet' && (
-        <p className="rounded-lg bg-pending/10 px-4 py-3 text-base">
-          Đề tài đã được duyệt. Sau khi sửa, đề tài sẽ trở lại trạng thái chờ duyệt và tạm ẩn khỏi danh sách của sinh viên.
-        </p>
-      )}
-
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-lg border border-gray-200 px-4 py-2 text-base hover:bg-page">
           Đóng

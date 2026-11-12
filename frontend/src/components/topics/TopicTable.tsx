@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { APPROVAL_LABELS, type TopicListItem } from '../../types/topic'
+import { TOPIC_STATUS_LABELS, type TopicListItem } from '../../types/topic'
 
 type TopicTableProps = {
   items: TopicListItem[]
@@ -14,7 +14,7 @@ export function TopicStatusBadges({ item }: { item: TopicListItem }) {
     <span className="flex flex-wrap gap-1.5 text-sm">
       {item.daHuy
         ? <span className="rounded-full bg-danger/10 px-2 py-0.5 text-danger">Đã hủy</span>
-        : <span className="rounded-full bg-page px-2 py-0.5">{APPROVAL_LABELS[item.trangThaiDuyet]}</span>}
+        : <span className="rounded-full bg-page px-2 py-0.5">{TOPIC_STATUS_LABELS[item.trangThai] ?? item.trangThai}</span>}
       <span className="rounded-full bg-page px-2 py-0.5">{item.coNhom ? 'Đã có nhóm' : 'Chưa có nhóm'}</span>
     </span>
   )

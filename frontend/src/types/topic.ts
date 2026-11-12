@@ -1,5 +1,3 @@
-export type ApprovalStatus = 'ChoDuyet' | 'DaDuyet' | 'TuChoi'
-
 export type TopicSupervisor = { ma: number; hoTen: string }
 
 export type TopicListItem = {
@@ -7,7 +5,7 @@ export type TopicListItem = {
   maDot: number
   tenDeTai: string
   giangVien: TopicSupervisor | null
-  trangThaiDuyet: ApprovalStatus
+  trangThai: string
   daHuy: boolean
   coNhom: boolean
 }
@@ -35,7 +33,7 @@ export type CreateTopicPayload = TopicPayload & { maDot: number }
 export type MyTopicsParams = {
   maDot?: number
   keyword?: string
-  trangThaiDuyet?: ApprovalStatus
+  trangThai?: string
   daHuy?: boolean
   coNhom?: boolean
   page?: number
@@ -53,8 +51,10 @@ export type CatalogueParams = {
   pageSize?: number
 }
 
-export const APPROVAL_LABELS: Record<ApprovalStatus, string> = {
-  ChoDuyet: 'Chờ duyệt',
-  DaDuyet: 'Đã duyệt',
-  TuChoi: 'Từ chối',
+export const TOPIC_STATUS_LABELS: Record<string, string> = {
+  GVDang: 'Giảng viên đăng',
+  ChoGVHD: 'Chờ GVHD duyệt',
+  ChoKhoa: 'Chờ Khoa duyệt',
+  ChoNopDeCuong: 'Chờ nộp đề cương',
+  BiTuChoi: 'Bị từ chối',
 }

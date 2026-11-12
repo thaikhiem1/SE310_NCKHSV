@@ -51,7 +51,7 @@ public sealed class TopicsController(TopicService topics) : ControllerBase
     [HttpGet("mine")]
     public Task<IActionResult> ListMine([FromQuery] MyTopicsQuery query, CancellationToken ct) => Run(async () =>
     {
-        var error = TopicValidator.ValidateFilters(query.Page, query.PageSize, trangThaiDuyet: query.TrangThaiDuyet);
+        var error = TopicValidator.ValidateFilters(query.Page, query.PageSize);
         if (error is not null) return BadRequest(new { message = error });
         return Ok(await topics.GetMineAsync(query, ActorId, ct));
     });

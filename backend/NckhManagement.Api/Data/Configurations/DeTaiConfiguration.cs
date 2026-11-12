@@ -21,9 +21,6 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
                 "ck_detai_luutru",
                 "daluutru = FALSE OR ngayluutru IS NOT NULL");
             table.HasCheckConstraint(
-                "ck_detai_trangthaiduyet",
-                "trangthaiduyet IN ('ChoDuyet', 'DaDuyet', 'TuChoi')");
-            table.HasCheckConstraint(
                 "ck_detai_huy",
                 "dahuy = (ngayhuy IS NOT NULL)");
         });
@@ -97,12 +94,6 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
             .HasColumnName("ngaycongbo")
             .HasColumnType("timestamp with time zone");
 
-        builder.Property(topic => topic.TrangThaiDuyet)
-            .HasColumnName("trangthaiduyet")
-            .HasMaxLength(20)
-            .HasDefaultValue(TrangThaiDuyetDeTai.ChoDuyet)
-            .IsRequired();
-
         builder.Property(topic => topic.DaHuy)
             .HasColumnName("dahuy")
             .HasDefaultValue(false)
@@ -112,8 +103,8 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
             .HasColumnName("ngayhuy")
             .HasColumnType("timestamp with time zone");
 
-        builder.HasIndex(topic => new { topic.TrangThaiDuyet, topic.MaDot })
-            .HasDatabaseName("ix_detai_madot_trangthaiduyet")
+        builder.HasIndex(topic => new { topic.TrangThai, topic.MaDot })
+            .HasDatabaseName("ix_detai_madot_trangthai")
             .HasFilter("dahuy = false");
 
         builder.Property(topic => topic.DaLuuTru)

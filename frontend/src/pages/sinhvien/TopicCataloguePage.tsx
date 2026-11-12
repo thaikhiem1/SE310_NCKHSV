@@ -9,7 +9,7 @@ import type { TopicDetail, TopicPage, TopicPeriodOption, TopicSupervisor } from 
 const PAGE_SIZE_OPTIONS = [10, 20, 50]
 const emptyFilters: CatalogueFilterValues = { keyword: '', maDot: null, maGiangVien: null, trangThai: null }
 
-/** SV03: danh sách đề tài giảng viên đăng (đã duyệt), tìm kiếm, lọc và xem chi tiết. */
+/** SV03: danh sách đề tài giảng viên đăng, tìm kiếm, lọc và xem chi tiết. */
 export default function TopicCataloguePage() {
   const [periods, setPeriods] = useState<TopicPeriodOption[]>([])
   const [lecturers, setLecturers] = useState<TopicSupervisor[]>([])
@@ -65,7 +65,7 @@ export default function TopicCataloguePage() {
       <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
         <div>
           <h3 className="text-xl font-bold">Đề tài giảng viên đăng</h3>
-          <p className="mt-1 text-base text-pending">Tìm đề tài đã được Khoa duyệt để chọn hướng nghiên cứu.</p>
+          <p className="mt-1 text-base text-pending">Tìm đề tài giảng viên đăng để chọn hướng nghiên cứu.</p>
         </div>
 
         <TopicFilters

@@ -18,13 +18,11 @@ public static class TopicValidator
         return errors;
     }
 
-    public static string? ValidateFilters(int page, int pageSize, string? trangThai = null, string? trangThaiDuyet = null)
+    public static string? ValidateFilters(int page, int pageSize, string? trangThai = null)
     {
         if (page < 1 || pageSize < 1 || pageSize > 50) return "Trang phải ≥ 1; pageSize từ 1 đến 50.";
         if (trangThai is not null && trangThai is not (TrangThaiNhomLoc.ChuaCoNhom or TrangThaiNhomLoc.DaCoNhom))
             return "trangThai phải là ChuaCoNhom hoặc DaCoNhom.";
-        if (trangThaiDuyet is not null && trangThaiDuyet is not ("ChoDuyet" or "DaDuyet" or "TuChoi"))
-            return "trangThaiDuyet không hợp lệ.";
         return null;
     }
 }
