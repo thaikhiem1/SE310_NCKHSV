@@ -2,9 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import Pagination from '../../components/common/Pagination'
 import TopicDetailPanel from '../../components/topics/TopicDetailPanel'
 import TopicFilters, { type CatalogueFilterValues } from '../../components/topics/TopicFilters'
+import TopicRegistrationDialog from '../../components/topics/TopicRegistrationDialog'
 import TopicTable from '../../components/topics/TopicTable'
+import { studentGroupService } from '../../services/studentGroupService'
+import { topicRegistrationService } from '../../services/topicRegistrationService'
 import { topicApiError, topicService } from '../../services/topicService'
+import type { StudentLeaderGroup } from '../../types/studentTopic'
 import type { TopicDetail, TopicPage, TopicPeriodOption, TopicSupervisor } from '../../types/topic'
+import { resolveRegistrationGroup } from '../../utils/topicRegistrationGroup'
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50]
 const emptyFilters: CatalogueFilterValues = { keyword: '', maDot: null, maGiangVien: null, trangThai: null }
@@ -17,6 +22,10 @@ export default function TopicCataloguePage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [reload, setReload] = useState(0)
+  const [groupResult, setGroupResult] = useState<{ key: number; groups: StudentLeaderGroup[]; error: string | null } | null>(null)
+  const [groupReload, setGroupReload] = useState(0)
+  const [registrationOpen, setRegistrationOpen] = useState(false)
+  const [registrationSuccess, setRegistrationSuccess] = useState<string | null>(null)
   const [done, setDone] = useState<{ key: string; data: TopicPage | null; error: string | null } | null>(null)
   const [detail, setDetail] = useState<TopicDetail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
@@ -29,6 +38,19 @@ export default function TopicCataloguePage() {
     topicService.catalogueLecturers().then(data => { if (!cancelled) setLecturers(data) }).catch(() => undefined)
     return () => { cancelled = true }
   }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    studentGroupService.getLeaderGroups()
+      .then(data => {
+        if (cancelled) return
+        setGroupResult({ key: groupReload, groups: data, error: null })
+      })
+      .catch(error => {
+        if (!cancelled) setGroupResult({ key: groupReload, groups: [], error: topicApiError(error).message })
+      })
+    return () => { cancelled = true }
+  }, [groupReload])
 
   useEffect(() => {
     let cancelled = false
@@ -54,11 +76,20 @@ export default function TopicCataloguePage() {
   const result = done?.data ?? null
   const loading = done?.key !== requestKey
   const error = done?.key === requestKey ? done.error : null
+  const groupsLoading = groupResult?.key !== groupReload
+  const groupError = !groupsLoading ? groupResult?.error : null
+  const groupResolution = detail && !groupsLoading && !groupError && groupResult
+    ? resolveRegistrationGroup(groupResult.groups, detail.maDot)
+    : null
+  const registrationGroup = groupResolution?.kind === 'ready' ? groupResolution.group : null
 
   const handleSelect = async (id: number) => {
     setDetailError(null)
+    setRegistrationSuccess(null)
     try { setDetail(await topicService.catalogueDetail(id)) } catch (e) { setDetailError(topicApiError(e).message) }
   }
+
+  const topicAvailable = detail && !detail.coNhom && !detail.daHuy && detail.trangThai === 'GVDang'
 
   return (
     <div className="space-y-4">
@@ -76,6 +107,7 @@ export default function TopicCataloguePage() {
         />
 
         {detailError && <p role="alert" className="rounded-lg bg-danger/10 px-4 py-3 text-base text-danger">{detailError}</p>}
+        {registrationSuccess && <p role="status" className="rounded-lg bg-page px-4 py-3">{registrationSuccess}</p>}
         {loading && !result && <div className="h-12 animate-pulse rounded-lg bg-page" aria-busy="true" />}
         {error && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger/10 px-4 py-3 text-base text-danger">
@@ -111,13 +143,54 @@ export default function TopicCataloguePage() {
         <TopicDetailPanel
           topic={detail}
           periodName={periodNames[detail.maDot]}
-          onClose={() => setDetail(null)}
+          onClose={() => { setRegistrationOpen(false); setDetail(null) }}
           footer={(
-            // Đăng ký đề tài thuộc ISS-22; nút này chỉ giữ chỗ và chưa gọi API.
-            <button type="button" disabled title="Chức năng đăng ký sẽ được nối ở ISS-22"
-              className="rounded-lg bg-primary px-5 py-2 text-base font-semibold text-white opacity-50">
-              Đăng ký đề tài
-            </button>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              {detail.coNhom && <p className="text-pending">Đề tài này đã được một nhóm đăng ký.</p>}
+              {!detail.coNhom && !topicAvailable && <p className="text-pending">Đề tài này không còn nhận đăng ký.</p>}
+              {topicAvailable && groupsLoading && <p aria-live="polite" className="text-pending">Đang kiểm tra nhóm của bạn…</p>}
+              {topicAvailable && groupError && (
+                <div role="alert" className="space-y-2 text-danger">
+                  <p>{groupError}</p>
+                  <button type="button" onClick={() => setGroupReload(value => value + 1)}
+                    className="rounded-lg border border-danger px-3 py-1.5 font-semibold">Thử lại</button>
+                </div>
+              )}
+              {topicAvailable && groupResolution?.kind === 'missing' && (
+                <p className="text-pending">Bạn chưa là Chủ nhiệm của nhóm nào trong đợt này.</p>
+              )}
+              {topicAvailable && groupResolution?.kind === 'ambiguous' && (
+                <p role="alert" className="text-danger">Bạn là Chủ nhiệm của nhiều nhóm trong đợt này. Vui lòng liên hệ quản trị viên để kiểm tra.</p>
+              )}
+              {topicAvailable && groupResolution?.kind === 'ineligible' && (
+                <div className="text-danger">
+                  <p>Nhóm của bạn chưa đủ điều kiện đăng ký.</p>
+                  <ul className="list-disc pl-5">{groupResolution.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                </div>
+              )}
+              {topicAvailable && registrationGroup && (
+                <button type="button" onClick={() => setRegistrationOpen(true)}
+                      className="rounded-lg bg-primary px-5 py-2 text-base font-semibold text-white">
+                  Đăng ký đề tài
+                </button>
+              )}
+              {registrationOpen && registrationGroup && (
+                <TopicRegistrationDialog
+                  topic={detail}
+                  group={registrationGroup}
+                  open
+                  onClose={() => setRegistrationOpen(false)}
+                  onConfirm={async () => {
+                    await topicRegistrationService.register(registrationGroup.maNhom, { maDeTai: detail.maDeTai })
+                    setRegistrationSuccess('Đăng ký thành công. Đề tài đang chờ giảng viên duyệt.')
+                    setDetail(null)
+                    setRegistrationOpen(false)
+                    setReload(value => value + 1)
+                    setGroupReload(value => value + 1)
+                  }}
+                />
+              )}
+            </div>
           )}
         />
       )}
