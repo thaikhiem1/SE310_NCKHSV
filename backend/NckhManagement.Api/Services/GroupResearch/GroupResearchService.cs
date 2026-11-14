@@ -296,6 +296,30 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         await tx.CommitAsync(ct);
     }
 
+    // Cancel a pending invitation without a faculty approval request. No member has joined yet.
+    public async Task CancelPendingInvitationAsync(int groupId, int invitationId, int actor, CancellationToken ct)
+    {
+        await using var tx = await BeginAsync(ct);
+        var group = await GroupAsync(groupId, ct);
+        if (group.MaTruongNhom != actor)
+            throw Problem(403, "Chỉ chủ nhiệm nhóm có quyền hủy lời mời.");
+
+        var invitation = await db.ThanhVienNhoms.FirstOrDefaultAsync(x =>
+            x.MaThanhVien == invitationId && x.MaNhom == groupId && x.MaDot == group.MaDot &&
+            x.TrangThai == TrangThaiThanhVienNhom.ChoXacNhan, ct)
+            ?? throw Problem(409, "Lời mời không còn ở trạng thái chờ xác nhận.");
+
+        invitation.TrangThai = TrangThaiThanhVienNhom.TuChoi;
+        invitation.NgayRoi = DateTimeOffset.UtcNow;
+        Audit(actor, "HuyLoiMoi", "NhomSinhVien", groupId,
+            previous: new { invitation.MaThanhVien, invitation.MaSinhVien, trangThai = "ChoXacNhan" },
+            next: new { invitation.MaThanhVien, invitation.MaSinhVien, trangThai = "TuChoi" });
+        Notify(invitation.MaSinhVien, "Lời mời nhóm đã được hủy",
+            "Chủ nhiệm nhóm đã hủy lời mời tham gia nhóm nghiên cứu.", "NhomSinhVien", groupId);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+
     private async Task ExpireOtherInvitesAsync(int actor, int roundId, int? keepInvitationId, CancellationToken ct)
     {
         var pending = await db.ThanhVienNhoms.Where(x => x.MaSinhVien == actor &&
@@ -364,9 +388,23 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         if (kind != LeaveType && !new[] { "DoiChuNhiem", "ThemThanhVien", "BoThanhVien" }.Contains(kind))
             throw Problem(422, "Loại thay đổi không hợp lệ.");
         if (kind == "ThemThanhVien") await EnsureEligibleAsync(group.MaDot, studentId, ct);
-        if (await db.YeuCaus.AnyAsync(x => x.MaDot == group.MaDot && x.LoaiYeuCau == MemberChangeType &&
-            x.TrangThai == TrangThaiYeuCau.ChoDuyet && x.MaNguoiGui == actor &&
-            x.NoiDungDeXuat != null && x.NoiDungDeXuat.Contains("\"maNhom\":" + groupId), ct))
+        if (kind == "BoThanhVien" || kind == "DoiChuNhiem")
+        {
+            if (kind == "BoThanhVien" && studentId == group.MaTruongNhom)
+                throw Problem(422, "Không thể bỏ chủ nhiệm; cần thực hiện quy trình đổi chủ nhiệm.");
+            if (!await db.ThanhVienNhoms.AsNoTracking().AnyAsync(x =>
+                x.MaNhom == groupId && x.MaSinhVien == studentId &&
+                x.TrangThai == TrangThaiThanhVienNhom.DaVao, ct))
+                throw Problem(422, "Chỉ thành viên đã tham gia mới cần Khoa xét duyệt. Lời mời chờ xác nhận có thể hủy trực tiếp.");
+        }
+        // NoiDungDeXuat is mapped to PostgreSQL jsonb. Translating string.Contains()
+        // here emits invalid `jsonb LIKE jsonb`, so parse the candidate JSON after projection.
+        var pendingGroupRequests = await db.YeuCaus.AsNoTracking()
+            .Where(x => x.MaDot == group.MaDot && x.LoaiYeuCau == MemberChangeType &&
+                x.TrangThai == TrangThaiYeuCau.ChoDuyet && x.MaNguoiGui == actor &&
+                x.NoiDungDeXuat != null)
+            .Select(x => x.NoiDungDeXuat).ToArrayAsync(ct);
+        if (pendingGroupRequests.Any(json => GroupResearchPolicy.RequestReferencesGroup(json, groupId)))
             throw Problem(409, "Bạn đã có yêu cầu thay đổi nhóm đang chờ xử lý.");
         var request = new YeuCau
         {

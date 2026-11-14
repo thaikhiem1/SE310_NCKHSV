@@ -98,6 +98,14 @@ public sealed class GroupsController(GroupResearchService service) : GroupResear
     });
 
     [Authorize(Roles = "SinhVien")]
+    [HttpDelete("{groupId:int}/invitations/{invitationId:int}")]
+    public Task<IActionResult> CancelInvitation(int groupId, int invitationId, CancellationToken ct) => Run(async () =>
+    {
+        await service.CancelPendingInvitationAsync(groupId, invitationId, Actor, ct);
+        return NoContent();
+    });
+
+    [Authorize(Roles = "SinhVien")]
     [HttpPost("{groupId:int}/validate-eligibility")]
     public Task<IActionResult> Check(int groupId, [FromBody] EligibilityRequest request, CancellationToken ct) => Run(async () =>
     {

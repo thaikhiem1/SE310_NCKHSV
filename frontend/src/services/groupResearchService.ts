@@ -22,6 +22,7 @@ export const groupResearchService = {
   deleteGroup: (id: number) => unwrap(api.delete(`/groups/${id}`)),
   invite: (groupId: number, maSinhVien: number) => unwrap(api.post(`/groups/${groupId}/invitations`, { maSinhVien })),
   inviteByCode: (groupId: number, maSo: string) => unwrap(api.post(`/groups/${groupId}/invitations/by-student-code`, { maSo })),
+  cancelInvitation: (groupId: number, invitationId: number) => unwrap(api.delete(`/groups/${groupId}/invitations/${invitationId}`)),
   eligibility: (groupId: number, maSinhVien: number) => unwrap(api.post<Eligibility>(`/groups/${groupId}/validate-eligibility`, { maSinhVien })),
   invitations: () => unwrap(api.get<Invitation[]>('/group-invitations')),
   decideInvite: (invitationId: number, accept: boolean) => unwrap(api.post(`/group-invitations/${invitationId}/${accept ? 'accept' : 'reject'}`)),

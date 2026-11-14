@@ -20,6 +20,17 @@ public class GroupResearchPolicyTests
     public void SupervisorReservationsCountAgainstLimit(int approved, int pending, int limit, bool available) =>
         Assert.Equal(available, GroupResearchPolicy.SupervisorHasCapacity(approved, pending, limit));
 
+    [Theory]
+    [InlineData("{\"maNhom\":12,\"loaiThayDoi\":\"BoThanhVien\"}", 12, true)]
+    [InlineData("{\"maNhom\":123}", 12, false)]
+    [InlineData("{\"maNhom\":\"12\"}", 12, false)]
+    [InlineData("{\"maNhom\":12,\"ghiChu\":\"maNhom:123\"}", 123, false)]
+    [InlineData("{}", 12, false)]
+    [InlineData("not-json", 12, false)]
+    [InlineData(null, 12, false)]
+    public void MatchesPendingChangeRequestByExactJsonGroupId(string? payload, int groupId, bool expected) =>
+        Assert.Equal(expected, GroupResearchPolicy.RequestReferencesGroup(payload, groupId));
+
     [Fact]
     public void SupervisorApprovalReplacesOnePendingReservation()
     {
