@@ -11,6 +11,7 @@ using NckhManagement.Api.Services.ConfigChangeRequests;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Security;
 using NckhManagement.Api.Services.Notifications;
+using NckhManagement.Api.Services.TopicRegistrations;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 // Resolve .env regardless of whether `dotnet run --project ...` is invoked from
@@ -39,6 +40,9 @@ builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<NckhManagement.Api.Services.Topics.TopicService>();
+builder.Services.AddScoped<StudentGroupEligibilityService>();
+builder.Services.AddScoped<TopicRegistrationService>();
+builder.Services.AddScoped<StudentTopicProposalService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
