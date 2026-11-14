@@ -12,6 +12,7 @@ import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import PostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
 import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
+import TopicProposalPage from '../pages/sinhvien/TopicProposalPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -99,6 +100,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/sinhvien', svNavItems, {
           '/sinhvien/group-topic/topics': <TopicCataloguePage />,
+          '/sinhvien/group-topic/proposals': <TopicProposalPage />,
         })}
       </Route>
 
