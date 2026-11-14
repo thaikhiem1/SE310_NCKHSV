@@ -9,8 +9,8 @@ const read = (name) => fs.readFileSync(path.join(__dirname, '../src', name), 'ut
 test('changed TSX files have no syntax errors', () => {
   for (const name of [
     'routes/AppRoutes.tsx',
-    'layouts/AdminLayout.tsx',
-    'components/layout/AdminSidebar.tsx',
+    'layouts/RoleLayout.tsx',
+    'components/layout/Sidebar.tsx',
     'pages/registrations/RegistrationListPage.tsx',
     'pages/registrations/RegistrationConfigurationSelectionPage.tsx',
   ]) {
@@ -22,7 +22,7 @@ test('changed TSX files have no syntax errors', () => {
 test('configuration menu shows its own selection page, not the registration table', () => {
   const routes = read('routes/AppRoutes.tsx')
   const select = read('pages/registrations/RegistrationConfigurationSelectionPage.tsx')
-  assert.match(routes, /path="round-config" element=\{<RegistrationConfigurationSelectionPage \/>\}/)
+  assert.match(routes, /'\/admin\/round-config': <RegistrationConfigurationSelectionPage \/>/)
   assert.match(select, /Vui lòng chọn đợt cần cấu hình/)
   assert.match(select, /to="\/admin\/rounds"/)
   assert.doesNotMatch(select, /registrationService|<table/)
@@ -44,8 +44,8 @@ test('old configuration bookmarks redirect and keep the selected registration ID
 })
 
 test('navigation highlights only the applicable menu entry', () => {
-  const sidebar = read('components/layout/AdminSidebar.tsx')
-  const layout = read('layouts/AdminLayout.tsx')
-  assert.match(sidebar, /end=\{item\.to === '\/admin\/rounds'\}/)
+  const sidebar = read('components/layout/Sidebar.tsx')
+  const layout = read('layouts/RoleLayout.tsx')
+  assert.match(sidebar, /end=\{item\.end\}/)
   assert.match(layout, /pathname === item\.to \|\| pathname\.startsWith\(`\$\{item\.to\}\/`\)/)
 })

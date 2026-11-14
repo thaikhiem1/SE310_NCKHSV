@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState } from 'react'
+import { groupResearchService, type Proposal, type Group, type Capacity, type HistoryItem } from '../../services/groupResearchService'
+import { field, primary, secondary, danger, panel, problem, History } from './shared'
+
+export default function SupervisorApprovalPage() {
+  const [items, setItems] = useState<Proposal[]>([])
+  const [selected, setSelected] = useState<Proposal | null>(null)
+  const [group, setGroup] = useState<Group | null>(null)
+  const [capacity, setCapacity] = useState<Capacity | null>(null)
+  const [history, setHistory] = useState<HistoryItem[]>([])
+  const [reason, setReason] = useState('')
+  const [working, setWorking] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const list = await groupResearchService.proposals()
+      setItems(list)
+      setSelected(s => s ? list.find(x => x.maDeTai === s.maDeTai) ?? null : null)
+      setError('')
+    } catch (e) { setError(problem(e)) }
+    finally { setLoading(false) }
+  }, [])
+  useEffect(() => { void load() }, [load])
+  const choose = async (item: Proposal) => {
+    setSelected(item); setError(''); setReason(''); setCapacity(null); setGroup(null)
+    try {
+      const [g, c, h] = await Promise.all([
+        groupResearchService.group(item.maNhom),
+        groupResearchService.capacity(item.maGVHD, item.maDot),
+        groupResearchService.proposalHistory(item.maDeTai),
+      ])
+      setGroup(g); setCapacity(c); setHistory(h)
+    } catch (e) { setError(problem(e)) }
+  }
+  const decide = async (accepted: boolean) => {
+    if (!selected) return
+    if (!accepted && !reason.trim()) { setError('Từ chối phải ghi lý do.'); return }
+    if (!window.confirm(accepted ? 'Xác nhận chấp nhận hướng dẫn và chuyển đề tài sang Khoa duyệt?' : 'Từ chối đề xuất này?')) return
+    setWorking(true); setError(''); setNotice('')
+    try {
+      await groupResearchService.decideSupervisor(selected.maDeTai, accepted, reason)
+      setNotice(accepted ? 'Đã nhận hướng dẫn. Đề tài chuyển sang chờ Khoa duyệt.' : 'Đã từ chối. Sinh viên có thể chỉnh sửa và gửi lại.')
+      await load()
+      setGroup(null); setCapacity(null)
+    } catch (e) { setError(problem(e)) }
+    finally { setWorking(false) }
+  }
+  return <div className="space-y-5">
+    <div className="flex items-center justify-between gap-3"><div><h1 className="text-xl font-bold">Duyệt nhóm & đề xuất</h1><p className="text-sm text-pending">Đề tài gửi tới giảng viên hướng dẫn và giới hạn theo đợt</p></div><button className={secondary} onClick={() => void load()}>Làm mới</button></div>
+    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+    {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
+    <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">
+      <aside className={panel}>
+        <h2 className="mb-3 font-semibold">Đề xuất gửi đến tôi</h2>
+        {loading && <p className="text-sm text-pending">Đang tải...</p>}
+        {!loading && items.length === 0 && <p className="text-sm text-pending">Chưa có đề xuất.</p>}
+        <div className="space-y-2">{items.map(p => <button key={p.maDeTai} onClick={() => void choose(p)} className={`block w-full rounded-lg border p-3 text-left text-sm ${selected?.maDeTai === p.maDeTai ? 'border-primary bg-blue-50' : 'border-slate-200'}`}>
+          <span className="block font-semibold">{p.tenDeTai}</span><span className="block text-pending">{p.trangThai} · Nhóm #{p.maNhom}</span>
+        </button>)}</div>
+      </aside>
+      <section className={`${panel} space-y-4`}>
+        {!selected ? <p className="text-sm text-pending">Chọn đề xuất để xem thành viên và xử lý.</p> : <>
+          <div><h2 className="text-lg font-semibold">{selected.tenDeTai}</h2><p className="text-sm text-pending">Nhóm #{selected.maNhom} · Đợt #{selected.maDot} · {selected.trangThai}</p></div>
+          <p className="whitespace-pre-wrap text-sm">{selected.moTa || 'Chưa có mô tả'}</p>
+          <p className="whitespace-pre-wrap text-sm"><strong>Mục tiêu:</strong> {selected.mucTieu || 'Chưa có'}</p>
+          {group && <div className="border-t pt-3"><h3 className="mb-2 font-semibold">Thành viên nhóm ({group.soThanhVien}/{group.toiDa})</h3>
+            <ul className="space-y-1 text-sm">{group.thanhVien.map(m => <li key={m.maThanhVien}>{m.hoTen} · {m.maSo} · {m.trangThai}</li>)}</ul>
+          </div>}
+          {capacity && <div className="rounded-lg bg-slate-50 p-3 text-sm">Giới hạn hướng dẫn trong đợt: <strong>{capacity.gioiHan}</strong> · Đã nhận: {capacity.daNhan} · Chờ duyệt: {capacity.dangChoDuyet} · Còn lại: {capacity.conLai}</div>}
+          {selected.trangThai === 'ChoGVHDXacNhan' && <div className="space-y-3 border-t pt-4">
+            <label className="block text-sm">Lý do/ghi chú khi xét duyệt
+              <textarea className={field} maxLength={2000} rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Bắt buộc nếu từ chối hoặc chấp nhận đề tài có cảnh báo tương đồng" />
+            </label>
+            <div className="flex flex-wrap gap-2"><button disabled={working} className={primary} onClick={() => void decide(true)}>Chấp nhận hướng dẫn</button>
+              <button disabled={working || !reason.trim()} className={danger} onClick={() => void decide(false)}>Từ chối đề xuất</button></div>
+          </div>}
+          <details className="border-t pt-3"><summary className="cursor-pointer font-semibold">Lịch sử xét duyệt</summary><div className="mt-3"><History items={history} /></div></details>
+        </>}
+      </section>
+    </div>
+  </div>
+}

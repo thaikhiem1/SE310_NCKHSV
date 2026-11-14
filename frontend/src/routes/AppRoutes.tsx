@@ -16,10 +16,17 @@ import NotFoundPage from '../pages/NotFoundPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
+import KhoaRegistrationConfigurationSelectionPage from '../pages/registrations/KhoaRegistrationConfigurationSelectionPage'
 import { VaiTroHeThong } from '../types/auth'
 import { menuRoutes } from './menuRoutes'
 import { adminNotificationRoutes, sharedAccountRoutes } from './notificationRoutes'
 import { PATHS } from './paths'
+import GroupManagementPage from '../pages/groupResearch/GroupManagementPage'
+import GroupInvitationsPage from '../pages/groupResearch/GroupInvitationsPage'
+import TopicProposalPage from '../pages/groupResearch/TopicProposalPage'
+import PostedTopicsPage from '../pages/groupResearch/PostedTopicsPage'
+import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPage'
+import GroupMonitoringPage from '../pages/groupResearch/GroupMonitoringPage'
 import ProtectedRoute from './ProtectedRoute'
 import { GuestRoute, RootRedirect } from './RouteRedirects'
 
@@ -46,6 +53,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="audit-logs" replace />} />
         {menuRoutes('/admin', adminNavItems, {
           '/admin/audit-logs': <AuditLogPage />,
+          '/admin/groups-overview': <GroupMonitoringPage />,
           '/admin/rounds': <RegistrationListPage />,
           '/admin/round-config': <RegistrationConfigurationSelectionPage />,
           '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
@@ -69,7 +77,10 @@ export default function AppRoutes() {
         {menuRoutes('/khoa', khoaNavItems, {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/audit-logs': <AuditLogPage />,
+          '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
+          '/khoa/groups-overview': <GroupMonitoringPage />,
         })}
+        <Route path="round-config/view/:id" element={<RegistrationConfigurationPage viewOnly />} />
       </Route>
 
       <Route
@@ -81,7 +92,9 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="dashboard" replace />} />
-        {menuRoutes('/giangvien', gvNavItems)}
+        {menuRoutes('/giangvien', gvNavItems, {
+          '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
+        })}
       </Route>
 
       <Route
@@ -93,7 +106,12 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="dashboard" replace />} />
-        {menuRoutes('/sinhvien', svNavItems)}
+        {menuRoutes('/sinhvien', svNavItems, {
+          '/sinhvien/group-topic/my-group': <GroupManagementPage />,
+          '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
+          '/sinhvien/group-topic/proposals': <TopicProposalPage />,
+          '/sinhvien/group-topic/topics': <PostedTopicsPage />,
+        })}
       </Route>
 
       {/* Trang dùng chung cho mọi vai trò: chỉ cần đăng nhập, khung theo vai trò hiện tại. */}

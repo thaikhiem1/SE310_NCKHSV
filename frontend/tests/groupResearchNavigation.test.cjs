@@ -1,0 +1,28 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const read = (file) => fs.readFileSync(path.resolve(__dirname, '../src', file), 'utf8')
+
+test('student routes separate groups, invitations and topic proposals', () => {
+  const routes = read('routes/AppRoutes.tsx')
+  for (const page of ['group-topic/my-group', 'group-topic/invitations', 'group-topic/proposals', 'group-topic/topics']) {
+    assert.ok(routes.includes(page), `${page} was not wired`)
+  }
+})
+
+test('lecturer approval and faculty/admin monitoring are role-scoped', () => {
+  const routes = read('routes/AppRoutes.tsx')
+  assert.match(routes, /giangvien\/supervisor\/group-proposals/) 
+  assert.match(routes, /khoa\/groups-overview/)
+  assert.match(routes, /admin\/groups-overview/)
+})
+
+test('student and lecturer requests use shared authenticated API', () => {
+  const service = read('services/groupResearchService.ts')
+  assert.match(service, /import \{ api \} from '\.\/api'/)
+  for (const url of ['/group-invitations', '/topic-proposals', '/supervisors', '/groups']) {
+    assert.ok(service.includes(url), `Missing API ${url}`)
+  }
+  assert.doesNotMatch(service, /localStorage\.getItem\('admin'/)
+})

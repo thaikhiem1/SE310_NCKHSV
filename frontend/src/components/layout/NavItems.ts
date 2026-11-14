@@ -25,6 +25,7 @@ export const adminNavItems: NavItem[] = [
   { label: 'Cấu hình đợt', to: '/admin/round-config' },
   { label: 'Đề xuất sửa cấu hình giữa Đợt', to: '/admin/config-requests' },
   { label: 'Nhật ký audit', to: '/admin/audit-logs', title: 'Nhật ký hệ thống' },
+  { label: 'Theo dõi nhóm & GVHD', to: '/admin/groups-overview' },
   { label: 'Kho lưu trữ & tra cứu', to: '/admin/archive' },
   { label: 'Cấu hình kênh & template thông báo', to: '/admin/notification-config' },
 ]
@@ -65,6 +66,7 @@ export const svNavItems: NavItem[] = [
   { label: 'Nhóm & đề tài', to: '/sinhvien/group-topic',
     tabs: [
       { code: 'SV02', label: 'Nhóm của tôi', path: 'my-group' },
+      { code: 'SV02A', label: 'Lời mời nhóm', path: 'invitations' },
       { code: 'SV03', label: 'Đề tài GV đăng', path: 'topics' },
       { code: 'SV04', label: 'Đề xuất đề tài mới', path: 'proposals' },
     ],
@@ -131,5 +133,6 @@ export const khoaNavItems: NavItem[] = [
       { code: 'K16', label: 'Xem cấu hình Đợt', path: 'view' },
     ],
   },
+  { label: 'Theo dõi nhóm & GVHD', to: '/khoa/groups-overview' },
   { label: 'Nhật ký audit', to: '/khoa/audit-logs', title: 'Nhật ký hệ thống' },
 ]
