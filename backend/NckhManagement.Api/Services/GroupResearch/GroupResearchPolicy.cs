@@ -1,3 +1,4 @@
+using NckhManagement.Api.Models.Enums;
 using System.Text.Json;
 
 namespace NckhManagement.Api.Services.GroupResearch;
@@ -49,24 +50,29 @@ public static class GroupResearchPolicy
     public static bool CanFacultyDecide(string? currentStatus, string? decision = FacultyApprove) =>
         decision switch
         {
-            FacultyApprove or FacultyRequestRevision => currentStatus is "ChoKhoaDuyet" or "ChoKhoa",
-            FacultyReject => currentStatus is "ChoKhoaDuyet" or "ChoKhoa" or "KhoaYeuCauSua",
+            FacultyApprove or FacultyRequestRevision => currentStatus is TrangThaiDeTai.ChoKhoa,
+            FacultyReject => currentStatus is TrangThaiDeTai.ChoKhoa or TrangThaiDeTai.CanSuaDeXuat,
             _ => false
         };
 
     public static bool CanReviseProposal(string? source, string? currentStatus) =>
-        (source == "SV_DeXuat" && currentStatus is "NhapDeXuat" or "GVHDTuChoi" or "KhoaYeuCauSua") ||
-        (source == "GV_DeXuat" && currentStatus == "KhoaYeuCauSua");
+        (source == "SV_DeXuat" && currentStatus is TrangThaiDeTai.NhapDeXuat or TrangThaiDeTai.CanSuaDeXuat) ||
+        (source == "GV_DeXuat" && currentStatus == TrangThaiDeTai.CanSuaDeXuat);
+
+    /// <summary>Nhóm được gỡ khỏi đề tài để chọn hướng khác: đề tài đã kết thúc, hoặc bản nháp của SV (sau khi GVHD từ chối).</summary>
+    public static bool CanReleaseTopic(string? source, string? currentStatus) =>
+        currentStatus is TrangThaiDeTai.BiTuChoi or TrangThaiDeTai.Rut ||
+        (source == "SV_DeXuat" && currentStatus == TrangThaiDeTai.NhapDeXuat);
 
     public static bool CanResubmitToFaculty(string? currentStatus) =>
-        currentStatus == "KhoaYeuCauSua";
+        currentStatus == TrangThaiDeTai.CanSuaDeXuat;
 
     public static (string NextStatus, bool LockGroupAndSupervisor, bool LockTopicTitle, bool ArchiveRejected) ResolveFacultyDecisionOutcome(string decision) =>
         decision switch
         {
-            FacultyApprove => ("DaDuyet", true, false, false),
-            FacultyRequestRevision => ("KhoaYeuCauSua", false, false, false),
-            FacultyReject => ("TuChoi", false, false, true),
+            FacultyApprove => (TrangThaiDeTai.ChoNopDeCuong, true, false, false),
+            FacultyRequestRevision => (TrangThaiDeTai.CanSuaDeXuat, false, false, false),
+            FacultyReject => (TrangThaiDeTai.BiTuChoi, false, false, true),
             _ => throw new ArgumentOutOfRangeException(nameof(decision))
         };
 }

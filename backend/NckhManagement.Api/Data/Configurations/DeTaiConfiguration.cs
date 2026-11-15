@@ -61,7 +61,7 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
         builder.Property(topic => topic.TrangThai)
             .HasColumnName("trangthai")
             .HasMaxLength(40)
-            .HasDefaultValue("ChoGVHDXacNhan")
+            .HasDefaultValue("GVDang")
             .IsRequired();
 
         builder.Property(topic => topic.KhoaNhomVaGVHD)

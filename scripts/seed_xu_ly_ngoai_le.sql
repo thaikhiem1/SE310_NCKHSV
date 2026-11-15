@@ -115,7 +115,7 @@ BEGIN
             'Giảm 18% chi phí tài nguyên so với bộ lập lịch mặc định trong kịch bản tải biến thiên.',
             'SV_DeXuat',
             v_leader,
-            'DaDuyet',
+            'ChoNopDeCuong',
             false,
             true,
             false,
@@ -134,7 +134,7 @@ BEGIN
         );
     ELSE
         UPDATE detai
-        SET trangthai = 'DaDuyet',
+        SET trangthai = 'ChoNopDeCuong',
             khoanhomvagvhd = true,
             daluutru = false
         WHERE madetai = v_topic_id;

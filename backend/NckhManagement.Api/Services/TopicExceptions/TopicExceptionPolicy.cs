@@ -89,7 +89,7 @@ public static class TopicExceptionPolicy
         };
 
     public static bool CanTopicAcceptException(string? topicStatus, bool lockedGroupAndSupervisor, bool archived) =>
-        string.Equals(topicStatus, "DaDuyet", StringComparison.Ordinal) &&
+        NckhManagement.Api.Models.Enums.TrangThaiDeTai.IsLocked(topicStatus) &&
         lockedGroupAndSupervisor &&
         !archived;
 
@@ -180,14 +180,14 @@ public static class TopicExceptionPolicy
         return kind switch
         {
             KindWithdrawTopic => (
-                NextTopicStatus: "Rut",
+                NextTopicStatus: NckhManagement.Api.Models.Enums.TrangThaiDeTai.Rut,
                 TemporaryUnlockApplied: true,
                 RelockGroupAndSupervisor: true,
                 RelockTitle: true,
                 ArchiveTopic: true,
                 CreateAcademicBan: false),
             _ => (
-                NextTopicStatus: "DaDuyet",
+                NextTopicStatus: NckhManagement.Api.Models.Enums.TrangThaiDeTai.ChoNopDeCuong,
                 TemporaryUnlockApplied: true,
                 RelockGroupAndSupervisor: true,
                 RelockTitle: previousLockTitle,

@@ -473,7 +473,7 @@ namespace NckhManagement.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)")
-                        .HasDefaultValue("ChoGVHDXacNhan")
+                        .HasDefaultValue("GVDang")
                         .HasColumnName("trangthai");
 
                     b.Property<string>("XepLoai")

@@ -11,7 +11,7 @@ public class DeTai
     public string? MucTieu { get; set; }
     public NguonDeXuat NguonDeXuat { get; set; }
     public int MaNguoiTao { get; set; }
-    public string TrangThai { get; set; } = "ChoGVHDXacNhan";
+    public string TrangThai { get; set; } = "GVDang";
     public bool KhoaNhomVaGVHD { get; set; }
     public bool KhoaTenDeTai { get; set; }
     public DateTimeOffset? NgayCNDTXacNhan { get; set; }

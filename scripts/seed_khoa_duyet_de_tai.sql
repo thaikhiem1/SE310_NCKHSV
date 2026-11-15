@@ -1,6 +1,6 @@
 -- SE310_NCKHSV / ISS-27 (UC-13: Khoa duyệt đề tài chính thức, khóa GVHD và nhóm)
 -- Seed dữ liệu cho các bảng: detai, nhomsinhvien, vaitrogiangvien, thanhviennhom, phienbandetai, yeucau.
--- Tạo nhiều đề tài ở trạng thái 'ChoKhoaDuyet' (kèm mẫu 'KhoaYeuCauSua' và 'DaDuyet') trong đợt đang kích hoạt.
+-- Tạo nhiều đề tài ở trạng thái 'ChoKhoa' (kèm mẫu 'CanSuaDeXuat' và 'ChoNopDeCuong') trong đợt đang kích hoạt.
 -- Chạy lại nhiều lần an toàn (idempotent).
 --
 -- Cách chạy (PowerShell, tại thư mục gốc dự án):
@@ -53,12 +53,12 @@ DECLARE
     ];
 
     v_statuses text[] := ARRAY[
-        'ChoKhoaDuyet',
-        'ChoKhoaDuyet',
-        'ChoKhoaDuyet',
-        'ChoKhoaDuyet',
-        'KhoaYeuCauSua',
-        'DaDuyet'
+        'ChoKhoa',
+        'ChoKhoa',
+        'ChoKhoa',
+        'ChoKhoa',
+        'CanSuaDeXuat',
+        'ChoNopDeCuong'
     ];
 
     v_similarities numeric(5,2)[] := ARRAY[
@@ -178,7 +178,7 @@ BEGIN
         WHERE madot = v_round_id AND loaimoc = 'DangKyDeTai';
     END IF;
 
-    -- 4. Seed 6 nhóm sinh viên và 6 đề tài (4 ChoKhoaDuyet, 1 KhoaYeuCauSua, 1 DaDuyet).
+    -- 4. Seed 6 nhóm sinh viên và 6 đề tài (4 ChoKhoa, 1 CanSuaDeXuat, 1 ChoNopDeCuong).
     FOR v_idx IN 1..6 LOOP
         v_leader := v_sv[(v_idx - 1) * 2 + 1];
         v_member := v_sv[(v_idx - 1) * 2 + 2];
@@ -188,7 +188,7 @@ BEGIN
             WHEN v_idx = 5 THEN COALESCE(v_gv3, v_gv1)
             ELSE COALESCE(v_gv4, v_gv1)
         END;
-        v_locked := (v_statuses[v_idx] = 'DaDuyet');
+        v_locked := (v_statuses[v_idx] = 'ChoNopDeCuong');
 
         SELECT madetai INTO v_topic_id
         FROM detai
@@ -300,7 +300,7 @@ BEGIN
             );
 
             -- Nếu là đề tài Khoa yêu cầu chỉnh sửa hoặc Đã duyệt thì ghi nhận thêm lịch sử Khoa
-            IF v_statuses[v_idx] = 'KhoaYeuCauSua' THEN
+            IF v_statuses[v_idx] = 'CanSuaDeXuat' THEN
                 INSERT INTO yeucau (
                     loaiyeucau, madot, madetai, manguoigui, lydo, noidungdexuat,
                     trangthai, manguoiduyet, ngaygui, ngayduyet, ghichuduyet
@@ -318,7 +318,7 @@ BEGIN
                     now() - interval '12 hours',
                     'Cần bổ sung rõ phạm vi dữ liệu ảnh đáy mắt và chỉ số đánh giá lâm sàng.'
                 );
-            ELSIF v_statuses[v_idx] = 'DaDuyet' THEN
+            ELSIF v_statuses[v_idx] = 'ChoNopDeCuong' THEN
                 INSERT INTO yeucau (
                     loaiyeucau, madot, madetai, manguoigui, lydo, noidungdexuat,
                     trangthai, manguoiduyet, ngaygui, ngayduyet, ghichuduyet

@@ -1,13 +1,15 @@
 using NckhManagement.Api.Models.DTOs.TopicApprovals;
+using NckhManagement.Api.Models.Enums;
 
 namespace NckhManagement.Api.Services.TopicApprovals;
 
 public static class TopicApprovalPolicy
 {
-    public const string StatusPendingFaculty = "ChoKhoaDuyet";
-    public const string StatusRevisionRequested = "KhoaYeuCauSua";
-    public const string StatusApproved = "DaDuyet";
-    public const string StatusRejected = "TuChoi";
+    // Dùng bộ trạng thái chuẩn của đề tài (TrangThaiDeTai). Khoa duyệt xong là khóa nhóm và GVHD, chờ nộp đề cương.
+    public const string StatusPendingFaculty = TrangThaiDeTai.ChoKhoa;
+    public const string StatusRevisionRequested = TrangThaiDeTai.CanSuaDeXuat;
+    public const string StatusApproved = TrangThaiDeTai.ChoNopDeCuong;
+    public const string StatusRejected = TrangThaiDeTai.BiTuChoi;
 
     public const string DecisionApprove = "Duyet";
     public const string DecisionRequestRevision = "YeuCauSua";
@@ -20,7 +22,7 @@ public static class TopicApprovalPolicy
         $"DT-{topicId:D3}";
 
     public static bool CanFacultyDecide(string? currentStatus) =>
-        currentStatus is StatusPendingFaculty or "ChoKhoa";
+        currentStatus is StatusPendingFaculty;
 
     public static bool IsValidDecision(string? decision) =>
         decision is DecisionApprove or DecisionRequestRevision or DecisionReject;

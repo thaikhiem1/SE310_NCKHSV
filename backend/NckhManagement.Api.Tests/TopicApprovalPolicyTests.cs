@@ -15,11 +15,11 @@ public class TopicApprovalPolicyTests
     }
 
     [Theory]
-    [InlineData("ChoKhoaDuyet", true)]
     [InlineData("ChoKhoa", true)]
-    [InlineData("KhoaYeuCauSua", false)]
-    [InlineData("DaDuyet", false)]
-    [InlineData("TuChoi", false)]
+    [InlineData("ChoKhoa", true)]
+    [InlineData("CanSuaDeXuat", false)]
+    [InlineData("ChoNopDeCuong", false)]
+    [InlineData("BiTuChoi", false)]
     [InlineData("ChoGVHDXacNhan", false)]
     [InlineData(null, false)]
     public void OnlyTopicsWaitingForFacultyCanBeDecided(string? status, bool expected) =>
@@ -43,7 +43,7 @@ public class TopicApprovalPolicyTests
     {
         var outcome = TopicApprovalPolicy.ResolveOutcome(TopicApprovalPolicy.DecisionApprove);
 
-        Assert.Equal("DaDuyet", outcome.NextStatus);
+        Assert.Equal("ChoNopDeCuong", outcome.NextStatus);
         Assert.True(outcome.LockGroupAndSupervisor);
         Assert.False(outcome.LockTopicTitle);
         Assert.False(outcome.ArchiveRejected);
@@ -56,7 +56,7 @@ public class TopicApprovalPolicyTests
     {
         var outcome = TopicApprovalPolicy.ResolveOutcome(TopicApprovalPolicy.DecisionReject);
 
-        Assert.Equal("TuChoi", outcome.NextStatus);
+        Assert.Equal("BiTuChoi", outcome.NextStatus);
         Assert.False(outcome.LockGroupAndSupervisor);
         Assert.False(outcome.LockTopicTitle);
         Assert.True(outcome.ArchiveRejected);

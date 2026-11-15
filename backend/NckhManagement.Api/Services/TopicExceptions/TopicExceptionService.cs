@@ -94,7 +94,7 @@ public sealed class TopicExceptionService(
 
         var query = db.DeTais.AsNoTracking()
             .Where(x => db.NhomSinhViens.Any(g => g.MaDeTai == x.MaDeTai && !g.DaXoa) &&
-                        (x.KhoaNhomVaGVHD || x.TrangThai == TopicApprovalPolicy.StatusApproved || x.TrangThai == "Rut"));
+                        (x.KhoaNhomVaGVHD || x.TrangThai == TopicApprovalPolicy.StatusApproved || x.TrangThai == TrangThaiDeTai.Rut));
 
         if (roundId is > 0)
             query = query.Where(x => x.MaDot == roundId.Value);
@@ -321,7 +321,8 @@ public sealed class TopicExceptionService(
                         (x.LoaiThucThe == "YeuCau" && x.MaThucThe == requestId))
             .OrderByDescending(x => x.ThoiGian)
             .Take(50)
-            .Select(x => new TopicHistoryView(x.ThoiGian, x.HanhDong, x.LyDo, x.GiaTriCu, x.GiaTriMoi))
+            .Select(x => new TopicHistoryView(x.ThoiGian, x.HanhDong, x.LyDo, x.GiaTriCu, x.GiaTriMoi,
+                x.NguoiDung == null ? null : x.NguoiDung.HoTen))
             .ToArrayAsync(ct);
 
         return new TopicExceptionDetailView(view, topicSummary, groupView, history);
@@ -897,7 +898,7 @@ public sealed class TopicExceptionService(
                     {
                         maDeTai = topic.MaDeTai,
                         tenDeTai = topic.TenDeTai,
-                        trangThai = "Rut",
+                        trangThai = TrangThaiDeTai.Rut,
                         daLuuTru = true,
                         khoaNhomVaGVHD = true,
                         phatSinhLenhCam = false
@@ -1323,7 +1324,7 @@ public sealed class TopicExceptionService(
                     x.NgayKetThuc == null &&
                     x.DeTai.MaDot == topic.MaDot &&
                     x.DeTai.TrangThai != TopicApprovalPolicy.StatusRejected &&
-                    x.DeTai.TrangThai != "Rut", ct);
+                    x.DeTai.TrangThai != TrangThaiDeTai.Rut, ct);
 
                 var currentSupervisorId = activeSupervisor?.MaGiangVien ?? 0;
                 var supervisorCheck = TopicExceptionPolicy.ValidateSupervisorConstraint(
@@ -1985,7 +1986,7 @@ public sealed class TopicExceptionService(
     {
         var others = await db.DeTais.AsNoTracking()
             .Where(x => x.MaDeTai != topicId &&
-                        x.TrangThai != "Rut" &&
+                        x.TrangThai != TrangThaiDeTai.Rut &&
                         x.TrangThai != TopicApprovalPolicy.StatusRejected &&
                         (x.DaLuuTru || x.MaDot == roundId))
             .Select(x => new { x.TenDeTai })

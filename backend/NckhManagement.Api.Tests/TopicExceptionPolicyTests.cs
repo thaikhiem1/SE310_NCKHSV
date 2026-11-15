@@ -33,10 +33,10 @@ public class TopicExceptionPolicyTests
     }
 
     [Theory]
-    [InlineData("DaDuyet", true, false, true)]
-    [InlineData("DaDuyet", false, false, false)]
-    [InlineData("DaDuyet", true, true, false)]
-    [InlineData("ChoKhoaDuyet", true, false, false)]
+    [InlineData("ChoNopDeCuong", true, false, true)]
+    [InlineData("ChoNopDeCuong", false, false, false)]
+    [InlineData("ChoNopDeCuong", true, true, false)]
+    [InlineData("ChoKhoa", true, false, false)]
     [InlineData("Rut", true, true, false)]
     public void OnlyApprovedAndLockedTopicsAcceptExceptionRequests(
         string? status,
@@ -161,7 +161,7 @@ public class TopicExceptionPolicyTests
                 previousLockGroupAndSupervisor: true,
                 previousLockTitle: false);
 
-            Assert.Equal("DaDuyet", outcome.NextTopicStatus);
+            Assert.Equal("ChoNopDeCuong", outcome.NextTopicStatus);
             Assert.True(outcome.TemporaryUnlockApplied);
             Assert.True(outcome.RelockGroupAndSupervisor);
             Assert.False(outcome.ArchiveTopic);

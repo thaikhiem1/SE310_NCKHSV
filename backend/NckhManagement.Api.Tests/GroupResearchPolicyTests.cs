@@ -63,18 +63,18 @@ public class GroupResearchPolicyTests
     public void FacultyApprovalLocksGroupAndSupervisorButNotTitle()
     {
         var approved = GroupResearchPolicy.ResolveFacultyDecisionOutcome(GroupResearchPolicy.FacultyApprove);
-        Assert.Equal("DaDuyet", approved.NextStatus);
+        Assert.Equal("ChoNopDeCuong", approved.NextStatus);
         Assert.True(approved.LockGroupAndSupervisor);
         Assert.False(approved.LockTopicTitle);
         Assert.False(approved.ArchiveRejected);
 
         var revision = GroupResearchPolicy.ResolveFacultyDecisionOutcome(GroupResearchPolicy.FacultyRequestRevision);
-        Assert.Equal("KhoaYeuCauSua", revision.NextStatus);
+        Assert.Equal("CanSuaDeXuat", revision.NextStatus);
         Assert.False(revision.LockGroupAndSupervisor);
         Assert.False(revision.ArchiveRejected);
 
         var rejected = GroupResearchPolicy.ResolveFacultyDecisionOutcome(GroupResearchPolicy.FacultyReject);
-        Assert.Equal("TuChoi", rejected.NextStatus);
+        Assert.Equal("BiTuChoi", rejected.NextStatus);
         Assert.False(rejected.LockGroupAndSupervisor);
         Assert.True(rejected.ArchiveRejected);
     }
@@ -82,13 +82,13 @@ public class GroupResearchPolicyTests
     [Fact]
     public void FacultyStateTransitionsMatchUc13Rules()
     {
-        Assert.True(GroupResearchPolicy.CanFacultyDecide("ChoKhoaDuyet"));
         Assert.True(GroupResearchPolicy.CanFacultyDecide("ChoKhoa"));
-        Assert.False(GroupResearchPolicy.CanFacultyDecide("KhoaYeuCauSua"));
-        Assert.False(GroupResearchPolicy.CanFacultyDecide("DaDuyet"));
-        Assert.True(GroupResearchPolicy.CanResubmitToFaculty("KhoaYeuCauSua"));
-        Assert.False(GroupResearchPolicy.CanResubmitToFaculty("ChoKhoaDuyet"));
-        Assert.True(GroupResearchPolicy.CanReviseProposal("SV_DeXuat", "KhoaYeuCauSua"));
+        Assert.True(GroupResearchPolicy.CanFacultyDecide("ChoKhoa"));
+        Assert.False(GroupResearchPolicy.CanFacultyDecide("CanSuaDeXuat"));
+        Assert.False(GroupResearchPolicy.CanFacultyDecide("ChoNopDeCuong"));
+        Assert.True(GroupResearchPolicy.CanResubmitToFaculty("CanSuaDeXuat"));
+        Assert.False(GroupResearchPolicy.CanResubmitToFaculty("ChoKhoa"));
+        Assert.True(GroupResearchPolicy.CanReviseProposal("SV_DeXuat", "CanSuaDeXuat"));
         Assert.False(GroupResearchPolicy.CanReviseProposal("GV_DeXuat", "NhapDeXuat"));
     }
 }
