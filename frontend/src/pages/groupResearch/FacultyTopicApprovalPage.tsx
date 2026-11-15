@@ -23,6 +23,8 @@ import {
   warning,
 } from './shared'
 
+const isPendingFaculty = (status: string) => status === 'ChoKhoaDuyet' || status === 'ChoKhoa'
+
 export default function FacultyTopicApprovalPage() {
   const [rounds, setRounds] = useState<RoundChoice[]>([])
   const [roundId, setRoundId] = useState(0)
@@ -67,7 +69,7 @@ export default function FacultyTopicApprovalPage() {
       setTopics(list)
       setCheckedIds(prev =>
         prev.filter(id =>
-          list.some(t => t.maDeTai === id && t.trangThai === 'ChoKhoaDuyet'),
+          list.some(t => t.maDeTai === id && isPendingFaculty(t.trangThai)),
         ),
       )
       if (selectedId && list.some(t => t.maDeTai === selectedId)) {
@@ -88,7 +90,7 @@ export default function FacultyTopicApprovalPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return topics.filter(item => {
-      if (statusFilter !== 'ALL' && item.trangThai !== statusFilter) return false
+      if (statusFilter !== 'ALL' && !(statusFilter === 'ChoKhoaDuyet' ? isPendingFaculty(item.trangThai) : item.trangThai === statusFilter)) return false
       if (!q) return true
       return (
         item.maDeTaiHienThi.toLowerCase().includes(q) ||
@@ -104,7 +106,7 @@ export default function FacultyTopicApprovalPage() {
   const counts = useMemo(
     () => ({
       total: topics.length,
-      pendingFaculty: topics.filter(t => t.trangThai === 'ChoKhoaDuyet').length,
+      pendingFaculty: topics.filter(t => isPendingFaculty(t.trangThai)).length,
       revision: topics.filter(t => t.trangThai === 'KhoaYeuCauSua').length,
       approved: topics.filter(t => t.trangThai === 'DaDuyet').length,
       rejected: topics.filter(t => t.trangThai === 'TuChoi').length,
@@ -113,7 +115,7 @@ export default function FacultyTopicApprovalPage() {
   )
 
   const pendingInFiltered = useMemo(
-    () => filtered.filter(t => t.trangThai === 'ChoKhoaDuyet').map(t => t.maDeTai),
+    () => filtered.filter(t => isPendingFaculty(t.trangThai)).map(t => t.maDeTai),
     [filtered],
   )
 
@@ -442,7 +444,7 @@ export default function FacultyTopicApprovalPage() {
                 <tbody>
                   {filtered.map(item => {
                     const isSelected = selectedId === item.maDeTai
-                    const canCheck = item.trangThai === 'ChoKhoaDuyet'
+                    const canCheck = isPendingFaculty(item.trangThai)
                     return (
                       <tr
                         key={item.maDeTai}
@@ -686,7 +688,7 @@ export default function FacultyTopicApprovalPage() {
               )}
 
               {/* Khu vực quyết định xét duyệt của Khoa */}
-              {selected.trangThai === 'ChoKhoaDuyet' && (
+              {isPendingFaculty(selected.trangThai) && (
                 <div className="space-y-3 border-t pt-4">
                   <h3 className="font-semibold text-slate-900">Quyết định xét duyệt của Khoa</h3>
                   <label className="block text-sm">

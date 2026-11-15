@@ -49,8 +49,8 @@ public static class GroupResearchPolicy
     public static bool CanFacultyDecide(string? currentStatus, string? decision = FacultyApprove) =>
         decision switch
         {
-            FacultyApprove or FacultyRequestRevision => currentStatus == "ChoKhoaDuyet",
-            FacultyReject => currentStatus is "ChoKhoaDuyet" or "KhoaYeuCauSua",
+            FacultyApprove or FacultyRequestRevision => currentStatus is "ChoKhoaDuyet" or "ChoKhoa",
+            FacultyReject => currentStatus is "ChoKhoaDuyet" or "ChoKhoa" or "KhoaYeuCauSua",
             _ => false
         };
 

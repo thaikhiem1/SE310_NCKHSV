@@ -112,15 +112,16 @@ export default function SupervisorApprovalPage() {
           {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
           <p className="whitespace-pre-wrap text-sm">{selected.moTa || 'Chưa có mô tả'}</p>
           <p className="whitespace-pre-wrap text-sm"><strong>Mục tiêu:</strong> {selected.mucTieu || 'Chưa có'}</p>
-          {group && <div className="border-t pt-3"><h3 className="mb-2 font-semibold">Thành viên nhóm ({group.soThanhVien}/{group.toiDa})</h3>
+          {group && <div className="border-t pt-3"><h3 className="mb-2 font-semibold">Thành viên nhóm ({group.soThanhVien}/{group.toiDa}, tối thiểu {group.toiThieu})</h3>
+            {group.soThanhVien < group.toiThieu && <p role="alert" className="mb-2 rounded-md bg-amber-50 p-2 text-sm text-amber-800">Nhóm còn thiếu {group.toiThieu - group.soThanhVien} thành viên đã xác nhận. Chưa thể chấp nhận hướng dẫn.</p>}
             <ul className="space-y-1 text-sm">{group.thanhVien.map(m => <li key={m.maThanhVien}>{m.hoTen} · {m.maSo} · {m.trangThai}</li>)}</ul>
           </div>}
-          {capacity && <div className="rounded-lg bg-slate-50 p-3 text-sm">Giới hạn hướng dẫn trong đợt: <strong>{capacity.gioiHan}</strong> · Đã nhận: {capacity.daNhan} · Chờ duyệt: {capacity.dangChoDuyet} · Còn lại: {capacity.conLai}</div>}
-          {selected.trangThai === 'ChoGVHDXacNhan' && <div className="space-y-3 border-t pt-4">
+          {capacity && <div className="rounded-lg bg-slate-50 p-3 text-sm">Giới hạn hướng dẫn trong đợt: <strong>{capacity.gioiHan}</strong> · Đã nhận: {capacity.daNhan} · Chờ duyệt: {capacity.dangChoDuyet} · Chưa giữ chỗ: {capacity.conLai}<p className="mt-1 text-xs text-slate-600">Đề tài chờ GVHD đang giữ chỗ tạm thời; khi chấp nhận, suất đó chuyển sang Đã nhận. Đề tài GV chỉ mới công bố không tính hạn mức.</p></div>}
+          {(selected.trangThai === 'ChoGVHDXacNhan' || selected.trangThai === 'ChoGVHD') && <div className="space-y-3 border-t pt-4">
             <label className="block text-sm">Lý do/ghi chú khi xét duyệt
               <textarea className={field} maxLength={2000} rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Bắt buộc nếu từ chối hoặc chấp nhận đề tài có cảnh báo tương đồng" />
             </label>
-            <div className="flex flex-wrap gap-2"><button disabled={working} className={primary} onClick={() => void decide(true)}>Chấp nhận hướng dẫn</button>
+            <div className="flex flex-wrap gap-2"><button disabled={working || (group !== null && group.soThanhVien < group.toiThieu)} className={primary} onClick={() => void decide(true)}>Chấp nhận hướng dẫn</button>
               <button disabled={working || !reason.trim()} className={danger} onClick={() => void decide(false)}>Từ chối đề xuất</button></div>
           </div>}
           {selected.trangThai === 'KhoaYeuCauSua' && <div className="space-y-3 border-t pt-4">

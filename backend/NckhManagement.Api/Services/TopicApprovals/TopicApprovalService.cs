@@ -286,8 +286,9 @@ public sealed class TopicApprovalService(
 
             var studentIds = await db.ThanhVienNhoms
                 .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
-                .Select(x => x.MaSinhVien)
+                .Select(x => x.MaSinhVien).Distinct()
                 .ToListAsync(ct);
+            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
 
             if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
                 throw Problem(409, $"Nhóm #{group.MaNhom} có {studentIds.Count} thành viên (quy định từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa}).");
@@ -303,16 +304,11 @@ public sealed class TopicApprovalService(
                 }
             }
 
-            var activeGuidedCount = await db.VaiTroGiangViens.AsNoTracking().CountAsync(x =>
-                x.MaGiangVien == activeSupervisor.MaGiangVien &&
-                x.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD &&
-                x.NgayKetThuc == null &&
-                x.DeTai.MaDot == topic.MaDot &&
-                x.DeTai.TrangThai != TopicApprovalPolicy.StatusRejected &&
-                x.DeTai.TrangThai != "Rut", ct);
-
-            if (activeGuidedCount > rules.SoDeTaiToiDaGVHD)
-                throw Problem(409, $"GVHD của đề tài {TopicApprovalPolicy.FormatTopicCode(topicId)} đang vượt giới hạn hướng dẫn ({activeGuidedCount}/{rules.SoDeTaiToiDaGVHD}).");
+            // Use the same accepted-supervision count as the GVHD dashboard.
+            // Published topics and unaccepted registration requests never consume accepted slots.
+            var capacity = await groupResearchService.CapacityAsync(activeSupervisor.MaGiangVien, topic.MaDot, ct);
+            if (capacity.DaNhan > rules.SoDeTaiToiDaGVHD)
+                throw Problem(409, $"GVHD của đề tài {TopicApprovalPolicy.FormatTopicCode(topicId)} đang vượt giới hạn hướng dẫn ({capacity.DaNhan}/{rules.SoDeTaiToiDaGVHD}).");
 
             if (await db.VaiTroGiangViens.AnyAsync(x =>
                 x.MaDeTai == topicId &&

@@ -12,7 +12,6 @@ import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
 import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
-import StudentTopicProposalPage from '../pages/sinhvien/TopicProposalPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -30,6 +29,7 @@ import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPag
 import FacultyTopicApprovalPage from '../pages/groupResearch/FacultyTopicApprovalPage'
 import FacultyExceptionApprovalPage from '../pages/groupResearch/FacultyExceptionApprovalPage'
 import StudentExceptionRequestsPage from '../pages/groupResearch/StudentExceptionRequestsPage'
+import TopicProposalPage from '../pages/groupResearch/TopicProposalPage'
 import TopicDetailPage from '../pages/groupResearch/TopicDetailPage'
 import GroupMonitoringPage from '../pages/groupResearch/GroupMonitoringPage'
 import ProtectedRoute from './ProtectedRoute'
@@ -119,9 +119,7 @@ export default function AppRoutes() {
           '/sinhvien/group-topic/my-group': <GroupManagementPage />,
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
-          '/sinhvien/group-topic/topics': <PostedTopicsPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
-          '/sinhvien/group-topic/proposals': <StudentTopicProposalPage />,
         })}
       </Route>
 

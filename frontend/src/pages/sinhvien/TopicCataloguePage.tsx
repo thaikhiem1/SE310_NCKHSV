@@ -83,10 +83,21 @@ export default function TopicCataloguePage() {
     : null
   const registrationGroup = groupResolution?.kind === 'ready' ? groupResolution.group : null
 
-  const handleSelect = async (id: number) => {
+  const handleSelect = async (id: number, quickRegister = false) => {
     setDetailError(null)
     setRegistrationSuccess(null)
-    try { setDetail(await topicService.catalogueDetail(id)) } catch (e) { setDetailError(topicApiError(e).message) }
+    setRegistrationOpen(false)
+    try {
+      const topic = await topicService.catalogueDetail(id)
+      setDetail(topic)
+      // Open the detail panel even when the student is ineligible, so the
+      // reason is visible rather than making the quick action appear inert.
+      if (quickRegister && !topic.coNhom && !topic.daHuy && topic.trangThai === 'GVDang') {
+        const currentGroup = groupResult?.key === groupReload && !groupResult.error
+          ? resolveRegistrationGroup(groupResult.groups, topic.maDot) : null
+        if (currentGroup?.kind === 'ready') setRegistrationOpen(true)
+      }
+    } catch (e) { setDetailError(topicApiError(e).message) }
   }
 
   const topicAvailable = detail && !detail.coNhom && !detail.daHuy && detail.trangThai === 'GVDang'
@@ -122,7 +133,13 @@ export default function TopicCataloguePage() {
           <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             {result.items.length === 0
               ? <p className="py-10 text-center text-pending">Không có đề tài phù hợp</p>
-              : <TopicTable items={result.items} periodNames={periodNames} onSelect={id => void handleSelect(id)} />}
+              : <TopicTable items={result.items} periodNames={periodNames} onSelect={id => void handleSelect(id)}
+                actions={item => item.coNhom || item.trangThai !== 'GVDang' || item.daHuy
+                  ? <span className="text-sm text-pending">Đã có nhóm / ngừng nhận</span>
+                  : <button type="button" onClick={() => void handleSelect(item.maDeTai, true)}
+                      className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+                      Đăng ký nhanh
+                    </button>} />}
           </div>
         )}
 
@@ -157,7 +174,7 @@ export default function TopicCataloguePage() {
                 </div>
               )}
               {topicAvailable && groupResolution?.kind === 'missing' && (
-                <p className="text-pending">Bạn chưa là Chủ nhiệm của nhóm nào trong đợt này.</p>
+                <p role="status" className="text-pending">Bạn chưa là Chủ nhiệm của nhóm nào trong đợt này. Hãy tạo nhóm hoặc đăng nhập bằng tài khoản chủ nhiệm để đăng ký.</p>
               )}
               {topicAvailable && groupResolution?.kind === 'ambiguous' && (
                 <p role="alert" className="text-danger">Bạn là Chủ nhiệm của nhiều nhóm trong đợt này. Vui lòng liên hệ quản trị viên để kiểm tra.</p>
@@ -174,24 +191,25 @@ export default function TopicCataloguePage() {
                   Đăng ký đề tài
                 </button>
               )}
-              {registrationOpen && registrationGroup && (
-                <TopicRegistrationDialog
-                  topic={detail}
-                  group={registrationGroup}
-                  open
-                  onClose={() => setRegistrationOpen(false)}
-                  onConfirm={async () => {
-                    await topicRegistrationService.register(registrationGroup.maNhom, { maDeTai: detail.maDeTai })
-                    setRegistrationSuccess('Đăng ký thành công. Đề tài đang chờ giảng viên duyệt.')
-                    setDetail(null)
-                    setRegistrationOpen(false)
-                    setReload(value => value + 1)
-                    setGroupReload(value => value + 1)
-                  }}
-                />
-              )}
             </div>
           )}
+        />
+      )}
+      {/* A sibling modal is required: nested HTML dialogs can hide the confirmation. */}
+      {registrationOpen && detail && topicAvailable && registrationGroup && (
+        <TopicRegistrationDialog
+          topic={detail}
+          group={registrationGroup}
+          open
+          onClose={() => setRegistrationOpen(false)}
+          onConfirm={async () => {
+            await topicRegistrationService.register(registrationGroup.maNhom, { maDeTai: detail.maDeTai })
+            setRegistrationSuccess('Đăng ký thành công. Đề tài đang chờ giảng viên duyệt.')
+            setDetail(null)
+            setRegistrationOpen(false)
+            setReload(value => value + 1)
+            setGroupReload(value => value + 1)
+          }}
         />
       )}
     </div>

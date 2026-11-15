@@ -83,6 +83,7 @@ public class GroupResearchPolicyTests
     public void FacultyStateTransitionsMatchUc13Rules()
     {
         Assert.True(GroupResearchPolicy.CanFacultyDecide("ChoKhoaDuyet"));
+        Assert.True(GroupResearchPolicy.CanFacultyDecide("ChoKhoa"));
         Assert.False(GroupResearchPolicy.CanFacultyDecide("KhoaYeuCauSua"));
         Assert.False(GroupResearchPolicy.CanFacultyDecide("DaDuyet"));
         Assert.True(GroupResearchPolicy.CanResubmitToFaculty("KhoaYeuCauSua"));

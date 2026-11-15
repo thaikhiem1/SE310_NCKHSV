@@ -16,6 +16,7 @@ public class TopicApprovalPolicyTests
 
     [Theory]
     [InlineData("ChoKhoaDuyet", true)]
+    [InlineData("ChoKhoa", true)]
     [InlineData("KhoaYeuCauSua", false)]
     [InlineData("DaDuyet", false)]
     [InlineData("TuChoi", false)]

@@ -202,7 +202,13 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
         await db.VaiTroGiangViens.AsNoTracking()
             .Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null
                 && v.DeTai.NguonDeXuat == NguonDeXuat.GV_DeXuat && !v.DeTai.DaHuy
-                && v.DeTai.TrangThai == TrangThaiDeTai.GVDang)
+                && (v.DeTai.TrangThai == TrangThaiDeTai.GVDang
+                    || v.DeTai.TrangThai == TrangThaiDeTai.ChoGVHD
+                    || v.DeTai.TrangThai == TrangThaiDeTai.ChoKhoa
+                    || v.DeTai.TrangThai == "ChoKhoaDuyet"
+                    || v.DeTai.TrangThai == "KhoaYeuCauSua"
+                    || v.DeTai.TrangThai == "DaDuyet"
+                    || v.DeTai.TrangThai == TrangThaiDeTai.ChoNopDeCuong))
             .Select(v => new { v.MaGiangVien, v.GiangVien.HoTen })
             .Distinct().OrderBy(l => l.HoTen)
             .Select(l => new TopicSupervisor(l.MaGiangVien, l.HoTen))
@@ -261,7 +267,13 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
             .ToListAsync(ct);
 
     private IQueryable<DeTai> Catalogue() => db.DeTais.AsNoTracking()
-        .Where(t => t.NguonDeXuat == NguonDeXuat.GV_DeXuat && !t.DaHuy && t.TrangThai == TrangThaiDeTai.GVDang);
+        .Where(t => t.NguonDeXuat == NguonDeXuat.GV_DeXuat && !t.DaHuy && (t.TrangThai == TrangThaiDeTai.GVDang
+            || t.TrangThai == TrangThaiDeTai.ChoGVHD
+            || t.TrangThai == TrangThaiDeTai.ChoKhoa
+            || t.TrangThai == "ChoKhoaDuyet"
+            || t.TrangThai == "KhoaYeuCauSua"
+            || t.TrangThai == "DaDuyet"
+            || t.TrangThai == TrangThaiDeTai.ChoNopDeCuong));
 
     private static IQueryable<DeTai> ApplyKeyword(IQueryable<DeTai> query, string? keyword)
     {

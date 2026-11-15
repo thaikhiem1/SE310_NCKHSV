@@ -20,7 +20,7 @@ public static class TopicApprovalPolicy
         $"DT-{topicId:D3}";
 
     public static bool CanFacultyDecide(string? currentStatus) =>
-        string.Equals(currentStatus, StatusPendingFaculty, StringComparison.Ordinal);
+        currentStatus is StatusPendingFaculty or "ChoKhoa";
 
     public static bool IsValidDecision(string? decision) =>
         decision is DecisionApprove or DecisionRequestRevision or DecisionReject;
