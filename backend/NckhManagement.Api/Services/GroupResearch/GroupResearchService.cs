@@ -991,12 +991,11 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
     {
         var topic = await db.DeTais.FirstOrDefaultAsync(x => x.MaDeTai == topicId, ct)
             ?? throw Problem(404, $"Không tìm thấy đề tài #{topicId}.");
-        if (!GroupResearchPolicy.CanFacultyDecide(topic.TrangThai))
-            throw Problem(409, $"Đề tài #{topicId} không ở trạng thái chờ Khoa duyệt (hiện tại: {topic.TrangThai}).");
-
         var decision = request.KetQua?.Trim() ?? "";
         if (!GroupResearchPolicy.IsValidFacultyDecision(decision))
             throw Problem(422, "Kết quả xét duyệt của Khoa không hợp lệ (chỉ nhận Duyet, YeuCauSua, TuChoi).");
+        if (!GroupResearchPolicy.CanFacultyDecide(topic.TrangThai, decision))
+            throw Problem(409, $"Đề tài #{topicId} không ở trạng thái chờ Khoa duyệt (hiện tại: {topic.TrangThai}).");
         if (GroupResearchPolicy.FacultyDecisionNeedsReason(decision) && string.IsNullOrWhiteSpace(request.LyDo))
             throw Problem(422, "Yêu cầu chỉnh sửa hoặc từ chối đề tài bắt buộc phải nhập lý do.");
 
@@ -1048,7 +1047,7 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         topic.TrangThai = outcome.NextStatus;
         topic.KhoaNhomVaGVHD = outcome.LockGroupAndSupervisor;
         topic.KhoaTenDeTai = outcome.LockTopicTitle;
-        if (outcome.ArchiveRejected)
+        if (outcome.Archive)
         {
             topic.DaLuuTru = true;
             topic.NgayLuuTru = now;
@@ -1243,14 +1242,13 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
                 x.TenDeTai,
                 x.MoTa,
                 x.MucTieu,
-                x.LyDoSua,
-                x.TyLeTrungLapCaoNhat,
-                x.ChiTietTrungLap,
-                x.GiaiTrinhTrungLap,
-                x.LyDoGVChapNhan,
                 x.MaNguoiSua,
                 x.NguoiSua.HoTen,
-                x.NgaySua))
+                x.LyDoSua,
+                x.NgaySua,
+                x.TyLeTrungLapCaoNhat,
+                x.GiaiTrinhTrungLap,
+                x.LyDoGVChapNhan))
             .ToArrayAsync(ct);
     }
 

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { groupResearchService, type Proposal, type Group, type Capacity, type HistoryItem } from '../../services/groupResearchService'
+import { topicExceptionService } from '../../services/topicExceptionService'
+import type { TopicExceptionItem, TopicExceptionKind } from '../../types/topicException'
 import { field, primary, secondary, danger, panel, problem, History } from './shared'
 
 export default function SupervisorApprovalPage() {
@@ -7,9 +10,28 @@ export default function SupervisorApprovalPage() {
   const [selected, setSelected] = useState<Proposal | null>(null)
   const [group, setGroup] = useState<Group | null>(null)
   const [capacity, setCapacity] = useState<Capacity | null>(null)
+  const [supervisors, setSupervisors] = useState<Capacity[]>([])
+  const [exceptions, setExceptions] = useState<TopicExceptionItem[]>([])
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [reason, setReason] = useState('')
   const [resubmitForm, setResubmitForm] = useState({ tenDeTai: '', moTa: '', mucTieu: '', lyDoSua: '', giaiTrinhTrungLap: '' })
+  const [exceptionForm, setExceptionForm] = useState<{
+    loaiNgoaiLe: TopicExceptionKind
+    lyDo: string
+    maGVHDMoi: number
+    tenDeTaiMoi: string
+    moTaMoi: string
+    mucTieuMoi: string
+    giaiTrinhTrungLap: string
+  }>({
+    loaiNgoaiLe: 'DoiGVHD',
+    lyDo: '',
+    maGVHDMoi: 0,
+    tenDeTaiMoi: '',
+    moTaMoi: '',
+    mucTieuMoi: '',
+    giaiTrinhTrungLap: '',
+  })
   const [working, setWorking] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -34,13 +56,24 @@ export default function SupervisorApprovalPage() {
       lyDoSua: '',
       giaiTrinhTrungLap: item.giaiTrinhTrungLap ?? '',
     })
+    setExceptionForm({
+      loaiNgoaiLe: 'DoiGVHD',
+      lyDo: '',
+      maGVHDMoi: 0,
+      tenDeTaiMoi: item.tenDeTai,
+      moTaMoi: item.moTa ?? '',
+      mucTieuMoi: item.mucTieu ?? '',
+      giaiTrinhTrungLap: '',
+    })
     try {
-      const [g, c, h] = await Promise.all([
+      const [g, c, h, sups, exs] = await Promise.all([
         groupResearchService.group(item.maNhom),
         groupResearchService.capacity(item.maGVHD, item.maDot),
         groupResearchService.proposalHistory(item.maDeTai),
+        groupResearchService.supervisors(item.maDot).catch(() => [] as Capacity[]),
+        topicExceptionService.list({ topicId: item.maDeTai }).catch(() => [] as TopicExceptionItem[]),
       ])
-      setGroup(g); setCapacity(c); setHistory(h)
+      setGroup(g); setCapacity(c); setHistory(h); setSupervisors(sups); setExceptions(exs)
     } catch (e) { setError(problem(e)) }
   }
   const decide = async (accepted: boolean) => {
@@ -71,7 +104,10 @@ export default function SupervisorApprovalPage() {
       </aside>
       <section className={`${panel} space-y-4`}>
         {!selected ? <p className="text-sm text-pending">Chọn đề xuất để xem thành viên và xử lý.</p> : <>
-          <div><h2 className="text-lg font-semibold">{selected.tenDeTai}</h2><p className="text-sm text-pending">Nhóm #{selected.maNhom} · Đợt #{selected.maDot} · {selected.trangThai}</p></div>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div><h2 className="text-lg font-semibold">{selected.tenDeTai}</h2><p className="text-sm text-pending">Nhóm #{selected.maNhom} · Đợt #{selected.maDot} · {selected.trangThai}</p></div>
+            <Link to={`/topics/${selected.maDeTai}`} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100">Mở trang chi tiết đề tài (S04) &rarr;</Link>
+          </div>
           {selected.khoaNhomVaGVHD && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>}
           {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
           <p className="whitespace-pre-wrap text-sm">{selected.moTa || 'Chưa có mô tả'}</p>
@@ -103,6 +139,56 @@ export default function SupervisorApprovalPage() {
               } catch (e) { setError(problem(e)) }
               finally { setWorking(false) }
             }}>Nộp lại cho Khoa duyệt</button>
+          </div>}
+          {selected.khoaNhomVaGVHD && selected.trangThai === 'DaDuyet' && <div className="space-y-3 border-t pt-4">
+            <h3 className="font-semibold text-sm">Gửi yêu cầu ngoại lệ sau khi đề tài đã khóa (UC-14 / S04)</h3>
+            <label className="block text-sm">Loại yêu cầu ngoại lệ
+              <select className={field} value={exceptionForm.loaiNgoaiLe} onChange={e => setExceptionForm(f => ({ ...f, loaiNgoaiLe: e.target.value as TopicExceptionKind }))}>
+                <option value="DoiGVHD">Đổi giảng viên hướng dẫn (GVHD)</option>
+                <option value="DoiTenDeTai">Đổi tên & nội dung đề tài</option>
+                <option value="RutDeTai">Rút đề tài (chuyển Rút, không cấm đăng ký)</option>
+              </select>
+            </label>
+            {exceptionForm.loaiNgoaiLe === 'DoiGVHD' && <label className="block text-sm">Giảng viên hướng dẫn mới <span className="text-red-600">*</span>
+              <select className={field} value={exceptionForm.maGVHDMoi} onChange={e => setExceptionForm(f => ({ ...f, maGVHDMoi: Number(e.target.value) }))}>
+                <option value={0}>-- Chọn giảng viên hướng dẫn mới --</option>
+                {supervisors.filter(s => s.maGiangVien !== selected.maGVHD).map(s => <option key={s.maGiangVien} value={s.maGiangVien} disabled={s.conLai <= 0}>{s.hoTen} — Đã nhận {s.daNhan}/{s.gioiHan} (Còn lại: {s.conLai})</option>)}
+              </select>
+            </label>}
+            {exceptionForm.loaiNgoaiLe === 'DoiTenDeTai' && <>
+              <label className="block text-sm">Tên đề tài mới <span className="text-red-600">*</span><input className={field} maxLength={300} value={exceptionForm.tenDeTaiMoi} onChange={e => setExceptionForm(f => ({ ...f, tenDeTaiMoi: e.target.value }))} /></label>
+              <label className="block text-sm">Mô tả mới<textarea className={field} rows={2} value={exceptionForm.moTaMoi} onChange={e => setExceptionForm(f => ({ ...f, moTaMoi: e.target.value }))} /></label>
+              <label className="block text-sm">Mục tiêu mới<textarea className={field} rows={2} value={exceptionForm.mucTieuMoi} onChange={e => setExceptionForm(f => ({ ...f, mucTieuMoi: e.target.value }))} /></label>
+            </>}
+            <label className="block text-sm">Lý do gửi yêu cầu ngoại lệ <span className="text-red-600">*</span>
+              <textarea className={field} rows={2} maxLength={2000} value={exceptionForm.lyDo} onChange={e => setExceptionForm(f => ({ ...f, lyDo: e.target.value }))} placeholder="Trình bày lý do để bộ phận Khoa xem xét phê duyệt..." />
+            </label>
+            <button disabled={working || !exceptionForm.lyDo.trim()} className={primary} onClick={async () => {
+              setWorking(true); setError(''); setNotice('')
+              try {
+                const created = await topicExceptionService.create({
+                  maDeTai: selected.maDeTai,
+                  loaiNgoaiLe: exceptionForm.loaiNgoaiLe,
+                  lyDo: exceptionForm.lyDo.trim(),
+                  maGVHDMoi: exceptionForm.loaiNgoaiLe === 'DoiGVHD' ? exceptionForm.maGVHDMoi : null,
+                  tenDeTaiMoi: exceptionForm.loaiNgoaiLe === 'DoiTenDeTai' ? exceptionForm.tenDeTaiMoi.trim() : null,
+                  moTaMoi: exceptionForm.loaiNgoaiLe === 'DoiTenDeTai' ? exceptionForm.moTaMoi.trim() : null,
+                  mucTieuMoi: exceptionForm.loaiNgoaiLe === 'DoiTenDeTai' ? exceptionForm.mucTieuMoi.trim() : null,
+                  giaiTrinhTrungLap: exceptionForm.giaiTrinhTrungLap.trim() || null,
+                })
+                setNotice(`Đã gửi yêu cầu ngoại lệ ${created.yeuCau.maYeuCauHienThi} (${created.yeuCau.tenLoaiNgoaiLe}) tới Khoa.`)
+                setExceptionForm(f => ({ ...f, lyDo: '' }))
+                const updatedExs = await topicExceptionService.list({ topicId: selected.maDeTai })
+                setExceptions(updatedExs)
+              } catch (e) { setError(problem(e)) }
+              finally { setWorking(false) }
+            }}>Gửi yêu cầu ngoại lệ cho Khoa</button>
+            {exceptions.length > 0 && <div className="space-y-1.5 pt-2">
+              <p className="text-xs font-semibold text-slate-700">Yêu cầu ngoại lệ của đề tài ({exceptions.length}):</p>
+              {exceptions.map(ex => <div key={ex.maYeuCau} className="rounded border border-slate-200 bg-slate-50 p-2 text-xs">
+                <strong>{ex.maYeuCauHienThi} · {ex.tenLoaiNgoaiLe}</strong> — {ex.trangThai} · {ex.tomTatSau}
+              </div>)}
+            </div>}
           </div>}
           <details className="border-t pt-3"><summary className="cursor-pointer font-semibold">Lịch sử xét duyệt</summary><div className="mt-3"><History items={history} /></div></details>
         </>}

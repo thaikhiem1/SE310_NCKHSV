@@ -13,6 +13,7 @@ using NckhManagement.Api.Security;
 using NckhManagement.Api.Services.Notifications;
 using NckhManagement.Api.Services.GroupResearch;
 using NckhManagement.Api.Services.TopicApprovals;
+using NckhManagement.Api.Services.TopicExceptions;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 // Resolve .env regardless of whether `dotnet run --project ...` is invoked from
@@ -39,6 +40,7 @@ builder.Services.AddNckhAuthentication(builder.Configuration, builder.Environmen
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<GroupResearchService>();
 builder.Services.AddScoped<TopicApprovalService>();
+builder.Services.AddScoped<TopicExceptionService>();
 builder.Services.AddScoped<IAcademicEligibilityAdapter, AcademicEligibilityAdapter>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();

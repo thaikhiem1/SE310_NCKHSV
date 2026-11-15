@@ -27,6 +27,9 @@ import TopicProposalPage from '../pages/groupResearch/TopicProposalPage'
 import PostedTopicsPage from '../pages/groupResearch/PostedTopicsPage'
 import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPage'
 import FacultyTopicApprovalPage from '../pages/groupResearch/FacultyTopicApprovalPage'
+import FacultyExceptionApprovalPage from '../pages/groupResearch/FacultyExceptionApprovalPage'
+import StudentExceptionRequestsPage from '../pages/groupResearch/StudentExceptionRequestsPage'
+import TopicDetailPage from '../pages/groupResearch/TopicDetailPage'
 import GroupMonitoringPage from '../pages/groupResearch/GroupMonitoringPage'
 import ProtectedRoute from './ProtectedRoute'
 import { GuestRoute, RootRedirect } from './RouteRedirects'
@@ -78,6 +81,7 @@ export default function AppRoutes() {
         {menuRoutes('/khoa', khoaNavItems, {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
+          '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
           '/khoa/groups-overview': <GroupMonitoringPage />,
@@ -113,6 +117,7 @@ export default function AppRoutes() {
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
           '/sinhvien/group-topic/topics': <PostedTopicsPage />,
+          '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
         })}
       </Route>
 
@@ -125,6 +130,7 @@ export default function AppRoutes() {
         }
       >
         {sharedAccountRoutes}
+        <Route path="/topics/:topicId" element={<TopicDetailPage />} />
         <Route path={PATHS.forbidden} element={<ForbiddenPage />} />
       </Route>
 

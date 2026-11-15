@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuthSession } from '../../hooks/useAuthSession'
 import { groupResearchService, type Group, type Proposal, type Capacity, type HistoryItem } from '../../services/groupResearchService'
 import { field, primary, secondary, panel, problem, formatDate, History } from './shared'
@@ -99,7 +100,13 @@ export default function TopicProposalPage() {
           <h3 className="font-semibold">Thông tin xét duyệt</h3>
           <p className="text-sm">Trạng thái: <strong>{selected.trangThai}</strong> · Ngày tạo: {formatDate(selected.ngayTao)}</p>
           <p className="text-sm">GVHD: {selected.tenGVHD}</p>
-          {selected.khoaNhomVaGVHD && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>}
+          {selected.khoaNhomVaGVHD && <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-900 space-y-2">
+            <p className="font-medium">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/sinhvien/exception-requests" className="rounded bg-emerald-700 px-2.5 py-1 text-white font-semibold hover:bg-emerald-800">Gửi yêu cầu ngoại lệ (SV15) &rarr;</Link>
+              <Link to={`/topics/${selected.maDeTai}`} className="rounded border border-emerald-300 bg-white px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-100">Xem chi tiết đề tài (S04)</Link>
+            </div>
+          </div>}
           {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
           {isOwner && selected.nguonDeXuat === 'GV_DeXuat' && selected.trangThai === 'GVHDTuChoi' &&
             <button className={secondary} disabled={working} onClick={async () => {
