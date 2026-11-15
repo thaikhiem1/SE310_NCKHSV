@@ -1,62 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import type { MenuTab } from './NavItems'
+import { StudentActiveRoundProvider, useStudentActiveRound } from '../../pages/groupResearch/StudentActiveRound'
+import { groupResearchService } from '../../services/groupResearchService'
 import { studentGroupService } from '../../services/studentGroupService'
 import { topicApiError } from '../../services/topicService'
-import type { MenuTab } from './NavItems'
 
-/** Khung cho một mục sidebar có nhiều chức năng: thanh tab ở trên, nội dung tab bên dưới. */
-export default function TabbedLayout({ base, tabs }: { base: string; tabs: MenuTab[] }) {
+function TabNavigation({ base, tabs }: { base: string; tabs: MenuTab[] }) {
+  return <div className="space-y-4">
+    <nav aria-label="Chức năng trong mục" className="flex gap-1 overflow-x-auto border-b border-gray-200">
+      {tabs.map(tab => <NavLink key={tab.path} to={`${base}/${tab.path}`}
+        className={({ isActive }) => `-mb-px shrink-0 border-b-2 px-4 py-3 text-base transition-colors ${isActive
+          ? 'border-primary font-semibold text-primary' : 'border-transparent text-pending hover:text-ink'}`}>
+        {tab.label}
+      </NavLink>)}
+    </nav>
+    <Outlet />
+  </div>
+}
+
+function StudentGroupNavigation({ base, tabs }: { base: string; tabs: MenuTab[] }) {
+  const { round, loading } = useStudentActiveRound()
   const { pathname } = useLocation()
+  const [joined, setJoined] = useState(false)
+  const [pending, setPending] = useState(0)
   const [retry, setRetry] = useState(0)
   const [leaderResult, setLeaderResult] = useState<{ key: string; isLeader: boolean; error: string | null } | null>(null)
-  const checkLeader = base === '/sinhvien/group-topic'
-  const key = `${pathname}|${retry}`
+  const leaderKey = `${pathname}|${retry}`
+  const update = useCallback(async () => {
+    if (!round) { setJoined(false); setPending(0); return }
+    try {
+      const [groups, invitations] = await Promise.all([
+        groupResearchService.groups(round.maDot), groupResearchService.invitations(),
+      ])
+      const isMember = groups.some(group => group.maDot === round.maDot)
+      setJoined(isMember)
+      setPending(isMember ? 0 : invitations.filter(inv => inv.maDot === round.maDot).length)
+    } catch {
+      // On API failure, do not display a potentially stale invitation count.
+      setPending(0)
+    }
+  }, [round?.maDot]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => { if (!loading) void update() }, [update, loading, pathname])
   useEffect(() => {
-    if (!checkLeader) return
     let cancelled = false
     studentGroupService.getLeaderGroups()
       .then(groups => {
-        if (!cancelled) setLeaderResult({ key, isLeader: groups.length > 0, error: null })
+        if (!cancelled) setLeaderResult({ key: leaderKey, isLeader: groups.length > 0, error: null })
       })
       .catch(error => {
-        if (!cancelled) setLeaderResult({ key, isLeader: false, error: topicApiError(error).message })
+        if (!cancelled) setLeaderResult({ key: leaderKey, isLeader: false, error: topicApiError(error).message })
       })
     return () => { cancelled = true }
-  }, [checkLeader, key])
+  }, [leaderKey])
+  useEffect(() => {
+    const refresh = () => { void update() }
+    window.addEventListener('focus', refresh)
+    window.addEventListener('group-research-updated', refresh)
+    return () => {
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('group-research-updated', refresh)
+    }
+  }, [update])
 
-  const leaderStatus = leaderResult?.key === key ? leaderResult : null
-  const visibleTabs = checkLeader
-    ? tabs.filter(tab => tab.path !== 'proposals' || leaderStatus?.isLeader)
-    : tabs
+  const leaderStatus = leaderResult?.key === leaderKey ? leaderResult : null
+  const visible = tabs.filter(tab =>
+    (tab.path !== 'invitations' || (!joined && !!round))
+    && (tab.path !== 'proposals' || leaderStatus?.isLeader))
+    .map(tab => tab.path === 'invitations' && pending > 0 ? { ...tab, label: `${tab.label} (${pending})` } : tab)
+  return <div className="space-y-4">
+    <TabNavigation base={base} tabs={visible} />
+    {leaderStatus?.error && (
+      <div role="alert" className="flex flex-wrap items-center gap-3 text-danger">
+        <span>Không thể kiểm tra quyền Chủ nhiệm: {leaderStatus.error}</span>
+        <button type="button" onClick={() => setRetry(value => value + 1)}
+          className="rounded-lg border border-danger px-3 py-1.5 font-semibold">Thử lại</button>
+      </div>
+    )}
+  </div>
+}
 
-  return (
-    <div className="space-y-4">
-      <nav aria-label="Chức năng trong mục" className="flex gap-1 overflow-x-auto border-b border-gray-200">
-        {visibleTabs.map((tab) => (
-          <NavLink
-            key={tab.path}
-            to={`${base}/${tab.path}`}
-            className={({ isActive }) =>
-              `-mb-px shrink-0 border-b-2 px-4 py-3 text-base transition-colors ${
-                isActive
-                  ? 'border-primary font-semibold text-primary'
-                  : 'border-transparent text-pending hover:text-ink'
-              }`
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </nav>
-      {checkLeader && leaderStatus?.error && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 text-danger">
-          <span>Không thể kiểm tra quyền Chủ nhiệm: {leaderStatus.error}</span>
-          <button type="button" onClick={() => setRetry(value => value + 1)}
-            className="rounded-lg border border-danger px-3 py-1.5 font-semibold">Thử lại</button>
-        </div>
-      )}
-      <Outlet />
-    </div>
-  )
+export default function TabbedLayout({ base, tabs }: { base: string; tabs: MenuTab[] }) {
+  return base === '/sinhvien/group-topic'
+    ? <StudentActiveRoundProvider><StudentGroupNavigation base={base} tabs={tabs} /></StudentActiveRoundProvider>
+    : <TabNavigation base={base} tabs={tabs} />
 }
