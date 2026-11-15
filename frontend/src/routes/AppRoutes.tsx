@@ -26,6 +26,7 @@ import GroupInvitationsPage from '../pages/groupResearch/GroupInvitationsPage'
 import TopicProposalPage from '../pages/groupResearch/TopicProposalPage'
 import PostedTopicsPage from '../pages/groupResearch/PostedTopicsPage'
 import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPage'
+import FacultyTopicApprovalPage from '../pages/groupResearch/FacultyTopicApprovalPage'
 import GroupMonitoringPage from '../pages/groupResearch/GroupMonitoringPage'
 import ProtectedRoute from './ProtectedRoute'
 import { GuestRoute, RootRedirect } from './RouteRedirects'
@@ -76,6 +77,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/khoa', khoaNavItems, {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
+          '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
           '/khoa/groups-overview': <GroupMonitoringPage />,

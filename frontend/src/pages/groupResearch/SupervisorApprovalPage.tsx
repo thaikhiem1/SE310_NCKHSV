@@ -9,6 +9,7 @@ export default function SupervisorApprovalPage() {
   const [capacity, setCapacity] = useState<Capacity | null>(null)
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [reason, setReason] = useState('')
+  const [resubmitForm, setResubmitForm] = useState({ tenDeTai: '', moTa: '', mucTieu: '', lyDoSua: '', giaiTrinhTrungLap: '' })
   const [working, setWorking] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -26,6 +27,13 @@ export default function SupervisorApprovalPage() {
   useEffect(() => { void load() }, [load])
   const choose = async (item: Proposal) => {
     setSelected(item); setError(''); setReason(''); setCapacity(null); setGroup(null)
+    setResubmitForm({
+      tenDeTai: item.tenDeTai,
+      moTa: item.moTa ?? '',
+      mucTieu: item.mucTieu ?? '',
+      lyDoSua: '',
+      giaiTrinhTrungLap: item.giaiTrinhTrungLap ?? '',
+    })
     try {
       const [g, c, h] = await Promise.all([
         groupResearchService.group(item.maNhom),
@@ -64,6 +72,8 @@ export default function SupervisorApprovalPage() {
       <section className={`${panel} space-y-4`}>
         {!selected ? <p className="text-sm text-pending">Chọn đề xuất để xem thành viên và xử lý.</p> : <>
           <div><h2 className="text-lg font-semibold">{selected.tenDeTai}</h2><p className="text-sm text-pending">Nhóm #{selected.maNhom} · Đợt #{selected.maDot} · {selected.trangThai}</p></div>
+          {selected.khoaNhomVaGVHD && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>}
+          {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
           <p className="whitespace-pre-wrap text-sm">{selected.moTa || 'Chưa có mô tả'}</p>
           <p className="whitespace-pre-wrap text-sm"><strong>Mục tiêu:</strong> {selected.mucTieu || 'Chưa có'}</p>
           {group && <div className="border-t pt-3"><h3 className="mb-2 font-semibold">Thành viên nhóm ({group.soThanhVien}/{group.toiDa})</h3>
@@ -76,6 +86,23 @@ export default function SupervisorApprovalPage() {
             </label>
             <div className="flex flex-wrap gap-2"><button disabled={working} className={primary} onClick={() => void decide(true)}>Chấp nhận hướng dẫn</button>
               <button disabled={working || !reason.trim()} className={danger} onClick={() => void decide(false)}>Từ chối đề xuất</button></div>
+          </div>}
+          {selected.trangThai === 'KhoaYeuCauSua' && <div className="space-y-3 border-t pt-4">
+            <h3 className="font-semibold text-sm">Chỉnh sửa & nộp lại theo yêu cầu của Khoa</h3>
+            <label className="block text-sm">Tên đề tài <span className="text-red-600">*</span><input className={field} maxLength={300} value={resubmitForm.tenDeTai} onChange={e => setResubmitForm(f => ({ ...f, tenDeTai: e.target.value }))} /></label>
+            <label className="block text-sm">Mô tả<textarea className={field} rows={2} maxLength={5000} value={resubmitForm.moTa} onChange={e => setResubmitForm(f => ({ ...f, moTa: e.target.value }))} /></label>
+            <label className="block text-sm">Mục tiêu<textarea className={field} rows={2} maxLength={5000} value={resubmitForm.mucTieu} onChange={e => setResubmitForm(f => ({ ...f, mucTieu: e.target.value }))} /></label>
+            <label className="block text-sm">Ghi chú chỉnh sửa<input className={field} maxLength={2000} value={resubmitForm.lyDoSua} onChange={e => setResubmitForm(f => ({ ...f, lyDoSua: e.target.value }))} /></label>
+            <button disabled={working || !resubmitForm.tenDeTai.trim()} className={primary} onClick={async () => {
+              setWorking(true); setError(''); setNotice('')
+              try {
+                const updated = await groupResearchService.resubmitFaculty(selected.maDeTai, resubmitForm)
+                setSelected(updated)
+                setNotice('Đã cập nhật và gửi lại đề tài cho Khoa xét duyệt.')
+                await load()
+              } catch (e) { setError(problem(e)) }
+              finally { setWorking(false) }
+            }}>Nộp lại cho Khoa duyệt</button>
           </div>}
           <details className="border-t pt-3"><summary className="cursor-pointer font-semibold">Lịch sử xét duyệt</summary><div className="mt-3"><History items={history} /></div></details>
         </>}

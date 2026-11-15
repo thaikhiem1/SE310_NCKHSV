@@ -2,9 +2,13 @@ using System.Text.Json;
 
 namespace NckhManagement.Api.Services.GroupResearch;
 
-// Pure UC-07/11/12 rules shared by HTTP workflows and unit tests.
+// Pure UC-07/11/12/13 rules shared by HTTP workflows and unit tests.
 public static class GroupResearchPolicy
 {
+    public const string FacultyApprove = "Duyet";
+    public const string FacultyRequestRevision = "YeuCauSua";
+    public const string FacultyReject = "TuChoi";
+
     // The request payload is stored as jsonb; compare the group ID structurally, not using SQL LIKE.
     public static bool RequestReferencesGroup(string? payload, int groupId)
     {
@@ -35,4 +39,34 @@ public static class GroupResearchPolicy
 
     public static bool NeedsDecisionReason(bool accept, decimal similarity, decimal warningThreshold) =>
         !accept || similarity >= warningThreshold;
+
+    public static bool IsValidFacultyDecision(string? decision) =>
+        decision is FacultyApprove or FacultyRequestRevision or FacultyReject;
+
+    public static bool FacultyDecisionNeedsReason(string? decision) =>
+        decision is FacultyRequestRevision or FacultyReject;
+
+    public static bool CanFacultyDecide(string? currentStatus, string? decision) =>
+        decision switch
+        {
+            FacultyApprove or FacultyRequestRevision => currentStatus == "ChoKhoaDuyet",
+            FacultyReject => currentStatus is "ChoKhoaDuyet" or "KhoaYeuCauSua",
+            _ => false
+        };
+
+    public static bool CanReviseProposal(string? source, string? currentStatus) =>
+        (source == "SV_DeXuat" && currentStatus is "NhapDeXuat" or "GVHDTuChoi" or "KhoaYeuCauSua") ||
+        (source == "GV_DeXuat" && currentStatus == "KhoaYeuCauSua");
+
+    public static bool CanResubmitToFaculty(string? currentStatus) =>
+        currentStatus == "KhoaYeuCauSua";
+
+    public static (string NextStatus, bool LockGroupAndSupervisor, bool LockTopicTitle, bool Archive) ResolveFacultyDecisionOutcome(string decision) =>
+        decision switch
+        {
+            FacultyApprove => ("DaDuyet", true, false, false),
+            FacultyRequestRevision => ("KhoaYeuCauSua", false, false, false),
+            FacultyReject => ("TuChoi", false, false, true),
+            _ => throw new ArgumentOutOfRangeException(nameof(decision))
+        };
 }

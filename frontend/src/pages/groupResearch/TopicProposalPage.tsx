@@ -57,12 +57,14 @@ export default function TopicProposalPage() {
     setSelected(proposal)
     setSupervisorId(proposal.maGVHD)
     setForm({ tenDeTai: proposal.tenDeTai, moTa: proposal.moTa ?? '', mucTieu: proposal.mucTieu ?? '' })
+    setExplanation(proposal.giaiTrinhTrungLap ?? '')
     setHistory([]); setError(''); setNotice('')
     void groupResearchService.proposalHistory(proposal.maDeTai).then(setHistory).catch(e => setError(problem(e)))
   }
   const isOwner = selected ? groups.some(g => g.maNhom === selected.maNhom && g.maTruongNhom === user?.userId) : false
   const mayEdit = isOwner && selected?.nguonDeXuat === 'SV_DeXuat' &&
     (selected?.trangThai === 'NhapDeXuat' || selected?.trangThai === 'GVHDTuChoi')
+  const mayResubmitFaculty = isOwner && selected?.trangThai === 'KhoaYeuCauSua'
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h1 className="text-xl font-bold">Đề xuất đề tài nghiên cứu</h1><p className="text-sm text-pending">Tạo bản đề xuất, chọn GVHD và theo dõi kết quả</p></div><button className={secondary} onClick={() => { void refreshRound(); void load() }}>Làm mới</button></div>
     {error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
@@ -80,18 +82,25 @@ export default function TopicProposalPage() {
         <h2 className="font-semibold">{selected ? `Đề xuất #${selected.maDeTai}` : 'Tạo đề xuất mới'}</h2>
         {!selected && <div className="text-sm">{groupId ? <>Nhóm nghiên cứu: <strong>#{groupId}</strong> (tự động chọn)</> :
           <p className="text-pending">Chưa có nhóm hợp lệ trong đợt hiện tại. Hãy tạo nhóm trước.</p>}</div>}
-        {(mayEdit || !selected) && <form onSubmit={selected ? (event) => event.preventDefault() : create} className="space-y-3">
+        {(mayEdit || mayResubmitFaculty || !selected) && <form onSubmit={selected ? (event) => event.preventDefault() : create} className="space-y-3">
           <label className="block text-sm">Tên đề tài <span className="text-red-600">*</span><input className={field} maxLength={300} required value={form.tenDeTai} onChange={e => setForm(f => ({...f,tenDeTai:e.target.value}))} /></label>
           <label className="block text-sm">Mô tả<textarea className={field} rows={3} maxLength={5000} value={form.moTa} onChange={e => setForm(f => ({...f,moTa:e.target.value}))} /></label>
           <label className="block text-sm">Mục tiêu<textarea className={field} rows={3} maxLength={5000} value={form.mucTieu} onChange={e => setForm(f => ({...f,mucTieu:e.target.value}))} /></label>
           {selected && <label className="block text-sm">Lý do chỉnh sửa<input className={field} maxLength={2000} value={revisionReason} onChange={e => setRevisionReason(e.target.value)} /></label>}
-          {selected ? <button type="button" className={primary} disabled={working} onClick={() => void run(() => groupResearchService.revise(selected.maDeTai, { ...form, lyDoSua: revisionReason }), 'Đã cập nhật phiên bản đề xuất.')}>Lưu phiên bản chỉnh sửa</button>
-            : <button type="submit" disabled={working || roundLoading || !withinRoundDates || !groups.some(g => g.maNhom === groupId && g.maDot === currentRoundId && !g.maDeTai && g.maTruongNhom === user?.userId)} className={primary}>Tạo bản đề xuất</button>}
+          {mayResubmitFaculty && <label className="block text-sm">Giải trình nếu có cảnh báo tương đồng<textarea className={field} rows={2} value={explanation} onChange={e => setExplanation(e.target.value)} /></label>}
+          {selected ? (
+            <div className="flex flex-wrap gap-2">
+              {mayEdit && <button type="button" className={primary} disabled={working} onClick={() => void run(() => groupResearchService.revise(selected.maDeTai, { ...form, lyDoSua: revisionReason }), 'Đã cập nhật phiên bản đề xuất.')}>Lưu phiên bản chỉnh sửa</button>}
+              {mayResubmitFaculty && <button type="button" className={primary} disabled={working || !form.tenDeTai.trim()} onClick={() => void run(() => groupResearchService.resubmitFaculty(selected.maDeTai, { ...form, lyDoSua: revisionReason, giaiTrinhTrungLap: explanation }), 'Đã cập nhật và nộp lại đề tài cho Khoa xét duyệt.')}>Nộp lại cho Khoa duyệt</button>}
+            </div>
+          ) : <button type="submit" disabled={working || roundLoading || !withinRoundDates || !groups.some(g => g.maNhom === groupId && g.maDot === currentRoundId && !g.maDeTai && g.maTruongNhom === user?.userId)} className={primary}>Tạo bản đề xuất</button>}
         </form>}
         {selected && <div className="space-y-3 border-t pt-4">
           <h3 className="font-semibold">Thông tin xét duyệt</h3>
           <p className="text-sm">Trạng thái: <strong>{selected.trangThai}</strong> · Ngày tạo: {formatDate(selected.ngayTao)}</p>
           <p className="text-sm">GVHD: {selected.tenGVHD}</p>
+          {selected.khoaNhomVaGVHD && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>}
+          {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
           {isOwner && selected.nguonDeXuat === 'GV_DeXuat' && selected.trangThai === 'GVHDTuChoi' &&
             <button className={secondary} disabled={working} onClick={async () => {
               if (!window.confirm('Hủy đăng ký đề tài đã bị từ chối để chọn đề tài khác?')) return

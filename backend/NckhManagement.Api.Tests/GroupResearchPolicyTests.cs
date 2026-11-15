@@ -45,4 +45,49 @@ public class GroupResearchPolicyTests
         Assert.True(GroupResearchPolicy.NeedsDecisionReason(true, 65, 60));
         Assert.False(GroupResearchPolicy.NeedsDecisionReason(true, 30, 60));
     }
+
+    [Theory]
+    [InlineData("Duyet", true, false)]
+    [InlineData("YeuCauSua", true, true)]
+    [InlineData("TuChoi", true, true)]
+    [InlineData("Khac", false, false)]
+    [InlineData(null, false, false)]
+    public void FacultyDecisionValidationAndReasonRequirement(string? decision, bool valid, bool needsReason)
+    {
+        Assert.Equal(valid, GroupResearchPolicy.IsValidFacultyDecision(decision));
+        if (valid && decision is not null)
+            Assert.Equal(needsReason, GroupResearchPolicy.FacultyDecisionNeedsReason(decision));
+    }
+
+    [Fact]
+    public void FacultyApprovalLocksGroupAndSupervisorButNotTitle()
+    {
+        var approved = GroupResearchPolicy.ResolveFacultyDecisionOutcome(GroupResearchPolicy.FacultyApprove);
+        Assert.Equal("DaDuyet", approved.NextStatus);
+        Assert.True(approved.LockGroupAndSupervisor);
+        Assert.False(approved.LockTopicTitle);
+        Assert.False(approved.ArchiveRejected);
+
+        var revision = GroupResearchPolicy.ResolveFacultyDecisionOutcome(GroupResearchPolicy.FacultyRequestRevision);
+        Assert.Equal("KhoaYeuCauSua", revision.NextStatus);
+        Assert.False(revision.LockGroupAndSupervisor);
+        Assert.False(revision.ArchiveRejected);
+
+        var rejected = GroupResearchPolicy.ResolveFacultyDecisionOutcome(GroupResearchPolicy.FacultyReject);
+        Assert.Equal("TuChoi", rejected.NextStatus);
+        Assert.False(rejected.LockGroupAndSupervisor);
+        Assert.True(rejected.ArchiveRejected);
+    }
+
+    [Fact]
+    public void FacultyStateTransitionsMatchUc13Rules()
+    {
+        Assert.True(GroupResearchPolicy.CanFacultyDecide("ChoKhoaDuyet"));
+        Assert.False(GroupResearchPolicy.CanFacultyDecide("KhoaYeuCauSua"));
+        Assert.False(GroupResearchPolicy.CanFacultyDecide("DaDuyet"));
+        Assert.True(GroupResearchPolicy.CanResubmitToFaculty("KhoaYeuCauSua"));
+        Assert.False(GroupResearchPolicy.CanResubmitToFaculty("ChoKhoaDuyet"));
+        Assert.True(GroupResearchPolicy.CanReviseProposal("SV_DeXuat", "KhoaYeuCauSua"));
+        Assert.False(GroupResearchPolicy.CanReviseProposal("GV_DeXuat", "NhapDeXuat"));
+    }
 }
