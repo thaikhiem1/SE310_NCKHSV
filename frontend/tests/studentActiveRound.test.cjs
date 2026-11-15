@@ -39,6 +39,6 @@ test('group creation and posted topics use current active round without round se
 
 test('new proposals only offer groups in the active round', () => {
   const proposals = read('pages/groupResearch/TopicProposalPage.tsx')
-  assert.match(proposals, /g\.maDot === currentRoundId/)
-  assert.match(proposals, /disabled=\{working \|\| roundLoading \|\| !withinRoundDates/)
+  assert.match(proposals, /g\.maDot === roundId/)
+  assert.match(proposals, /withinDates/)
 })

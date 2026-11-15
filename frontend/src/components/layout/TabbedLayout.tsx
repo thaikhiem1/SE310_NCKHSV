@@ -67,8 +67,13 @@ function StudentGroupNavigation({ base, tabs }: { base: string; tabs: MenuTab[] 
   const leaderStatus = leaderResult?.key === leaderKey ? leaderResult : null
   const visible = tabs.filter(tab =>
     (tab.path !== 'invitations' || (!joined && !!round))
-    && (tab.path !== 'proposals' || leaderStatus?.isLeader))
-    .map(tab => tab.path === 'invitations' && pending > 0 ? { ...tab, label: `${tab.label} (${pending})` } : tab)
+    // Mọi thành viên đã vào nhóm đều xem được đề tài của nhóm; chỉ chủ nhiệm mới soạn và gửi đề xuất.
+    && (tab.path !== 'proposals' || joined))
+    .map(tab => {
+      if (tab.path === 'invitations' && pending > 0) return { ...tab, label: `${tab.label} (${pending})` }
+      if (tab.path === 'proposals' && !leaderStatus?.isLeader) return { ...tab, label: 'Đề tài của nhóm' }
+      return tab
+    })
   return <div className="space-y-4">
     <TabNavigation base={base} tabs={visible} />
     {leaderStatus?.error && (

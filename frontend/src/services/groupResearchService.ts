@@ -46,7 +46,7 @@ export type ProposalVersion = {
   tenNguoiSua: string
   ngaySua: string
 }
-export type HistoryItem = { thoiGian: string; hanhDong: string; lyDo: string | null; giaTriCu: string | null; giaTriMoi: string | null }
+export type HistoryItem = { thoiGian: string; hanhDong: string; lyDo: string | null; giaTriCu: string | null; giaTriMoi: string | null; nguoiThucHien?: string | null }
 export type GroupError = { message?: string }
 
 const unwrap = async <T>(request: Promise<{ data: T }>) => (await request).data
@@ -73,6 +73,7 @@ export const groupResearchService = {
   proposals: () => unwrap(api.get<Proposal[]>('/topic-proposals')),
   proposal: (topicId: number) => unwrap(api.get<Proposal>(`/topic-proposals/${topicId}`)),
   createProposal: (data: { maNhom: number; tenDeTai: string; moTa: string; mucTieu: string }) => unwrap(api.post<Proposal>('/topic-proposals', data)),
+  releaseTopic: (topicId: number) => unwrap(api.post(`/topic-proposals/${topicId}/release`)),
   cancelRejectedPosted: (topicId: number) => unwrap(api.post(`/topic-proposals/${topicId}/cancel-rejected-registration`)),
   revise: (topicId: number, data: { tenDeTai: string; moTa: string; mucTieu: string; lyDoSua: string }) => unwrap(api.patch<Proposal>(`/topic-proposals/${topicId}`, data)),
   submit: (topicId: number, maGVHD: number, giaiTrinhTrungLap: string) => unwrap(api.post<Proposal>(`/topic-proposals/${topicId}/submit`, { maGVHD, giaiTrinhTrungLap })),
