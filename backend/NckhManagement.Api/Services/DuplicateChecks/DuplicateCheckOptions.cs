@@ -22,7 +22,10 @@ public sealed class DuplicateCheckOptions
     /// <summary>Số đề tài trùng tối đa trả về và lưu (chỉ những đề tài từ ngưỡng cảnh báo trở lên).</summary>
     public int MaxMatches { get; set; } = 10;
 
-    /// <summary>Trạng thái đề tài bị loại khỏi kho. Gom một chỗ vì bộ trạng thái của nhóm chưa chốt.</summary>
+    /// <summary>
+    /// Trạng thái đề tài bị loại khỏi kho song song (đã kết thúc: hoàn tất, từ chối, hủy, không đạt).
+    /// Gom một chỗ vì bộ trạng thái của nhóm chưa chốt.
+    /// </summary>
     public string[]? ExcludedStatuses { get; set; }
 
     /// <summary>Nguồn đề xuất bị chặn ở mức Chan. Bỏ một nguồn khỏi danh sách thì nguồn đó chỉ bị cảnh báo.</summary>
@@ -33,7 +36,7 @@ public sealed class DuplicateCheckOptions
 
     public static readonly string[] DefaultExcludedStatuses =
     [
-        "BiTuChoi", "DaHuy", "Rut", "HuyDeCuong",
+        "HoanTat", "BiTuChoi", "DaHuy", "Rut", "HuyDeCuong",
         "DeCuongKhongDat", "KhongDuDieuKien", "KhongDatNghiemThu",
     ];
 

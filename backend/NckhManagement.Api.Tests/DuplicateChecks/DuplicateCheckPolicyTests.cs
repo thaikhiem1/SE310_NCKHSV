@@ -12,7 +12,7 @@ public sealed class DuplicateCheckPolicyTests
     private static readonly DuplicateCheckOptions Options = new();
 
     private static DuplicateMatch Match(int id, double rate, string name = "Hệ thống quản lý thư viện số") =>
-        new(id, name, MaDot: 2, DaLuuTru: false, TyLe: rate, TyLeTen: rate, TyLeNoiDung: rate);
+        new(id, name, MaDot: 2, TyLe: rate, TyLeTen: rate, TyLeNoiDung: rate);
 
     private static DuplicateCheckResult Build(double top, string? source = "SV_DeXuat", params DuplicateMatch[] extra)
     {

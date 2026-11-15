@@ -11,7 +11,7 @@ public sealed class DuplicateScorerTests
     private static readonly KhoCandidate Library = new(
         1, 2, "Hệ thống quản lý thư viện số",
         "Xây dựng ứng dụng web quản lý mượn trả sách và tra cứu tài liệu điện tử.",
-        "Giảm thời gian mượn trả sách và hỗ trợ tra cứu tài liệu nhanh.", true);
+        "Giảm thời gian mượn trả sách và hỗ trợ tra cứu tài liệu nhanh.");
 
     private static DuplicateCheckInput Input(string title, string? description, string? objective) =>
         new(MaDot: 4, title, description, objective);
@@ -104,7 +104,7 @@ public sealed class DuplicateScorerTests
     public void Rank_OrdersByScoreDescendingThenByTopicId()
     {
         var unrelated = new KhoCandidate(
-            9, 2, "Nhận dạng chữ viết tay", "Mạng nơ-ron nhận dạng chữ viết tay.", "Độ chính xác cao.", false);
+            9, 2, "Nhận dạng chữ viết tay", "Mạng nơ-ron nhận dạng chữ viết tay.", "Độ chính xác cao.");
         var input = Input("Hệ thống quản lý thư viện số", "Quản lý mượn trả sách.", "Giảm thời gian mượn trả.");
 
         var matches = DuplicateScorer.Rank(input, [unrelated, Library], Options);
@@ -123,6 +123,17 @@ public sealed class DuplicateScorerTests
         Assert.Equal(Library.MaDeTai, match.MaDeTai);
         Assert.Equal(Library.TenDeTai, match.TenDeTai);
         Assert.Equal(Library.MaDot, match.MaDot);
-        Assert.True(match.DaLuuTru);
+    }
+
+    [Fact]
+    public void DefaultExcludedStatuses_RemoveFinishedTopicsFromTheParallelWarehouse()
+    {
+        // Kho chỉ gồm đề tài đang chạy song song: đề tài đã hoàn tất, bị từ chối, hủy hoặc không đạt thì bị loại.
+        var excluded = new DuplicateCheckOptions().EffectiveExcludedStatuses;
+
+        foreach (var finished in new[] { "HoanTat", "BiTuChoi", "DaHuy", "KhongDatNghiemThu", "DeCuongKhongDat" })
+            Assert.Contains(finished, excluded);
+        foreach (var running in new[] { "GVDang", "ChoGVHD", "ChoKhoa", "ChoNopDeCuong", "DangThucHien" })
+            Assert.DoesNotContain(running, excluded);
     }
 }

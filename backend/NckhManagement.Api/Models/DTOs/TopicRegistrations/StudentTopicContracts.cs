@@ -47,10 +47,12 @@ public sealed record CreateStudentTopicProposalRequest(
     string? TenDeTai,
     string? MoTa,
     string? MucTieu,
-    int MaGiangVienBaoTro);
+    int MaGiangVienBaoTro,
+    string? GiaiTrinh = null);
 
 public sealed record UpdateStudentTopicProposalRequest(
     string? TenDeTai,
     string? MoTa,
     string? MucTieu,
-    string? LyDoSua);
+    string? LyDoSua,
+    string? GiaiTrinh = null);

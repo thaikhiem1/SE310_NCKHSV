@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
+using NckhManagement.Api.Models.DTOs.DuplicateChecks;
 using NckhManagement.Api.Models.DTOs.TopicRegistrations;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Services.DuplicateChecks;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Services.Topics;
 
@@ -13,6 +15,7 @@ public sealed class StudentTopicProposalService(
     AppDbContext db,
     StudentGroupEligibilityService eligibility,
     TopicRegistrationService registrations,
+    IDuplicateCheckService duplicates,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -31,6 +34,13 @@ public sealed class StudentTopicProposalService(
         var title = request.TenDeTai!.Trim();
         var description = request.MoTa!.Trim();
         var objective = request.MucTieu!.Trim();
+
+        // Kiểm tra trùng lặp trước khi ghi: bị chặn hoặc thiếu giải trình thì 422, giao dịch chưa ghi gì nên tự hoàn tác.
+        var duplicate = await duplicates.CheckAsync(new DuplicateCheckInput(
+            group.MaDot, title, description, objective, null, nameof(NguonDeXuat.SV_DeXuat)), ct);
+        duplicates.Enforce(duplicate, request.GiaiTrinh);
+        var columns = duplicates.ToVersionColumns(duplicate, request.GiaiTrinh);
+
         var topic = new DeTai
         {
             MaDot = group.MaDot,
@@ -70,7 +80,10 @@ public sealed class StudentTopicProposalService(
             MoTa = description,
             MucTieu = objective,
             MaNguoiSua = actor,
-            NgaySua = now
+            NgaySua = now,
+            TyLeTrungLapCaoNhat = columns.TyLeTrungLapCaoNhat,
+            GiaiTrinhTrungLap = columns.GiaiTrinhTrungLap,
+            ChiTietTrungLap = columns.ChiTietTrungLap
         });
         AddAudit(actor, topic.MaDeTai, HanhDongNhatKy.Add, null,
             new { groupId, topic.MaDeTai, topic.NguonDeXuat, topic.TrangThai }, ipAddress, now);
@@ -116,6 +129,13 @@ public sealed class StudentTopicProposalService(
         var description = request.MoTa!.Trim();
         var objective = request.MucTieu!.Trim();
         var now = clock.GetUtcNow();
+
+        // Mỗi lần sửa là một phiên bản mới nên luôn kiểm tra trùng (loại chính đề xuất này khỏi kho).
+        var duplicate = await duplicates.CheckAsync(new DuplicateCheckInput(
+            topic.MaDot, title, description, objective, topicId, nameof(NguonDeXuat.SV_DeXuat)), ct);
+        duplicates.Enforce(duplicate, request.GiaiTrinh);
+        var columns = duplicates.ToVersionColumns(duplicate, request.GiaiTrinh);
+
         var nextVersion = (await db.PhienBanDeTais.Where(version => version.MaDeTai == topicId)
             .Select(version => (int?)version.SoPhienBan).MaxAsync(ct) ?? 0) + 1;
         var updated = await db.DeTais
@@ -140,7 +160,10 @@ public sealed class StudentTopicProposalService(
             MucTieu = objective,
             MaNguoiSua = actor,
             LyDoSua = reason,
-            NgaySua = now
+            NgaySua = now,
+            TyLeTrungLapCaoNhat = columns.TyLeTrungLapCaoNhat,
+            GiaiTrinhTrungLap = columns.GiaiTrinhTrungLap,
+            ChiTietTrungLap = columns.ChiTietTrungLap
         });
         AddAudit(actor, topicId, HanhDongNhatKy.Update,
             new { topic.TenDeTai, topic.MoTa, topic.MucTieu, topic.TrangThai },

@@ -25,13 +25,13 @@ public sealed record DuplicateCheckInput(
 public sealed record CheckDuplicateRequest(
     int MaDot, string? TenDeTai, string? MoTa, string? MucTieu, int? MaDeTai = null);
 
-/// <summary>Một đề tài trong kho so khớp (phiên bản mới nhất của đề tài đó).</summary>
+/// <summary>Một đề tài đang chạy song song trong kho so khớp (phiên bản mới nhất của đề tài đó).</summary>
 public sealed record KhoCandidate(
-    int MaDeTai, int MaDot, string TenDeTai, string? MoTa, string? MucTieu, bool DaLuuTru);
+    int MaDeTai, int MaDot, string TenDeTai, string? MoTa, string? MucTieu);
 
 /// <summary>Một đề tài bị coi là trùng. Các tỷ lệ tính theo thang 0–100.</summary>
 public sealed record DuplicateMatch(
-    int MaDeTai, string TenDeTai, int MaDot, bool DaLuuTru,
+    int MaDeTai, string TenDeTai, int MaDot,
     double TyLe, double TyLeTen, double? TyLeNoiDung);
 
 /// <summary>Kết quả kiểm tra trùng trả cho người gọi.</summary>

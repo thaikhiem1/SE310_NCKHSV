@@ -1,8 +1,10 @@
 namespace NckhManagement.Api.Models.DTOs.Topics;
 
-public sealed record CreateTopicRequest(int MaDot, string? TenDeTai, string? MoTa, string? MucTieu);
+/// <summary>GiaiTrinh chỉ cần khi đề tài trùng lặp ở mức cảnh báo với đề tài khác.</summary>
+public sealed record CreateTopicRequest(
+    int MaDot, string? TenDeTai, string? MoTa, string? MucTieu, string? GiaiTrinh = null);
 
-public sealed record UpdateTopicRequest(string? TenDeTai, string? MoTa, string? MucTieu);
+public sealed record UpdateTopicRequest(string? TenDeTai, string? MoTa, string? MucTieu, string? GiaiTrinh = null);
 
 public static class TrangThaiNhomLoc
 {

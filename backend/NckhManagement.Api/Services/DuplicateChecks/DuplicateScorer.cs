@@ -34,7 +34,7 @@ public static class DuplicateScorer
             double? content = contentScores is not null && candidateContents[i].Count > 0 ? contentScores[i] : null;
 
             matches.Add(new DuplicateMatch(
-                candidate.MaDeTai, candidate.TenDeTai, candidate.MaDot, candidate.DaLuuTru,
+                candidate.MaDeTai, candidate.TenDeTai, candidate.MaDot,
                 SimilarityCalculator.Combine(title, content, options),
                 SimilarityCalculator.Round(title * 100),
                 content is null ? null : SimilarityCalculator.Round(content.Value * 100)));

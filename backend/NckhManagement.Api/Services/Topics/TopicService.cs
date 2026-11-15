@@ -1,15 +1,17 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
+using NckhManagement.Api.Models.DTOs.DuplicateChecks;
 using NckhManagement.Api.Models.DTOs.Responses;
 using NckhManagement.Api.Models.DTOs.Topics;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Services.DuplicateChecks;
 using NckhManagement.Api.Services.Registrations;
 
 namespace NckhManagement.Api.Services.Topics;
 
-public sealed class TopicService(AppDbContext db, TimeProvider clock)
+public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicateCheckService duplicates)
 {
     private const string MilestoneCode = "DangKyDeTai";
     private const string EntityType = "DETAI";
@@ -27,14 +29,23 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
                 new() { ["maDot"] = ["Đợt không tồn tại."] });
         await EnsureWindowOpenAsync(period, ct);
 
+        var title = request.TenDeTai!.Trim();
+        var description = request.MoTa!.Trim();
+        var objective = request.MucTieu!.Trim();
+
+        // Kiểm tra trùng lặp trước khi mở giao dịch ghi: bị chặn hoặc thiếu giải trình thì 422 và chưa ghi gì.
+        var duplicate = await duplicates.CheckAsync(new DuplicateCheckInput(
+            period.MaDot, title, description, objective, null, nameof(NguonDeXuat.GV_DeXuat)), ct);
+        duplicates.Enforce(duplicate, request.GiaiTrinh);
+
         var now = clock.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var topic = new DeTai
         {
             MaDot = period.MaDot,
-            TenDeTai = request.TenDeTai!.Trim(),
-            MoTa = request.MoTa!.Trim(),
-            MucTieu = request.MucTieu!.Trim(),
+            TenDeTai = title,
+            MoTa = description,
+            MucTieu = objective,
             NguonDeXuat = NguonDeXuat.GV_DeXuat,
             MaNguoiTao = actor,
             TrangThai = TrangThaiDeTai.GVDang,
@@ -52,6 +63,20 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
             GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan,
             MaNguoiPhanCong = actor,
             NgayPhanCong = now
+        });
+        var columns = duplicates.ToVersionColumns(duplicate, request.GiaiTrinh);
+        db.PhienBanDeTais.Add(new PhienBanDeTai
+        {
+            MaDeTai = topic.MaDeTai,
+            SoPhienBan = 1,
+            TenDeTai = title,
+            MoTa = description,
+            MucTieu = objective,
+            MaNguoiSua = actor,
+            NgaySua = now,
+            TyLeTrungLapCaoNhat = columns.TyLeTrungLapCaoNhat,
+            GiaiTrinhTrungLap = columns.GiaiTrinhTrungLap,
+            ChiTietTrungLap = columns.ChiTietTrungLap
         });
         WriteAudit(actor, HanhDongNhatKy.Add, topic.MaDeTai, null, Snapshot(topic), ip, now);
         await db.SaveChangesAsync(ct);
@@ -71,6 +96,16 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
         var objective = request.MucTieu!.Trim();
         var now = clock.GetUtcNow();
 
+        // Chỉ kiểm tra trùng và tạo phiên bản mới khi nội dung thật sự đổi.
+        var contentChanged = before.TenDeTai != title || before.MoTa != description || before.MucTieu != objective;
+        DuplicateCheckResult? duplicate = null;
+        if (contentChanged)
+        {
+            duplicate = await duplicates.CheckAsync(new DuplicateCheckInput(
+                before.MaDot, title, description, objective, id, nameof(NguonDeXuat.GV_DeXuat)), ct);
+            duplicates.Enforce(duplicate, request.GiaiTrinh);
+        }
+
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var rows = await db.DeTais
             .Where(t => t.MaDeTai == id && t.MaNguoiTao == actor && !t.DaHuy
@@ -81,6 +116,9 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
                 .SetProperty(t => t.MucTieu, objective)
                 .SetProperty(t => t.NgayCapNhat, now), ct);
         if (rows == 0) throw new RegistrationProblem(409, "Đề tài đã có nhóm đăng ký hoặc đã thay đổi. Vui lòng tải lại.");
+
+        if (duplicate is not null)
+            await AddVersionAsync(id, actor, before, title, description, objective, duplicate, request.GiaiTrinh, now, ct);
 
         var after = before with
         {
@@ -171,6 +209,49 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock)
             .ToListAsync(ct);
 
     // ----- Helpers -----
+
+    /// <summary>
+    /// Thêm một phiên bản đề tài kèm kết quả kiểm tra trùng. Đề tài đăng trước khi có lịch sử phiên bản
+    /// được ghi lại nội dung cũ thành phiên bản 1 để không mất lịch sử.
+    /// </summary>
+    private async Task AddVersionAsync(
+        int topicId, int actor, TopicSnapshot before, string title, string description, string objective,
+        DuplicateCheckResult duplicate, string? explanation, DateTimeOffset now, CancellationToken ct)
+    {
+        var latest = await db.PhienBanDeTais.Where(v => v.MaDeTai == topicId)
+            .Select(v => (int?)v.SoPhienBan).MaxAsync(ct);
+        if (latest is null)
+        {
+            var createdAt = await db.DeTais.AsNoTracking().Where(t => t.MaDeTai == topicId)
+                .Select(t => t.NgayTao).FirstAsync(ct);
+            db.PhienBanDeTais.Add(new PhienBanDeTai
+            {
+                MaDeTai = topicId,
+                SoPhienBan = 1,
+                TenDeTai = before.TenDeTai,
+                MoTa = before.MoTa,
+                MucTieu = before.MucTieu,
+                MaNguoiSua = actor,
+                NgaySua = createdAt
+            });
+            latest = 1;
+        }
+
+        var columns = duplicates.ToVersionColumns(duplicate, explanation);
+        db.PhienBanDeTais.Add(new PhienBanDeTai
+        {
+            MaDeTai = topicId,
+            SoPhienBan = latest.Value + 1,
+            TenDeTai = title,
+            MoTa = description,
+            MucTieu = objective,
+            MaNguoiSua = actor,
+            NgaySua = now,
+            TyLeTrungLapCaoNhat = columns.TyLeTrungLapCaoNhat,
+            GiaiTrinhTrungLap = columns.GiaiTrinhTrungLap,
+            ChiTietTrungLap = columns.ChiTietTrungLap
+        });
+    }
 
     public async Task<IReadOnlyList<TopicPeriodOption>> GetPeriodsAsync(CancellationToken ct) =>
         await db.DotDangKys.AsNoTracking()
