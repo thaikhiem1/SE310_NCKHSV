@@ -8,6 +8,7 @@ using NckhManagement.Api.Helpers;
 using NckhManagement.Api.Services;
 using NckhManagement.Api.Services.AuditLogs;
 using NckhManagement.Api.Services.ConfigChangeRequests;
+using NckhManagement.Api.Services.DuplicateChecks;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Security;
 using NckhManagement.Api.Services.Notifications;
@@ -55,6 +56,10 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()));
 
 builder.Services.AddScoped<AuditLogService>();
+
+builder.Services.Configure<DuplicateCheckOptions>(
+    builder.Configuration.GetSection(DuplicateCheckOptions.SectionName));
+builder.Services.AddScoped<IDuplicateCheckService, DuplicateCheckService>();
 
 var app = builder.Build();
 
