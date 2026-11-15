@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NckhManagement.Api.Models.Entities;
+using NckhManagement.Api.Models.Enums;
 
 namespace NckhManagement.Api.Data.Configurations;
 
@@ -19,6 +20,9 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
             table.HasCheckConstraint(
                 "ck_detai_luutru",
                 "daluutru = FALSE OR ngayluutru IS NOT NULL");
+            table.HasCheckConstraint(
+                "ck_detai_huy",
+                "dahuy = (ngayhuy IS NOT NULL)");
         });
 
         builder.HasKey(topic => topic.MaDeTai);
@@ -89,6 +93,19 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
         builder.Property(topic => topic.NgayCongBo)
             .HasColumnName("ngaycongbo")
             .HasColumnType("timestamp with time zone");
+
+        builder.Property(topic => topic.DaHuy)
+            .HasColumnName("dahuy")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(topic => topic.NgayHuy)
+            .HasColumnName("ngayhuy")
+            .HasColumnType("timestamp with time zone");
+
+        builder.HasIndex(topic => new { topic.TrangThai, topic.MaDot })
+            .HasDatabaseName("ix_detai_madot_trangthai")
+            .HasFilter("dahuy = false");
 
         builder.Property(topic => topic.DaLuuTru)
             .HasColumnName("daluutru")
