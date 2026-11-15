@@ -93,32 +93,4 @@ public sealed class RegistrationWizardValidatorTests
         var invalid = good with { MocThoiGian = [.. good.MocThoiGian!, good.MocThoiGian![0]] };
         Assert.False(RegistrationWizardValidator.Validate(invalid, Starts, Ends).HopLe);
     }
-    [Fact]
-    public void OptionalMilestoneWithoutDeadline_IsValid()
-    {
-        var draft = Valid();
-        var moc = draft.MocThoiGian!.Select(x => x.LoaiMoc == "ChamGVPB"
-            ? x with { BatBuoc = false, HanChot = null } : x).ToList();
-        Assert.True(RegistrationWizardValidator.Validate(draft with { MocThoiGian = moc }, Starts, Ends).HopLe);
-    }
-
-    [Fact]
-    public void MandatoryMilestoneWithoutDeadline_IsRejected()
-    {
-        var draft = Valid();
-        var moc = draft.MocThoiGian!.Select(x => x.LoaiMoc == "ChamGVPB"
-            ? x with { BatBuoc = true, HanChot = null } : x).ToList();
-        Assert.Contains("mocThoiGian.ChamGVPB.hanChot",
-            RegistrationWizardValidator.Validate(draft with { MocThoiGian = moc }, Starts, Ends).Loi.Keys);
-    }
-
-    [Fact]
-    public void EmptyRequiredDocuments_IsAllowed()
-    {
-        var draft = Valid();
-        Assert.True(RegistrationWizardValidator.Validate(draft with {
-            Module = draft.Module! with { DanhMucHoSoBatBuoc = [] }
-        }, Starts, Ends).HopLe);
-    }
-
 }

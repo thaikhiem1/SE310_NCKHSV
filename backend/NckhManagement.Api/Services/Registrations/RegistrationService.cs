@@ -123,13 +123,6 @@ public sealed class RegistrationService(AppDbContext db)
         var moc = await db.MocThoiGians.AsNoTracking().Where(x => x.MaDot == id)
             .OrderBy(x => x.MaMoc)
             .Select(x => new RegistrationMilestone(x.LoaiMoc, x.ThoiGianBatDau, x.HanChot, x.BatBuoc)).ToListAsync(ct);
-        // Missing optional deadlines were not persisted, because MOCTHOIGIAN.HanChot
-        // is non-nullable. Reconstruct them as unchecked in the read-only wizard.
-        var mocByCode = moc.ToDictionary(x => x.LoaiMoc, StringComparer.Ordinal);
-        moc = RegistrationWizardValidator.Milestones.Keys
-            .Where(code => code != "BaoCaoGiuaKy" || rule.BatBaoCaoGiuaKy)
-            .Select(code => mocByCode.TryGetValue(code, out var item) ? item :
-                new RegistrationMilestone(code, null, null, false)).ToList();
         var rubric = await db.TieuChiRubrics.AsNoTracking().Where(x => x.MaDot == id)
             .OrderBy(x => x.ThuTu)
             .Select(x => new RegistrationRubric(x.ThuTu, x.TrongSo, x.NguongDiemLiet)).ToListAsync(ct);
@@ -207,8 +200,7 @@ public sealed class RegistrationService(AppDbContext db)
             ThangXepLoai = JsonSerializer.Serialize(s.ThangXepLoai, Json),
             DanhMucHoSoBatBuoc = JsonSerializer.Serialize(m.DanhMucHoSoBatBuoc, Json), NgayTao = now
         });
-        // Optional unscheduled milestones are drafts only: persisted HanChot is NOT NULL.
-        db.MocThoiGians.AddRange(w.MocThoiGian!.Where(x => x.HanChot.HasValue).Select(x => new MocThoiGian
+        db.MocThoiGians.AddRange(w.MocThoiGian!.Select(x => new MocThoiGian
         {
             MaDot = id, LoaiMoc = x.LoaiMoc, TenMoc = RegistrationWizardValidator.Milestones[x.LoaiMoc],
             ThoiGianBatDau = x.ThoiGianBatDau?.ToUniversalTime(), HanChot = x.HanChot!.Value.ToUniversalTime(),

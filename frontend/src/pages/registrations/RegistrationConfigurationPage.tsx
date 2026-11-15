@@ -68,7 +68,7 @@ function GradeBoundaryInput({ value, onChange }: {
   />
 }
 
-export default function RegistrationConfigurationPage({ viewOnly = false }: { viewOnly?: boolean }) {
+export default function RegistrationConfigurationPage() {
   const { id } = useParams()
   const registrationId = Number(id)
   const [registration, setRegistration] = useState<Registration | null>(null)
@@ -79,20 +79,13 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [validation, setValidation] = useState<ValidationResult | null>(null)
-  const readOnly = viewOnly || (!!registration && (registration.daKhoaCauHinh || registration.trangThai !== 'Nhap'))
-  const backPath = viewOnly ? '/khoa/round-config/view' : '/admin/rounds'
-  const backLabel = viewOnly ? 'Chọn đợt khác' : 'Danh sách đợt'
-  const [hasSavedWizard, setHasSavedWizard] = useState(true)
-  const [quickMilestone, setQuickMilestone] = useState('DangKyDeTai')
-  const [quickOrigin, setQuickOrigin] = useState<'round' | 'previous'>('round')
-  const [quickAmount, setQuickAmount] = useState('7')
-  const [quickUnit, setQuickUnit] = useState<'days' | 'weeks'>('days')
+  const readOnly = !!registration && (registration.daKhoaCauHinh || registration.trangThai !== 'Nhap')
 
   const reload = useCallback(async () => {
     if (!Number.isSafeInteger(registrationId) || registrationId < 1) { setError('Mã đợt không hợp lệ.'); setLoading(false); return }
     try {
       const [c, w] = await Promise.all([registrationService.get(registrationId), registrationService.wizard(registrationId)])
-      setRegistration(c); setHasSavedWizard(w.duLieu !== null); setWizard(w.duLieu ?? emptyWizard()); setError('')
+      setRegistration(c); setWizard(w.duLieu ?? emptyWizard()); setError('')
     } catch (e) { setError(errorMessage(e)) }
     finally { setLoading(false) }
   }, [registrationId])
@@ -102,33 +95,6 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
     if (readOnly) return
     setWizard(current => update(current)); setValidation(null); setMessage('')
   }
-  const applyQuickDeadline = () => {
-    if (!registration || readOnly) return
-    const idx = wizard.mocThoiGian.findIndex(m => m.loaiMoc === quickMilestone)
-    if (idx < 0) { setError('Mốc thời gian đã chọn không còn trong cấu hình.'); return }
-    const count = Number(quickAmount)
-    if (!quickAmount.trim() || !Number.isSafeInteger(count) || count < 1 || count > 520) {
-      setError('Nhập số ngày/tuần nguyên dương (tối đa 520).'); return
-    }
-    const previous = wizard.mocThoiGian.slice(0, idx).reverse().find(m => m.hanChot)
-    if (quickOrigin === 'previous' && !previous?.hanChot) {
-      setError('Chưa có hạn chót của mốc trước. Hãy chọn tính từ đầu đợt.'); return
-    }
-    const base = quickOrigin === 'previous' ? previous!.hanChot! : registration.ngayBatDau
-    const deadline = new Date(base)
-    deadline.setUTCDate(deadline.getUTCDate() + count * (quickUnit === 'weeks' ? 7 : 1))
-    const open = wizard.mocThoiGian[idx].thoiGianBatDau ??
-      (quickMilestone === 'DangKyDeTai' ? registration.ngayBatDau : null)
-    if (Number.isNaN(deadline.getTime()) || deadline.getTime() > Date.parse(registration.ngayKetThuc) ||
-        (open && deadline.getTime() <= Date.parse(open))) {
-      setError('Hạn chót tính được phải nằm trong đợt và sau thời điểm mở.'); return
-    }
-    edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((m, i) => i === idx
-      ? { ...m, hanChot: deadline.toISOString(), thoiGianBatDau: open } : m) }))
-    setError('')
-    setMessage('Đã tính hạn chót. Bạn có thể chỉnh thời gian thủ công trước khi lưu.')
-  }
-
   const save = async () => {
     setBusy(true); setError(''); setMessage('')
     try {
@@ -154,14 +120,14 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
   }
 
   if (loading) return <p className="p-6">Đang tải cấu hình đợt...</p>
-  if (!registration) return <div className="space-y-3"><p role="alert" className="text-red-700">{error || 'Không tìm thấy đợt.'}</p><Link to={backPath} className="text-blue-700 underline">{backLabel}</Link></div>
+  if (!registration) return <div className="space-y-3"><p role="alert" className="text-red-700">{error || 'Không tìm thấy đợt.'}</p><Link to="/admin/rounds" className="text-blue-700 underline">Về danh sách đợt</Link></div>
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
-      <div><Link to={backPath} className="text-sm font-medium text-blue-700 hover:underline">← {backLabel}</Link>
-        <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-blue-700">{viewOnly ? 'Khoa / Xem cấu hình đợt' : 'Quản trị / Cấu hình đợt'}</p>
-        <h1 className="mt-2 text-3xl font-bold">{viewOnly ? 'Xem cấu hình đợt nghiên cứu' : 'Thiết lập cấu hình đợt nghiên cứu'}</h1>
-        <p className="mt-2 text-slate-600">{registration.tenDot} · #{registration.maDot} · {viewOnly ? 'Chỉ xem' : readOnly ? 'Cấu hình đã khóa' : 'Đang cấu hình'}</p>
+      <div><Link to="/admin/rounds" className="text-sm font-medium text-blue-700 hover:underline">← Danh sách đợt</Link>
+        <p className="mt-4 text-sm font-semibold uppercase tracking-widest text-blue-700">Quản trị / Cấu hình đợt</p>
+        <h1 className="mt-2 text-3xl font-bold">Thiết lập cấu hình đợt nghiên cứu</h1>
+        <p className="mt-2 text-slate-600">{registration.tenDot} · #{registration.maDot} · {readOnly ? 'Cấu hình đã khóa' : 'Đang cấu hình'}</p>
         <p className="mt-1 text-sm text-slate-500">Thời gian đợt: {new Date(registration.ngayBatDau).toLocaleString('vi-VN')} – {new Date(registration.ngayKetThuc).toLocaleString('vi-VN')}</p>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5" aria-label="Các bước cấu hình">
@@ -170,39 +136,12 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
           className={`rounded-xl border p-3 text-left text-sm transition ${step === index ? 'border-blue-700 bg-blue-800 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}>
           <span className="block text-xs opacity-80">Bước {index + 1}</span><span className="font-semibold">{name}</span></button>)}
       </div>
-      {viewOnly && !hasSavedWizard && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Đợt này chưa có cấu hình được lưu. Các giá trị hiển thị bên dưới chỉ là biểu mẫu mặc định, không phải cấu hình đã được duyệt.</p>}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
         <div className="mb-6 border-b border-slate-100 pb-4"><h2 className="text-xl font-semibold">{step + 1}. {STEPS[step]}</h2>
-          <p className="mt-1 text-sm text-slate-500">{viewOnly ? 'Khoa được xem cấu hình nhưng không thể chỉnh sửa hoặc kích hoạt.' : readOnly ? 'Cấu hình đã được kích hoạt và chỉ có thể xem.' : 'Thiết lập thông tin và lưu thay đổi trong từng bước.'}</p></div>
+          <p className="mt-1 text-sm text-slate-500">{readOnly ? 'Cấu hình đã được kích hoạt và chỉ có thể xem.' : 'Thiết lập thông tin và lưu thay đổi trong từng bước.'}</p></div>
         <fieldset disabled={readOnly || busy}>
           {step === 0 && <div className="space-y-5">
-            <p className="text-sm text-slate-600">Đăng ký đề tài luôn bắt buộc có giờ mở và hạn chót. Các mốc bỏ chọn Bắt buộc có thể để trống hạn chót; mốc nào có thời gian vẫn phải nằm trong đợt.</p>
-            <div className="rounded-xl border border-blue-100 bg-slate-50 p-4 space-y-3">
-              <h3 className="font-semibold text-slate-800">Tính nhanh hạn chót</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(160px,2fr)_minmax(130px,1fr)_90px_110px_auto] items-end">
-                <label className="text-sm">Mốc cần tính
-                  <select aria-label="Mốc cần tính" className={inputClass} value={quickMilestone} onChange={e => setQuickMilestone(e.target.value)}>
-                    {wizard.mocThoiGian.map(m => <option key={m.loaiMoc} value={m.loaiMoc}>{MILESTONES.find(([code]) => code === m.loaiMoc)?.[1] ?? m.loaiMoc}</option>)}
-                  </select>
-                </label>
-                <label className="text-sm">Tính từ
-                  <select aria-label="Tính từ" className={inputClass} value={quickOrigin} onChange={e => setQuickOrigin(e.target.value as 'round' | 'previous')}>
-                    <option value="round">Bắt đầu đợt</option><option value="previous">Mốc trước</option>
-                  </select>
-                </label>
-                <label className="text-sm">Số lượng
-                  <input aria-label="Số ngày hoặc tuần" type="number" min={1} max={520} step={1} className={inputClass}
-                    value={quickAmount} onChange={e => setQuickAmount(e.target.value)} />
-                </label>
-                <label className="text-sm">Đơn vị
-                  <select aria-label="Đơn vị thời gian" className={inputClass} value={quickUnit} onChange={e => setQuickUnit(e.target.value as 'days' | 'weeks')}>
-                    <option value="days">Ngày</option><option value="weeks">Tuần</option>
-                  </select>
-                </label>
-                <button type="button" className={buttonClass} onClick={applyQuickDeadline}>Áp dụng</button>
-              </div>
-              <p className="text-xs text-slate-500">Chỉ cập nhật hạn chót của mốc đã chọn; không thay đổi các mốc khác.</p>
-            </div>
+            <p className="text-sm text-slate-600">Đăng ký đề tài phải có giờ mở và giờ đóng; các mốc còn lại là hạn chót. Một số giai đoạn có thể song song.</p>
             <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="bg-slate-100"><th className="p-3">Mốc nghiệp vụ</th><th className="p-3">Thời điểm mở (nếu có)</th><th className="p-3">Hạn chót</th><th className="p-3">Bắt buộc</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{wizard.mocThoiGian.map((moc, index) => <tr key={moc.loaiMoc}>
                 <td className="p-3 font-medium">{MILESTONES.find(([code]) => code === moc.loaiMoc)?.[1] ?? moc.loaiMoc}</td>
@@ -210,7 +149,7 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
                   edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, thoiGianBatDau: e.target.value ? toIso(e.target.value) : null } : x) }))} /></td>
                 <td className="p-3"><input aria-label={`Hạn chót ${moc.loaiMoc}`} type="datetime-local" className={inputClass} value={localInputValue(moc.hanChot)} onChange={e =>
                   edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, hanChot: e.target.value ? toIso(e.target.value) : null } : x) }))} /></td>
-                <td className="p-3"><input aria-label={`Bắt buộc ${moc.loaiMoc}`} type="checkbox" checked={moc.batBuoc} disabled={moc.loaiMoc === 'DangKyDeTai' || (moc.loaiMoc === 'BaoCaoGiuaKy' && wizard.module.batBaoCaoGiuaKy === true)}
+                <td className="p-3"><input aria-label={`Bắt buộc ${moc.loaiMoc}`} type="checkbox" checked={moc.batBuoc} disabled={moc.loaiMoc === 'DangKyDeTai'}
                   onChange={e => edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, batBuoc: e.target.checked } : x) }))} /></td>
               </tr>)}</tbody></table></div>
           </div>}
@@ -249,16 +188,14 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
             <div><h3 className="font-semibold">Báo cáo giữa kỳ</h3><p className="mt-1 text-sm text-slate-500">Bật mới yêu cầu mốc Báo cáo giữa kỳ.</p>
               <div className="mt-3 flex gap-6"><label><input type="radio" checked={wizard.module.batBaoCaoGiuaKy === true} onChange={() => edit(w => ({ ...w,
                 module: { ...w.module, batBaoCaoGiuaKy: true },
-                mocThoiGian: w.mocThoiGian.some(m => m.loaiMoc === 'BaoCaoGiuaKy')
-                  ? w.mocThoiGian.map(m => m.loaiMoc === 'BaoCaoGiuaKy' ? { ...m, batBuoc: true } : m)
-                  : [...w.mocThoiGian, { loaiMoc: 'BaoCaoGiuaKy', thoiGianBatDau: null, hanChot: null, batBuoc: true }],
+                mocThoiGian: w.mocThoiGian.some(m => m.loaiMoc === 'BaoCaoGiuaKy') ? w.mocThoiGian : [...w.mocThoiGian, { loaiMoc: 'BaoCaoGiuaKy', thoiGianBatDau: null, hanChot: null, batBuoc: true }],
               }))} /> Bật</label><label><input type="radio" checked={wizard.module.batBaoCaoGiuaKy === false} onChange={() => edit(w => ({ ...w,
                 module: { ...w.module, batBaoCaoGiuaKy: false }, mocThoiGian: w.mocThoiGian.filter(m => m.loaiMoc !== 'BaoCaoGiuaKy'),
               }))} /> Tắt</label></div>
               {wizard.module.batBaoCaoGiuaKy && <p className="mt-2 text-sm text-amber-800">Quay lại bước 1 để điền hạn chót của Báo cáo giữa kỳ.</p>}
             </div>
-            <div><label className="font-semibold" htmlFor="document-codes">Danh mục hồ sơ bắt buộc (nếu có)</label>
-              <p className="mt-1 text-sm text-slate-500">Có thể để trống nếu đợt không quy định hồ sơ bắt buộc. Nếu có, nhập các mã phân cách bằng dấu phẩy để kiểm tra điều kiện lưu trữ.</p>
+            <div><label className="font-semibold" htmlFor="document-codes">Danh mục hồ sơ bắt buộc</label>
+              <p className="mt-1 text-sm text-slate-500">Nhập các mã loại hồ sơ, phân cách bằng dấu phẩy. Danh mục được sử dụng khi kiểm tra điều kiện lưu trữ.</p>
               <textarea id="document-codes" rows={3} className={`${inputClass} mt-3`} placeholder="BaoCaoCuoiKy, SourceCode, BienBanBaoVe"
                 value={wizard.module.danhMucHoSoBatBuoc.join(', ')} onChange={e => edit(w => ({ ...w, module: { ...w.module,
                   danhMucHoSoBatBuoc: e.target.value.split(',').map(x => x.trim()).filter(Boolean),
@@ -296,9 +233,7 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
           {step === 4 && <button type="button" disabled={busy} onClick={() => void check(true)} className="rounded-lg bg-green-800 px-5 py-2.5 font-medium text-white disabled:opacity-40">Khóa và kích hoạt</button>}
         </div>}
       </div>
-      {viewOnly
-        ? <p className="text-sm text-slate-600">Chế độ chỉ xem dành cho Khoa. Mọi thay đổi cấu hình thuộc quyền Admin và quy trình phê duyệt tương ứng.</p>
-        : readOnly && <p className="text-sm text-slate-600">Cấu hình đã khóa. Nếu cần điều chỉnh, vui lòng gửi yêu cầu thay đổi cấu hình để Khoa xem xét.</p>}
+      {readOnly && <p className="text-sm text-slate-600">Cấu hình đã khóa. Nếu cần điều chỉnh, vui lòng gửi yêu cầu thay đổi cấu hình để Khoa xem xét.</p>}
     </div>
   )
 }

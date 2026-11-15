@@ -10,24 +10,19 @@ import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
-import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
+import PostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
 import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
-import StudentTopicProposalPage from '../pages/sinhvien/TopicProposalPage'
+import TopicProposalPage from '../pages/sinhvien/TopicProposalPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
-import KhoaRegistrationConfigurationSelectionPage from '../pages/registrations/KhoaRegistrationConfigurationSelectionPage'
 import { VaiTroHeThong } from '../types/auth'
 import { menuRoutes } from './menuRoutes'
 import { adminNotificationRoutes, sharedAccountRoutes } from './notificationRoutes'
 import { PATHS } from './paths'
-import GroupManagementPage from '../pages/groupResearch/GroupManagementPage'
-import GroupInvitationsPage from '../pages/groupResearch/GroupInvitationsPage'
-import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPage'
-import GroupMonitoringPage from '../pages/groupResearch/GroupMonitoringPage'
 import ProtectedRoute from './ProtectedRoute'
 import { GuestRoute, RootRedirect } from './RouteRedirects'
 
@@ -54,7 +49,6 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="audit-logs" replace />} />
         {menuRoutes('/admin', adminNavItems, {
           '/admin/audit-logs': <AuditLogPage />,
-          '/admin/groups-overview': <GroupMonitoringPage />,
           '/admin/rounds': <RegistrationListPage />,
           '/admin/round-config': <RegistrationConfigurationSelectionPage />,
           '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
@@ -78,10 +72,7 @@ export default function AppRoutes() {
         {menuRoutes('/khoa', khoaNavItems, {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/audit-logs': <AuditLogPage />,
-          '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
-          '/khoa/groups-overview': <GroupMonitoringPage />,
         })}
-        <Route path="round-config/view/:id" element={<RegistrationConfigurationPage viewOnly />} />
       </Route>
 
       <Route
@@ -94,8 +85,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/giangvien', gvNavItems, {
-          '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
-          '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
+          '/giangvien/supervisor/posted-topics': <PostedTopicsPage />,
         })}
       </Route>
 
@@ -110,9 +100,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/sinhvien', svNavItems, {
           '/sinhvien/group-topic/topics': <TopicCataloguePage />,
-          '/sinhvien/group-topic/my-group': <GroupManagementPage />,
-          '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
-          '/sinhvien/group-topic/proposals': <StudentTopicProposalPage />,
+          '/sinhvien/group-topic/proposals': <TopicProposalPage />,
         })}
       </Route>
 
