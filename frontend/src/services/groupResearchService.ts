@@ -8,7 +8,44 @@ export type StudentChoice = { maNguoiDung: number; maSo: string; hoTen: string }
 export type Eligibility = { maSinhVien: number; hopLe: boolean; soTinChi: number | null; tinChiYeuCau: number; nguonHocVu: string; loi: string[] }
 export type Capacity = { maGiangVien: number; hoTen: string; maDot: number; gioiHan: number; daNhan: number; dangChoDuyet: number; conLai: number }
 export type PostedTopic = { maDeTai: number; maDot: number; tenDeTai: string; moTa: string | null; mucTieu: string | null; maGiangVien: number; tenGiangVien: string }
-export type Proposal = { maDeTai: number; maNhom: number; maDot: number; nguonDeXuat: string; tenDeTai: string; moTa: string | null; mucTieu: string | null; trangThai: string; maGVHD: number; tenGVHD: string; maYeuCau: number | null; ngayTao: string }
+export type Proposal = {
+  maDeTai: number
+  maNhom: number
+  maDot: number
+  nguonDeXuat: string
+  tenDeTai: string
+  moTa: string | null
+  mucTieu: string | null
+  trangThai: string
+  maGVHD: number
+  tenGVHD: string
+  maYeuCau: number | null
+  ngayTao: string
+  khoaNhomVaGVHD?: boolean
+  khoaTenDeTai?: boolean
+  daLuuTru?: boolean
+  soPhienBan?: number
+  tyLeTrungLapCaoNhat?: number | null
+  giaiTrinhTrungLap?: string | null
+  lyDoGVChapNhan?: string | null
+  ghiChuXetDuyet?: string | null
+}
+export type ProposalVersion = {
+  maPhienBan: number
+  maDeTai: number
+  soPhienBan: number
+  tenDeTai: string
+  moTa: string | null
+  mucTieu: string | null
+  lyDoSua: string | null
+  tyLeTrungLapCaoNhat: number | null
+  chiTietTrungLap: string | null
+  giaiTrinhTrungLap: string | null
+  lyDoGVChapNhan: string | null
+  maNguoiSua: number
+  tenNguoiSua: string
+  ngaySua: string
+}
 export type HistoryItem = { thoiGian: string; hanhDong: string; lyDo: string | null; giaTriCu: string | null; giaTriMoi: string | null }
 export type GroupError = { message?: string }
 
@@ -40,5 +77,14 @@ export const groupResearchService = {
   revise: (topicId: number, data: { tenDeTai: string; moTa: string; mucTieu: string; lyDoSua: string }) => unwrap(api.patch<Proposal>(`/topic-proposals/${topicId}`, data)),
   submit: (topicId: number, maGVHD: number, giaiTrinhTrungLap: string) => unwrap(api.post<Proposal>(`/topic-proposals/${topicId}/submit`, { maGVHD, giaiTrinhTrungLap })),
   decideSupervisor: (topicId: number, chapNhan: boolean, lyDo: string) => unwrap(api.post<Proposal>(`/topic-proposals/${topicId}/supervisor-decision`, { chapNhan, lyDo })),
+  decideFaculty: (topicId: number, ketQua: 'Duyet' | 'YeuCauSua' | 'TuChoi', lyDo?: string) =>
+    unwrap(api.post<Proposal>(`/topic-proposals/${topicId}/faculty-decision`, { ketQua, lyDo: lyDo || null })),
+  batchApproveFaculty: (maDeTais: number[], ghiChu?: string) =>
+    unwrap(api.post<Proposal[]>('/topic-proposals/faculty-batch-approve', { maDeTais, ghiChu: ghiChu || null })),
+  resubmitFaculty: (
+    topicId: number,
+    data: { tenDeTai: string; moTa: string; mucTieu: string; lyDoSua?: string; giaiTrinhTrungLap?: string },
+  ) => unwrap(api.post<Proposal>(`/topic-proposals/${topicId}/resubmissions`, data)),
+  proposalVersions: (topicId: number) => unwrap(api.get<ProposalVersion[]>(`/topic-proposals/${topicId}/versions`)),
   proposalHistory: (topicId: number) => unwrap(api.get<HistoryItem[]>(`/topic-proposals/${topicId}/history`)),
 }

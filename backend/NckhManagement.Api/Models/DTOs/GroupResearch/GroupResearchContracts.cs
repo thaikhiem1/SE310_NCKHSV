@@ -28,6 +28,18 @@ public sealed record SubmitProposalRequest([param: Range(1, int.MaxValue)] int M
     [param: MaxLength(2000)] string? GiaiTrinhTrungLap);
 public sealed record SupervisorDecisionRequest(bool ChapNhan,
     [param: MaxLength(2000)] string? LyDo);
+public sealed record FacultyDecisionRequest(
+    [param: Required, MaxLength(30)] string KetQua,
+    [param: MaxLength(2000)] string? LyDo);
+public sealed record FacultyBatchApproveRequest(
+    [param: Required, MinLength(1)] int[] MaDeTais,
+    [param: MaxLength(2000)] string? GhiChu);
+public sealed record ResubmitProposalRequest(
+    [param: Required, MaxLength(300)] string TenDeTai,
+    [param: MaxLength(5000)] string? MoTa,
+    [param: MaxLength(5000)] string? MucTieu,
+    [param: MaxLength(2000)] string? LyDoSua,
+    [param: MaxLength(2000)] string? GiaiTrinhTrungLap);
 
 public sealed record StudentChoice(int MaNguoiDung, string MaSo, string HoTen);
 public sealed record StudentEligibilityResult(int MaSinhVien, bool HopLe, int? SoTinChi,
@@ -44,7 +56,13 @@ public sealed record SupervisorCapacityView(int MaGiangVien, string HoTen, int M
     int GioiHan, int DaNhan, int DangChoDuyet, int ConLai);
 public sealed record ProposalView(int MaDeTai, int MaNhom, int MaDot, string NguonDeXuat, string TenDeTai,
     string? MoTa, string? MucTieu, string TrangThai, int MaGVHD, string TenGVHD,
-    int? MaYeuCau, DateTimeOffset NgayTao);
+    int? MaYeuCau, DateTimeOffset NgayTao,
+    bool KhoaNhomVaGVHD = false, bool KhoaTenDeTai = false, bool DaLuuTru = false,
+    int SoPhienBan = 1, decimal? TyLeTrungLapCaoNhat = null, string? GiaiTrinhTrungLap = null,
+    string? LyDoGVChapNhan = null, string? GhiChuXetDuyet = null);
+public sealed record ProposalVersionView(int MaPhienBan, int MaDeTai, int SoPhienBan, string TenDeTai,
+    string? MoTa, string? MucTieu, int MaNguoiSua, string TenNguoiSua, string? LyDoSua,
+    DateTimeOffset NgaySua, decimal? TyLeTrungLapCaoNhat, string? GiaiTrinhTrungLap, string? LyDoGVChapNhan);
 public sealed record TopicHistoryView(DateTimeOffset ThoiGian, string HanhDong, string? LyDo,
     string? GiaTriCu, string? GiaTriMoi);
 

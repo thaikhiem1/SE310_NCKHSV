@@ -220,8 +220,54 @@ public sealed class TopicProposalsController(GroupResearchService service) : Gro
     public Task<IActionResult> Decide(int topicId, [FromBody] SupervisorDecisionRequest request, CancellationToken ct) =>
         Run(async () => Ok(await service.DecideSupervisorAsync(topicId, request, Actor, ct)));
 
+    [Authorize(Roles = "Khoa")]
+    [HttpPost("{topicId:int}/faculty-decision")]
+    public Task<IActionResult> DecideFaculty(int topicId, [FromBody] FacultyDecisionRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.DecideFacultyAsync(topicId, request, Actor, ct)));
+
+    [Authorize(Roles = "Khoa")]
+    [HttpPost("faculty-batch-approve")]
+    public Task<IActionResult> BatchApproveFaculty([FromBody] FacultyBatchApproveRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.BatchApproveFacultyAsync(request, Actor, ct)));
+
+    [Authorize(Roles = "SinhVien,GiangVien")]
+    [HttpPost("{topicId:int}/resubmissions")]
+    public Task<IActionResult> ResubmitToFaculty(int topicId, [FromBody] ResubmitProposalRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.ResubmitToFacultyAsync(topicId, request, Actor, Role, ct)));
+
+    [HttpGet("{topicId:int}/versions")]
+    public Task<IActionResult> Versions(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await service.ProposalVersionsAsync(topicId, Actor, Role, ct)));
+
     [HttpGet("{topicId:int}/history")]
     public Task<IActionResult> History(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await service.ProposalHistoryAsync(topicId, Actor, Role, ct)));
+}
+
+[Route("api/topics")]
+public sealed class FacultyTopicsController(GroupResearchService service) : GroupResearchControllerBase
+{
+    [Authorize(Roles = "Khoa")]
+    [HttpPost("{topicId:int}/faculty-decision")]
+    public Task<IActionResult> DecideFaculty(int topicId, [FromBody] FacultyDecisionRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.DecideFacultyAsync(topicId, request, Actor, ct)));
+
+    [Authorize(Roles = "Khoa")]
+    [HttpPost("faculty-batch-approve")]
+    public Task<IActionResult> BatchApproveFaculty([FromBody] FacultyBatchApproveRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.BatchApproveFacultyAsync(request, Actor, ct)));
+
+    [Authorize(Roles = "SinhVien,GiangVien")]
+    [HttpPost("{topicId:int}/resubmissions")]
+    public Task<IActionResult> ResubmitToFaculty(int topicId, [FromBody] ResubmitProposalRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.ResubmitToFacultyAsync(topicId, request, Actor, Role, ct)));
+
+    [HttpGet("{topicId:int}/versions")]
+    public Task<IActionResult> Versions(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await service.ProposalVersionsAsync(topicId, Actor, Role, ct)));
+
+    [HttpGet("{topicId:int}/approval-history")]
+    public Task<IActionResult> ApprovalHistory(int topicId, CancellationToken ct) =>
         Run(async () => Ok(await service.ProposalHistoryAsync(topicId, Actor, Role, ct)));
 }
 

@@ -12,10 +12,11 @@ using NckhManagement.Api.Services.Registrations;
 
 namespace NckhManagement.Api.Services.GroupResearch;
 
-// UC-07/11/12. All writes with cross-row invariants use the same transaction advisory lock.
+// UC-07/11/12/13. All writes with cross-row invariants use the same transaction advisory lock.
 public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAdapter academic)
 {
     private const string ProposalRequestType = "GVHDXacNhan";
+    private const string FacultyDecisionRequestType = "KhoaDuyetDeTai";
     private const string MemberChangeType = "ThayDoiThanhVien";
     private const string LeaveType = "RoiNhom";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -37,6 +38,11 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         await db.NguoiDungs.FirstOrDefaultAsync(x => x.MaNguoiDung == id &&
             x.VaiTroHeThong == VaiTroHeThong.GiangVien && !x.DaKhoa && !x.DaXoa, ct)
         ?? throw Problem(422, "Giảng viên không tồn tại hoặc đã bị khóa.");
+
+    private async Task<NguoiDung> FacultyAsync(int id, CancellationToken ct) =>
+        await db.NguoiDungs.FirstOrDefaultAsync(x => x.MaNguoiDung == id &&
+            x.VaiTroHeThong == VaiTroHeThong.Khoa && !x.DaKhoa && !x.DaXoa, ct)
+        ?? throw Problem(403, "Tài khoản không phải bộ phận Khoa đang hoạt động.");
 
     private async Task<(DotDangKy Round, CauHinhDot Rules)> RulesAsync(int roundId, CancellationToken ct)
     {
@@ -131,12 +137,13 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
             MaNguoiDung = actor,
+            MaDeTai = entity == "DeTai" ? (int)id : null,
             HanhDong = action switch
             {
                 "TaoNhom" or "MoiThanhVien" or "TaoDeXuat" or "GuiGVHDDuyet" or "YeuCauDoiNhom" => HanhDongNhatKy.Add,
                 "XoaNhom" => HanhDongNhatKy.Delete,
-                "NhanLoiMoi" or "GVHDChapNhan" => HanhDongNhatKy.Approve,
-                "TuChoiLoiMoi" or "GVHDTuChoi" => HanhDongNhatKy.Reject,
+                "NhanLoiMoi" or "GVHDChapNhan" or "KhoaDuyetDeTai" or "KhoaDuyetHangLoat" => HanhDongNhatKy.Approve,
+                "TuChoiLoiMoi" or "GVHDTuChoi" or "KhoaTuChoiDeTai" => HanhDongNhatKy.Reject,
                 _ => HanhDongNhatKy.Update
             },
             LoaiThucThe = entity, MaThucThe = id,
@@ -522,7 +529,8 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
     private async Task<(decimal Percent, string? Topic)> SimilarAsync(int topicId, int roundId, string title, CancellationToken ct)
     {
         var others = await db.DeTais.AsNoTracking().Where(x => x.MaDeTai != topicId &&
-            (x.DaLuuTru || (x.MaDot == roundId && x.TrangThai != "Rut" && x.TrangThai != "TuChoi")))
+            x.TrangThai != "Rut" && x.TrangThai != "TuChoi" &&
+            (x.DaLuuTru || x.MaDot == roundId))
             .Select(x => new { x.TenDeTai }).Take(1000).ToListAsync(ct);
         var match = others.Select(x => new { x.TenDeTai, Score = Similarity(title, x.TenDeTai) })
             .OrderByDescending(x => x.Score).FirstOrDefault();
@@ -634,8 +642,7 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
     {
         await using var tx = await BeginAsync(ct);
         var (topic, _) = await OwnedProposalAsync(topicId, actor, ct);
-        if (topic.NguonDeXuat != NguonDeXuat.SV_DeXuat ||
-            topic.TrangThai is not ("NhapDeXuat" or "GVHDTuChoi"))
+        if (!GroupResearchPolicy.CanReviseProposal(topic.NguonDeXuat.ToString(), topic.TrangThai))
             throw Problem(409, "Chỉ được sửa đề tài do nhóm tự đề xuất và đang cho phép chỉnh sửa.");
         if (string.IsNullOrWhiteSpace(request.TenDeTai)) throw Problem(422, "Tên đề tài bắt buộc.");
         var before = new { topic.TenDeTai, topic.MoTa, topic.MucTieu };
@@ -643,11 +650,21 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         topic.MucTieu = request.MucTieu?.Trim(); topic.NgayCapNhat = DateTimeOffset.UtcNow;
         var last = await db.PhienBanDeTais.Where(x => x.MaDeTai == topicId)
             .MaxAsync(x => (int?)x.SoPhienBan, ct) ?? 0;
+        var prevVersion = await db.PhienBanDeTais.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId)
+            .OrderByDescending(x => x.SoPhienBan)
+            .Select(x => new { x.TyLeTrungLapCaoNhat, x.ChiTietTrungLap, x.GiaiTrinhTrungLap, x.LyDoGVChapNhan })
+            .FirstOrDefaultAsync(ct);
         db.PhienBanDeTais.Add(new PhienBanDeTai
         {
             MaDeTai = topicId, SoPhienBan = last + 1, TenDeTai = topic.TenDeTai,
             MoTa = topic.MoTa, MucTieu = topic.MucTieu, MaNguoiSua = actor,
-            LyDoSua = request.LyDoSua?.Trim(), NgaySua = DateTimeOffset.UtcNow
+            LyDoSua = request.LyDoSua?.Trim(),
+            TyLeTrungLapCaoNhat = prevVersion?.TyLeTrungLapCaoNhat,
+            ChiTietTrungLap = prevVersion?.ChiTietTrungLap,
+            GiaiTrinhTrungLap = prevVersion?.GiaiTrinhTrungLap,
+            LyDoGVChapNhan = prevVersion?.LyDoGVChapNhan,
+            NgaySua = DateTimeOffset.UtcNow
         });
         Audit(actor, "SuaDeXuat", "DeTai", topicId, before,
             new { topic.TenDeTai, topic.MoTa, topic.MucTieu }, request.LyDoSua);
@@ -792,6 +809,345 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         return await ProposalAsync(topicId, actor, VaiTroHeThong.GiangVien, ct);
     }
 
+    public async Task<ProposalView> ResubmitToFacultyAsync(
+        int topicId,
+        ResubmitProposalRequest request,
+        int actor,
+        VaiTroHeThong role,
+        CancellationToken ct)
+    {
+        await using var tx = await BeginAsync(ct);
+        var topic = await db.DeTais.FirstOrDefaultAsync(x => x.MaDeTai == topicId, ct)
+            ?? throw Problem(404, "Không tìm thấy đề tài.");
+        if (!GroupResearchPolicy.CanResubmitToFaculty(topic.TrangThai))
+            throw Problem(409, "Chỉ đề tài đang ở trạng thái Khoa yêu cầu chỉnh sửa mới được nộp lại.");
+        if (string.IsNullOrWhiteSpace(request.TenDeTai))
+            throw Problem(422, "Tên đề tài không được bỏ trống.");
+
+        var group = await db.NhomSinhViens.FirstOrDefaultAsync(x => x.MaDeTai == topicId && !x.DaXoa, ct)
+            ?? throw Problem(404, "Đề tài chưa gắn với nhóm nghiên cứu.");
+        var activeSupervisorId = await db.VaiTroGiangViens.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId && x.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && x.NgayKetThuc == null)
+            .Select(x => x.MaGiangVien)
+            .FirstOrDefaultAsync(ct);
+
+        if (role == VaiTroHeThong.SinhVien)
+        {
+            await StudentAsync(actor, ct);
+            if (group.MaTruongNhom != actor)
+                throw Problem(403, "Chỉ chủ nhiệm nhóm được chỉnh sửa và nộp lại đề tài cho Khoa.");
+        }
+        else if (role == VaiTroHeThong.GiangVien)
+        {
+            await LecturerAsync(actor, ct);
+            if (activeSupervisorId != actor)
+                throw Problem(403, "Chỉ GVHD đang phụ trách đề tài mới được chỉnh sửa và nộp lại cho Khoa.");
+        }
+        else
+        {
+            throw Problem(403, "Không có quyền nộp lại đề tài.");
+        }
+
+        var (_, rules) = await RulesAsync(topic.MaDot, ct);
+        var joined = await db.ThanhVienNhoms
+            .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
+            .Select(x => x.MaSinhVien)
+            .ToListAsync(ct);
+        if (!GroupResearchPolicy.MembersValid(joined.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
+            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên đã xác nhận.");
+        foreach (var studentId in joined)
+        {
+            var eligibility = await EligibilityAsync(group.MaDot, studentId, ct);
+            if ((eligibility.SoTinChi is null || eligibility.SoTinChi < eligibility.TinChiYeuCau) ||
+                eligibility.Loi.Any(e => e.Contains("Bị cấm đăng ký", StringComparison.Ordinal)))
+                throw Problem(422, $"Sinh viên #{studentId} không còn đủ điều kiện đăng ký.");
+        }
+
+        var newTitle = request.TenDeTai.Trim();
+        var similarity = await SimilarAsync(topic.MaDeTai, topic.MaDot, newTitle, ct);
+        if (similarity.Percent >= rules.NguongTrungLapChan)
+            throw Problem(422, $"Tên đề tài tương đồng {similarity.Percent}% với '{similarity.Topic}', vượt ngưỡng chặn {rules.NguongTrungLapChan}%. Hãy chỉnh sửa tên đề tài.");
+
+        var prevVersion = await db.PhienBanDeTais.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId)
+            .OrderByDescending(x => x.SoPhienBan)
+            .Select(x => new { x.GiaiTrinhTrungLap, x.LyDoGVChapNhan })
+            .FirstOrDefaultAsync(ct);
+        var effectiveExplanation = string.IsNullOrWhiteSpace(request.GiaiTrinhTrungLap)
+            ? prevVersion?.GiaiTrinhTrungLap
+            : request.GiaiTrinhTrungLap.Trim();
+        if (similarity.Percent >= rules.NguongTrungLapCanhBao && string.IsNullOrWhiteSpace(effectiveExplanation))
+            throw Problem(422, $"Đề tài có cảnh báo tương đồng {similarity.Percent}% với '{similarity.Topic}'. Cần ghi giải trình.");
+
+        var now = DateTimeOffset.UtcNow;
+        var before = new { topic.TenDeTai, topic.MoTa, topic.MucTieu, topic.TrangThai };
+        topic.TenDeTai = newTitle;
+        topic.MoTa = request.MoTa?.Trim();
+        topic.MucTieu = request.MucTieu?.Trim();
+        topic.TrangThai = "ChoKhoaDuyet";
+        topic.NgayCapNhat = now;
+
+        var last = await db.PhienBanDeTais.Where(x => x.MaDeTai == topicId)
+            .MaxAsync(x => (int?)x.SoPhienBan, ct) ?? 0;
+        var revisionReason = string.IsNullOrWhiteSpace(request.LyDoSua)
+            ? "Chỉnh sửa và nộp lại theo yêu cầu của Khoa"
+            : request.LyDoSua.Trim();
+
+        db.PhienBanDeTais.Add(new PhienBanDeTai
+        {
+            MaDeTai = topicId,
+            SoPhienBan = last + 1,
+            TenDeTai = topic.TenDeTai,
+            MoTa = topic.MoTa,
+            MucTieu = topic.MucTieu,
+            MaNguoiSua = actor,
+            LyDoSua = revisionReason,
+            TyLeTrungLapCaoNhat = similarity.Percent,
+            ChiTietTrungLap = JsonSerializer.Serialize(new { matchedTitle = similarity.Topic, method = "name-token-overlap-mock" }, Json),
+            GiaiTrinhTrungLap = effectiveExplanation,
+            LyDoGVChapNhan = prevVersion?.LyDoGVChapNhan,
+            NgaySua = now
+        });
+
+        Audit(actor, "NopLaiKhoaDuyet", "DeTai", topicId, before,
+            new { topic.TenDeTai, topic.MoTa, topic.MucTieu, topic.TrangThai, similarity.Percent }, revisionReason);
+
+        if (role == VaiTroHeThong.SinhVien && activeSupervisorId != 0)
+            Notify(activeSupervisorId, "Nhóm đã nộp lại đề tài cho Khoa",
+                $"Đề tài '{topic.TenDeTai}' đã được cập nhật và gửi lại chờ Khoa duyệt.", "DeTai", topicId);
+        else if (role == VaiTroHeThong.GiangVien)
+            Notify(group.MaTruongNhom, "GVHD đã nộp lại đề tài cho Khoa",
+                $"GVHD đã cập nhật đề tài '{topic.TenDeTai}' và gửi lại chờ Khoa duyệt.", "DeTai", topicId);
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return await ProposalAsync(topicId, actor, role, ct);
+    }
+
+    public async Task<ProposalView> DecideFacultyAsync(
+        int topicId,
+        FacultyDecisionRequest request,
+        int actor,
+        CancellationToken ct)
+    {
+        await using var tx = await BeginAsync(ct);
+        await FacultyAsync(actor, ct);
+        await ApplyFacultyDecisionCoreAsync(topicId, request, actor, isBatch: false, ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return await ProposalAsync(topicId, actor, VaiTroHeThong.Khoa, ct);
+    }
+
+    public async Task<ProposalView[]> BatchApproveFacultyAsync(
+        FacultyBatchApproveRequest request,
+        int actor,
+        CancellationToken ct)
+    {
+        var ids = (request.MaDeTais ?? [])
+            .Where(x => x > 0)
+            .Distinct()
+            .ToArray();
+        if (ids.Length == 0)
+            throw Problem(422, "Vui lòng chọn ít nhất một đề tài để duyệt hàng loạt.");
+
+        await FacultyAsync(actor, ct);
+        var decisionRequest = new FacultyDecisionRequest(GroupResearchPolicy.FacultyApprove, request.GhiChu);
+        var approvedIds = new List<int>(ids.Length);
+
+        foreach (var topicId in ids)
+        {
+            await using var tx = await BeginAsync(ct);
+            try
+            {
+                await ApplyFacultyDecisionCoreAsync(topicId, decisionRequest, actor, isBatch: true, ct);
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                approvedIds.Add(topicId);
+            }
+            catch (RegistrationProblem)
+            {
+                await tx.RollbackAsync(ct);
+                db.ChangeTracker.Clear();
+            }
+            catch (DbUpdateException)
+            {
+                await tx.RollbackAsync(ct);
+                db.ChangeTracker.Clear();
+            }
+        }
+
+        var result = new List<ProposalView>(approvedIds.Count);
+        foreach (var topicId in approvedIds)
+            result.Add(await ProposalAsync(topicId, actor, VaiTroHeThong.Khoa, ct));
+        return result.ToArray();
+    }
+
+    private async Task ApplyFacultyDecisionCoreAsync(
+        int topicId,
+        FacultyDecisionRequest request,
+        int actor,
+        bool isBatch,
+        CancellationToken ct)
+    {
+        var topic = await db.DeTais.FirstOrDefaultAsync(x => x.MaDeTai == topicId, ct)
+            ?? throw Problem(404, $"Không tìm thấy đề tài #{topicId}.");
+        var decision = request.KetQua?.Trim() ?? "";
+        if (!GroupResearchPolicy.IsValidFacultyDecision(decision))
+            throw Problem(422, "Kết quả xét duyệt của Khoa không hợp lệ (chỉ nhận Duyet, YeuCauSua, TuChoi).");
+        if (!GroupResearchPolicy.CanFacultyDecide(topic.TrangThai, decision))
+            throw Problem(409, $"Đề tài #{topicId} không ở trạng thái chờ Khoa duyệt (hiện tại: {topic.TrangThai}).");
+        if (GroupResearchPolicy.FacultyDecisionNeedsReason(decision) && string.IsNullOrWhiteSpace(request.LyDo))
+            throw Problem(422, "Yêu cầu chỉnh sửa hoặc từ chối đề tài bắt buộc phải nhập lý do.");
+
+        var group = await db.NhomSinhViens.FirstOrDefaultAsync(x => x.MaDeTai == topicId && !x.DaXoa, ct)
+            ?? throw Problem(409, $"Đề tài #{topicId} chưa gắn với nhóm nghiên cứu hợp lệ.");
+        var activeSupervisor = await db.VaiTroGiangViens.FirstOrDefaultAsync(x =>
+            x.MaDeTai == topicId && x.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && x.NgayKetThuc == null, ct);
+
+        if (decision == GroupResearchPolicy.FacultyApprove)
+        {
+            if (activeSupervisor is null)
+                throw Problem(409, $"Đề tài #{topicId} chưa có GVHD xác nhận hướng dẫn.");
+            var (_, rules) = await RulesAsync(topic.MaDot, ct);
+            var studentIds = await db.ThanhVienNhoms
+                .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
+                .Select(x => x.MaSinhVien)
+                .ToListAsync(ct);
+            if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
+                throw Problem(409, $"Nhóm của đề tài #{topicId} không đủ hoặc vượt số lượng thành viên quy định ({rules.SoTVToiThieu}-{rules.SoTVToiDa}).");
+            foreach (var studentId in studentIds)
+            {
+                var eligibility = await EligibilityAsync(group.MaDot, studentId, ct);
+                if ((eligibility.SoTinChi is null || eligibility.SoTinChi < eligibility.TinChiYeuCau) ||
+                    eligibility.Loi.Any(x => x.Contains("Bị cấm đăng ký", StringComparison.Ordinal)))
+                    throw Problem(409, $"Thành viên #{studentId} của đề tài #{topicId} không còn đủ điều kiện đăng ký.");
+            }
+
+            var activeCount = await db.VaiTroGiangViens.AsNoTracking().CountAsync(x =>
+                x.MaGiangVien == activeSupervisor.MaGiangVien &&
+                x.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD &&
+                x.NgayKetThuc == null &&
+                x.DeTai.MaDot == topic.MaDot &&
+                x.DeTai.TrangThai != "TuChoi" &&
+                x.DeTai.TrangThai != "Rut", ct);
+            if (activeCount > rules.SoDeTaiToiDaGVHD)
+                throw Problem(409, $"GVHD của đề tài #{topicId} đang vượt giới hạn hướng dẫn ({activeCount}/{rules.SoDeTaiToiDaGVHD}).");
+
+            if (await db.VaiTroGiangViens.AnyAsync(x =>
+                x.MaDeTai == topicId &&
+                x.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB &&
+                x.MaGiangVien == activeSupervisor.MaGiangVien &&
+                x.NgayKetThuc == null, ct))
+                throw Problem(409, $"GVHD của đề tài #{topicId} không được đồng thời là GVPB.");
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var before = new { topic.TrangThai, topic.KhoaNhomVaGVHD, topic.KhoaTenDeTai, topic.DaLuuTru };
+        var outcome = GroupResearchPolicy.ResolveFacultyDecisionOutcome(decision);
+        topic.TrangThai = outcome.NextStatus;
+        topic.KhoaNhomVaGVHD = outcome.LockGroupAndSupervisor;
+        topic.KhoaTenDeTai = outcome.LockTopicTitle;
+        if (outcome.ArchiveRejected)
+        {
+            topic.DaLuuTru = true;
+            topic.NgayLuuTru = now;
+            if (activeSupervisor is not null)
+            {
+                activeSupervisor.NgayKetThuc = now;
+                activeSupervisor.LyDoThayDoi = string.IsNullOrWhiteSpace(request.LyDo)
+                    ? "Khoa từ chối đề tài"
+                    : $"Khoa từ chối đề tài: {request.LyDo.Trim()}";
+            }
+        }
+        topic.NgayCapNhat = now;
+
+        if (decision == GroupResearchPolicy.FacultyApprove)
+        {
+            if (!await db.TaiLieus.AnyAsync(x => x.MaDeTai == topicId, ct))
+            {
+                db.TaiLieus.Add(new TaiLieu
+                {
+                    MaDeTai = topicId,
+                    MaNguoiNop = actor,
+                    LoaiTaiLieu = "KhongGianTaiLieu",
+                    KieuNguon = KieuNguonTaiLieu.LienKet,
+                    DuongDan = $"/topics/{topicId}/documents",
+                    PhienBan = 1,
+                    TrangThai = "DaKhoiTao",
+                    QuaHan = false,
+                    Snapshot = JsonSerializer.Serialize(new { workspaceInitialized = true, initializedBy = actor, initializedAt = now }, Json),
+                    GhiChu = "Khởi tạo không gian tài liệu khi Khoa phê duyệt đề tài chính thức.",
+                    NgayNop = now
+                });
+            }
+            if (!await db.BinhLuans.AnyAsync(x => x.MaDeTai == topicId, ct))
+            {
+                db.BinhLuans.Add(new BinhLuan
+                {
+                    MaDeTai = topicId,
+                    MaNguoiViet = actor,
+                    NoiDung = "Hệ thống đã khởi tạo không gian tài liệu và thảo luận cho đề tài sau khi Khoa phê duyệt chính thức.",
+                    DaAn = false,
+                    NgayTao = now
+                });
+            }
+        }
+
+        var note = string.IsNullOrWhiteSpace(request.LyDo) ? null : request.LyDo.Trim();
+        db.YeuCaus.Add(new YeuCau
+        {
+            MaDot = topic.MaDot,
+            MaDeTai = topicId,
+            MaNguoiGui = group.MaTruongNhom,
+            LoaiYeuCau = FacultyDecisionRequestType,
+            LyDo = decision switch
+            {
+                GroupResearchPolicy.FacultyApprove => "Khoa phê duyệt đề tài chính thức",
+                GroupResearchPolicy.FacultyRequestRevision => note ?? "Khoa yêu cầu chỉnh sửa đề tài",
+                _ => note ?? "Khoa từ chối đề tài"
+            },
+            NoiDungDeXuat = JsonSerializer.Serialize(new
+            {
+                ketQua = decision,
+                lyDo = note,
+                khoaNhomVaGVHD = topic.KhoaNhomVaGVHD,
+                khoaTenDeTai = topic.KhoaTenDeTai,
+                daLuuTru = topic.DaLuuTru,
+                duyetHangLoat = isBatch
+            }, Json),
+            TrangThai = decision == GroupResearchPolicy.FacultyApprove ? TrangThaiYeuCau.DaDuyet : TrangThaiYeuCau.TuChoi,
+            MaNguoiDuyet = actor,
+            NgayGui = now,
+            NgayDuyet = now,
+            GhiChuDuyet = note
+        });
+
+        var actionCode = decision switch
+        {
+            GroupResearchPolicy.FacultyApprove => isBatch ? "KhoaDuyetHangLoat" : "KhoaDuyetDeTai",
+            GroupResearchPolicy.FacultyRequestRevision => "KhoaYeuCauSua",
+            _ => "KhoaTuChoiDeTai"
+        };
+        Audit(actor, actionCode, "DeTai", topicId, before,
+            new { topic.TrangThai, topic.KhoaNhomVaGVHD, topic.KhoaTenDeTai, topic.DaLuuTru }, note);
+
+        var notifyTitle = decision switch
+        {
+            GroupResearchPolicy.FacultyApprove => "Đề tài đã được Khoa phê duyệt chính thức",
+            GroupResearchPolicy.FacultyRequestRevision => "Khoa yêu cầu chỉnh sửa đề tài",
+            _ => "Khoa đã từ chối đề tài"
+        };
+        var notifyContent = decision switch
+        {
+            GroupResearchPolicy.FacultyApprove => $"Đề tài '{topic.TenDeTai}' đã được Khoa duyệt chính thức. Nhóm và GVHD đã được khóa.",
+            GroupResearchPolicy.FacultyRequestRevision => $"Khoa yêu cầu chỉnh sửa đề tài '{topic.TenDeTai}': {note}",
+            _ => $"Đề tài '{topic.TenDeTai}' đã bị Khoa từ chối và lưu trữ: {note}"
+        };
+        Notify(group.MaTruongNhom, notifyTitle, notifyContent, "DeTai", topicId);
+        if (activeSupervisor is not null)
+            Notify(activeSupervisor.MaGiangVien, notifyTitle, notifyContent, "DeTai", topicId);
+    }
+
     public async Task<ProposalView[]> ProposalsAsync(int actor, VaiTroHeThong role, CancellationToken ct)
     {
         var query = db.DeTais.AsNoTracking().Where(x =>
@@ -820,7 +1176,12 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
     public async Task<ProposalView> ProposalAsync(int topicId, int actor, VaiTroHeThong role, CancellationToken ct)
     {
         var topic = await db.DeTais.AsNoTracking().Where(x => x.MaDeTai == topicId)
-            .Select(x => new { x.MaDeTai, x.MaDot, x.TenDeTai, x.MoTa, x.MucTieu, x.TrangThai, x.NguonDeXuat, x.MaNguoiTao, x.NgayTao })
+            .Select(x => new
+            {
+                x.MaDeTai, x.MaDot, x.TenDeTai, x.MoTa, x.MucTieu, x.TrangThai,
+                x.NguonDeXuat, x.MaNguoiTao, x.NgayTao,
+                x.KhoaNhomVaGVHD, x.KhoaTenDeTai, x.DaLuuTru
+            })
             .SingleOrDefaultAsync(ct) ?? throw Problem(404, "Không tìm thấy đề xuất.");
         var group = await db.NhomSinhViens.AsNoTracking().Where(x => x.MaDeTai == topicId)
             .Select(x => new { x.MaNhom, x.MaTruongNhom }).FirstOrDefaultAsync(ct)
@@ -828,22 +1189,67 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         var requests = await db.YeuCaus.AsNoTracking().Where(x => x.MaDeTai == topicId &&
             x.LoaiYeuCau == ProposalRequestType).OrderByDescending(x => x.NgayGui)
             .Select(x => new { x.MaYeuCau, x.NoiDungDeXuat }).ToListAsync(ct);
-        var supervisorId = requests.Select(x => ReadSupervisor(x.NoiDungDeXuat)).FirstOrDefault(x => x != 0);
+        var supervisorId = await db.VaiTroGiangViens.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId && x.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD)
+            .OrderByDescending(x => x.NgayKetThuc == null)
+            .ThenByDescending(x => x.NgayPhanCong)
+            .Select(x => x.MaGiangVien)
+            .FirstOrDefaultAsync(ct);
         if (supervisorId == 0)
-            supervisorId = await db.VaiTroGiangViens.Where(x => x.MaDeTai == topicId &&
-                x.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && x.NgayKetThuc == null)
-                .Select(x => x.MaGiangVien).FirstOrDefaultAsync(ct);
+            supervisorId = requests.Select(x => ReadSupervisor(x.NoiDungDeXuat)).FirstOrDefault(x => x != 0);
         if (role == VaiTroHeThong.SinhVien && topic.MaNguoiTao != actor &&
             !await db.ThanhVienNhoms.AnyAsync(x => x.MaNhom == group.MaNhom && x.MaSinhVien == actor &&
                 x.TrangThai == TrangThaiThanhVienNhom.DaVao, ct)) throw Problem(403, "Không có quyền xem đề xuất.");
         if (role == VaiTroHeThong.GiangVien && supervisorId != actor &&
-            !await db.VaiTroGiangViens.AnyAsync(x => x.MaDeTai == topicId && x.MaGiangVien == actor && x.NgayKetThuc == null, ct))
+            !await db.VaiTroGiangViens.AnyAsync(x => x.MaDeTai == topicId && x.MaGiangVien == actor, ct))
             throw Problem(403, "Không được phân công đề tài này.");
         var name = supervisorId == 0 ? "Chưa chọn" : await db.NguoiDungs.AsNoTracking().Where(x => x.MaNguoiDung == supervisorId)
             .Select(x => x.HoTen).FirstOrDefaultAsync(ct) ?? "Không còn tài khoản";
-        return new ProposalView(topic.MaDeTai, group.MaNhom, topic.MaDot, topic.NguonDeXuat.ToString(), topic.TenDeTai,
+        var latestVersion = await db.PhienBanDeTais.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId)
+            .OrderByDescending(x => x.SoPhienBan)
+            .Select(x => new { x.SoPhienBan, x.TyLeTrungLapCaoNhat, x.GiaiTrinhTrungLap, x.LyDoGVChapNhan })
+            .FirstOrDefaultAsync(ct);
+        var latestNote = await db.YeuCaus.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId &&
+                (x.LoaiYeuCau == FacultyDecisionRequestType || x.LoaiYeuCau == ProposalRequestType) &&
+                x.GhiChuDuyet != null && x.GhiChuDuyet != "")
+            .OrderByDescending(x => x.NgayDuyet ?? x.NgayGui)
+            .Select(x => x.GhiChuDuyet)
+            .FirstOrDefaultAsync(ct);
+        return new ProposalView(
+            topic.MaDeTai, group.MaNhom, topic.MaDot, topic.NguonDeXuat.ToString(), topic.TenDeTai,
             topic.MoTa, topic.MucTieu, topic.TrangThai, supervisorId, name,
-            requests.FirstOrDefault()?.MaYeuCau, topic.NgayTao);
+            requests.FirstOrDefault()?.MaYeuCau, topic.NgayTao,
+            topic.KhoaNhomVaGVHD, topic.KhoaTenDeTai, topic.DaLuuTru,
+            latestVersion?.SoPhienBan ?? 1,
+            latestVersion?.TyLeTrungLapCaoNhat,
+            latestVersion?.GiaiTrinhTrungLap,
+            latestVersion?.LyDoGVChapNhan,
+            latestNote);
+    }
+
+    public async Task<ProposalVersionView[]> ProposalVersionsAsync(int topicId, int actor, VaiTroHeThong role, CancellationToken ct)
+    {
+        await ProposalAsync(topicId, actor, role, ct);
+        return await db.PhienBanDeTais.AsNoTracking()
+            .Where(x => x.MaDeTai == topicId)
+            .OrderByDescending(x => x.SoPhienBan)
+            .Select(x => new ProposalVersionView(
+                x.MaPhienBan,
+                x.MaDeTai,
+                x.SoPhienBan,
+                x.TenDeTai,
+                x.MoTa,
+                x.MucTieu,
+                x.MaNguoiSua,
+                x.NguoiSua.HoTen,
+                x.LyDoSua,
+                x.NgaySua,
+                x.TyLeTrungLapCaoNhat,
+                x.GiaiTrinhTrungLap,
+                x.LyDoGVChapNhan))
+            .ToArrayAsync(ct);
     }
 
     public async Task<TopicHistoryView[]> ProposalHistoryAsync(int topicId, int actor, VaiTroHeThong role, CancellationToken ct)
