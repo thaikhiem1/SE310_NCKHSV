@@ -10,6 +10,9 @@ import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
+import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
+import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
+import StudentTopicProposalPage from '../pages/sinhvien/TopicProposalPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -23,8 +26,6 @@ import { adminNotificationRoutes, sharedAccountRoutes } from './notificationRout
 import { PATHS } from './paths'
 import GroupManagementPage from '../pages/groupResearch/GroupManagementPage'
 import GroupInvitationsPage from '../pages/groupResearch/GroupInvitationsPage'
-import TopicProposalPage from '../pages/groupResearch/TopicProposalPage'
-import PostedTopicsPage from '../pages/groupResearch/PostedTopicsPage'
 import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPage'
 import FacultyTopicApprovalPage from '../pages/groupResearch/FacultyTopicApprovalPage'
 import FacultyExceptionApprovalPage from '../pages/groupResearch/FacultyExceptionApprovalPage'
@@ -100,6 +101,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/giangvien', gvNavItems, {
           '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
+          '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
         })}
       </Route>
 
@@ -113,11 +115,13 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/sinhvien', svNavItems, {
+          '/sinhvien/group-topic/topics': <TopicCataloguePage />,
           '/sinhvien/group-topic/my-group': <GroupManagementPage />,
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
           '/sinhvien/group-topic/topics': <PostedTopicsPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
+          '/sinhvien/group-topic/proposals': <StudentTopicProposalPage />,
         })}
       </Route>
 

@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { MenuTab } from './NavItems'
 import { StudentActiveRoundProvider, useStudentActiveRound } from '../../pages/groupResearch/StudentActiveRound'
 import { groupResearchService } from '../../services/groupResearchService'
+import { studentGroupService } from '../../services/studentGroupService'
+import { topicApiError } from '../../services/topicService'
 
 function TabNavigation({ base, tabs }: { base: string; tabs: MenuTab[] }) {
   return <div className="space-y-4">
@@ -22,6 +24,9 @@ function StudentGroupNavigation({ base, tabs }: { base: string; tabs: MenuTab[] 
   const { pathname } = useLocation()
   const [joined, setJoined] = useState(false)
   const [pending, setPending] = useState(0)
+  const [retry, setRetry] = useState(0)
+  const [leaderResult, setLeaderResult] = useState<{ key: string; isLeader: boolean; error: string | null } | null>(null)
+  const leaderKey = `${pathname}|${retry}`
   const update = useCallback(async () => {
     if (!round) { setJoined(false); setPending(0); return }
     try {
@@ -39,6 +44,17 @@ function StudentGroupNavigation({ base, tabs }: { base: string; tabs: MenuTab[] 
 
   useEffect(() => { if (!loading) void update() }, [update, loading, pathname])
   useEffect(() => {
+    let cancelled = false
+    studentGroupService.getLeaderGroups()
+      .then(groups => {
+        if (!cancelled) setLeaderResult({ key: leaderKey, isLeader: groups.length > 0, error: null })
+      })
+      .catch(error => {
+        if (!cancelled) setLeaderResult({ key: leaderKey, isLeader: false, error: topicApiError(error).message })
+      })
+    return () => { cancelled = true }
+  }, [leaderKey])
+  useEffect(() => {
     const refresh = () => { void update() }
     window.addEventListener('focus', refresh)
     window.addEventListener('group-research-updated', refresh)
@@ -48,9 +64,21 @@ function StudentGroupNavigation({ base, tabs }: { base: string; tabs: MenuTab[] 
     }
   }, [update])
 
-  const visible = tabs.filter(tab => tab.path !== 'invitations' || (!joined && !!round))
+  const leaderStatus = leaderResult?.key === leaderKey ? leaderResult : null
+  const visible = tabs.filter(tab =>
+    (tab.path !== 'invitations' || (!joined && !!round))
+    && (tab.path !== 'proposals' || leaderStatus?.isLeader))
     .map(tab => tab.path === 'invitations' && pending > 0 ? { ...tab, label: `${tab.label} (${pending})` } : tab)
-  return <TabNavigation base={base} tabs={visible} />
+  return <div className="space-y-4">
+    <TabNavigation base={base} tabs={visible} />
+    {leaderStatus?.error && (
+      <div role="alert" className="flex flex-wrap items-center gap-3 text-danger">
+        <span>Không thể kiểm tra quyền Chủ nhiệm: {leaderStatus.error}</span>
+        <button type="button" onClick={() => setRetry(value => value + 1)}
+          className="rounded-lg border border-danger px-3 py-1.5 font-semibold">Thử lại</button>
+      </div>
+    )}
+  </div>
 }
 
 export default function TabbedLayout({ base, tabs }: { base: string; tabs: MenuTab[] }) {
