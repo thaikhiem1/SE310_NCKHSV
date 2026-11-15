@@ -10,6 +10,9 @@ import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
+import PostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
+import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
+import TopicProposalPage from '../pages/sinhvien/TopicProposalPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -81,7 +84,9 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="dashboard" replace />} />
-        {menuRoutes('/giangvien', gvNavItems)}
+        {menuRoutes('/giangvien', gvNavItems, {
+          '/giangvien/supervisor/posted-topics': <PostedTopicsPage />,
+        })}
       </Route>
 
       <Route
@@ -93,7 +98,10 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="dashboard" replace />} />
-        {menuRoutes('/sinhvien', svNavItems)}
+        {menuRoutes('/sinhvien', svNavItems, {
+          '/sinhvien/group-topic/topics': <TopicCataloguePage />,
+          '/sinhvien/group-topic/proposals': <TopicProposalPage />,
+        })}
       </Route>
 
       {/* Trang dùng chung cho mọi vai trò: chỉ cần đăng nhập, khung theo vai trò hiện tại. */}
