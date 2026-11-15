@@ -12,6 +12,7 @@ namespace NckhManagement.Api.Services.TopicRegistrations;
 public sealed class TopicRegistrationService(
     AppDbContext db,
     StudentGroupEligibilityService eligibility,
+    GroupResearch.GroupResearchService groupResearch,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -21,6 +22,8 @@ public sealed class TopicRegistrationService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var group = await eligibility.EnsureEligibleAsync(groupId, actor, ct);
+        // Mọi thành viên phải còn đủ tín chỉ và không bị cấm đăng ký tại thời điểm đăng ký.
+        await groupResearch.EnsureMembersEligibleAsync(groupId, ct);
         var topic = await db.DeTais.AsNoTracking()
             .Where(item => item.MaDeTai == topicId)
             .Select(item => new
@@ -33,11 +36,10 @@ public sealed class TopicRegistrationService(
                 item.NguonDeXuat,
                 item.TrangThai,
                 item.DaHuy,
-                Supervisor = db.VaiTroGiangViens
-                    .Where(role => role.MaDeTai == item.MaDeTai
-                        && role.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && role.NgayKetThuc == null
-                        && !role.GiangVien.DaKhoa && !role.GiangVien.DaXoa)
-                    .Select(role => new TopicSupervisorSummary(role.MaGiangVien, role.GiangVien.HoTen))
+                // GV đăng chưa có dòng GVHD: người hướng dẫn là người đăng (manguoitao) nếu còn hoạt động.
+                Supervisor = db.NguoiDungs
+                    .Where(user => user.MaNguoiDung == item.MaNguoiTao && !user.DaKhoa && !user.DaXoa)
+                    .Select(user => new TopicSupervisorSummary(user.MaNguoiDung, user.HoTen))
                     .FirstOrDefault()
             })
             .FirstOrDefaultAsync(ct)
@@ -50,6 +52,9 @@ public sealed class TopicRegistrationService(
             throw new RegistrationProblem(409, "Đề tài không thuộc đợt đăng ký của nhóm.");
         if (await db.NhomSinhViens.AnyAsync(item => item.MaDeTai == topicId && !item.DaXoa, ct))
             throw new RegistrationProblem(409, "Đề tài đã được một nhóm khác đăng ký.");
+
+        // Giữ chỗ GVHD trước khi gắn nhóm: kiểm tra hạn mức dưới khóa tư vấn dùng chung.
+        await groupResearch.EnsureSupervisorCapacityAsync(topic.Supervisor.Ma, topic.MaDot, ct);
 
         var now = clock.GetUtcNow();
         int linked;
@@ -78,6 +83,16 @@ public sealed class TopicRegistrationService(
         if (moved == 0)
             throw new RegistrationProblem(409, "Đề tài vừa được đăng ký hoặc không còn khả dụng.");
 
+        // Có nhóm đăng ký thì mới tạo dòng GVHD (giữ chỗ). GV đăng đề tài chưa có dòng này.
+        db.VaiTroGiangViens.Add(new VaiTroGiangVien
+        {
+            MaDeTai = topicId,
+            MaGiangVien = topic.Supervisor.Ma,
+            LoaiVaiTro = LoaiVaiTroGiangVien.GVHD,
+            GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan,
+            MaNguoiPhanCong = actor,
+            NgayPhanCong = now
+        });
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
             MaNguoiDung = actor,
@@ -109,7 +124,9 @@ public sealed class TopicRegistrationService(
             NoiDung = $"Nhóm {groupId} đã gửi yêu cầu đăng ký đề tài “{title}”.",
             LoaiDoiTuong = "DETAI",
             MaDoiTuong = topicId,
-            MaSuKien = $"TOPIC_SUBMITTED:{topicId}:{groupId}",
+            // Mã sự kiện là khóa duy nhất theo người nhận: thêm thời điểm để nhóm đăng ký lại đúng đề tài sau khi
+            // bị GVHD từ chối vẫn tạo được thông báo mới.
+            MaSuKien = $"TOPIC_SUBMITTED:{topicId}:{groupId}:{now.ToUnixTimeMilliseconds()}",
             TrangThaiGui = TrangThaiGuiThongBao.ChoGui,
             NgayTao = now
         });

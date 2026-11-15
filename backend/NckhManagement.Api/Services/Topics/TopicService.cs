@@ -55,15 +55,8 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
         db.DeTais.Add(topic);
         await db.SaveChangesAsync(ct);
 
-        db.VaiTroGiangViens.Add(new VaiTroGiangVien
-        {
-            MaDeTai = topic.MaDeTai,
-            MaGiangVien = actor,
-            LoaiVaiTro = LoaiVaiTroGiangVien.GVHD,
-            GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan,
-            MaNguoiPhanCong = actor,
-            NgayPhanCong = now
-        });
+        // Đăng đề tài chưa tạo dòng GVHD và chưa tính hạn mức: GV đăng là manguoitao. Dòng GVHD chỉ được tạo
+        // khi có nhóm đăng ký (giữ chỗ), nên GV đăng nhiều hơn hạn mức vẫn được.
         var columns = duplicates.ToVersionColumns(duplicate, request.GiaiTrinh);
         db.PhienBanDeTais.Add(new PhienBanDeTai
         {
@@ -183,8 +176,7 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
         var query = Catalogue();
         if (q.MaDot is { } dot) query = query.Where(t => t.MaDot == dot);
         if (q.MaGiangVien is { } lecturer)
-            query = query.Where(t => db.VaiTroGiangViens.Any(v => v.MaDeTai == t.MaDeTai
-                && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null && v.MaGiangVien == lecturer));
+            query = query.Where(t => t.MaNguoiTao == lecturer);
         if (q.TrangThai is { } status)
         {
             var wantGroup = status == TrangThaiNhomLoc.DaCoNhom;
@@ -199,17 +191,8 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
         ?? throw new RegistrationProblem(404, "Không tìm thấy đề tài.");
 
     public async Task<IReadOnlyList<TopicSupervisor>> GetCatalogueLecturersAsync(CancellationToken ct) =>
-        await db.VaiTroGiangViens.AsNoTracking()
-            .Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null
-                && v.DeTai.NguonDeXuat == NguonDeXuat.GV_DeXuat && !v.DeTai.DaHuy
-                && (v.DeTai.TrangThai == TrangThaiDeTai.GVDang
-                    || v.DeTai.TrangThai == TrangThaiDeTai.ChoGVHD
-                    || v.DeTai.TrangThai == TrangThaiDeTai.ChoKhoa
-                    || v.DeTai.TrangThai == "ChoKhoaDuyet"
-                    || v.DeTai.TrangThai == "KhoaYeuCauSua"
-                    || v.DeTai.TrangThai == "DaDuyet"
-                    || v.DeTai.TrangThai == TrangThaiDeTai.ChoNopDeCuong))
-            .Select(v => new { v.MaGiangVien, v.GiangVien.HoTen })
+        await Catalogue()
+            .Select(t => new { MaGiangVien = t.MaNguoiTao, t.NguoiTao.HoTen })
             .Distinct().OrderBy(l => l.HoTen)
             .Select(l => new TopicSupervisor(l.MaGiangVien, l.HoTen))
             .ToListAsync(ct);
@@ -270,9 +253,7 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
         .Where(t => t.NguonDeXuat == NguonDeXuat.GV_DeXuat && !t.DaHuy && (t.TrangThai == TrangThaiDeTai.GVDang
             || t.TrangThai == TrangThaiDeTai.ChoGVHD
             || t.TrangThai == TrangThaiDeTai.ChoKhoa
-            || t.TrangThai == "ChoKhoaDuyet"
-            || t.TrangThai == "KhoaYeuCauSua"
-            || t.TrangThai == "DaDuyet"
+            || t.TrangThai == TrangThaiDeTai.CanSuaDeXuat
             || t.TrangThai == TrangThaiDeTai.ChoNopDeCuong));
 
     private static IQueryable<DeTai> ApplyKeyword(IQueryable<DeTai> query, string? keyword)
@@ -297,17 +278,21 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
     private System.Linq.Expressions.Expression<Func<DeTai, TopicListItem>> ToListItem() => t => new TopicListItem(
         t.MaDeTai, t.MaDot, t.TenDeTai,
         db.VaiTroGiangViens.Where(v => v.MaDeTai == t.MaDeTai && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
-            .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen)).FirstOrDefault(),
+            .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen)).FirstOrDefault()
+            ?? (t.NguonDeXuat == NguonDeXuat.GV_DeXuat ? new TopicSupervisor(t.MaNguoiTao, t.NguoiTao.HoTen) : null),
         t.TrangThai, t.DaHuy,
-        db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa));
+        db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa),
+        new TopicSupervisor(t.MaNguoiTao, t.NguoiTao.HoTen));
 
     private System.Linq.Expressions.Expression<Func<DeTai, TopicDetail>> ToDetail() => t => new TopicDetail(
         t.MaDeTai, t.MaDot, t.TenDeTai,
         db.VaiTroGiangViens.Where(v => v.MaDeTai == t.MaDeTai && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
-            .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen)).FirstOrDefault(),
+            .Select(v => new TopicSupervisor(v.MaGiangVien, v.GiangVien.HoTen)).FirstOrDefault()
+            ?? (t.NguonDeXuat == NguonDeXuat.GV_DeXuat ? new TopicSupervisor(t.MaNguoiTao, t.NguoiTao.HoTen) : null),
         t.TrangThai, t.DaHuy,
         db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa),
-        t.MoTa, t.MucTieu, t.NgayTao, t.NgayCapNhat);
+        t.MoTa, t.MucTieu, t.NgayTao, t.NgayCapNhat,
+        new TopicSupervisor(t.MaNguoiTao, t.NguoiTao.HoTen));
 
     private sealed record TopicSnapshot(
         int MaDeTai, int MaDot, string TenDeTai, string? MoTa, string? MucTieu, string TrangThai, bool DaHuy);

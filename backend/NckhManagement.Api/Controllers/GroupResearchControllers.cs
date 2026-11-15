@@ -198,6 +198,14 @@ public sealed class TopicProposalsController(GroupResearchService service) : Gro
         Run(async () => StatusCode(201, await service.CreateProposalAsync(request, Actor, ct)));
 
     [Authorize(Roles = "SinhVien")]
+    [HttpPost("{topicId:int}/release")]
+    public Task<IActionResult> Release(int topicId, CancellationToken ct) => Run(async () =>
+    {
+        await service.ReleaseTopicAsync(topicId, Actor, ct);
+        return NoContent();
+    });
+
+    [Authorize(Roles = "SinhVien")]
     [HttpPost("{topicId:int}/cancel-rejected-registration")]
     public Task<IActionResult> CancelRejectedRegistration(int topicId, CancellationToken ct) => Run(async () =>
     {

@@ -15,6 +15,7 @@ public sealed class StudentTopicProposalService(
     AppDbContext db,
     StudentGroupEligibilityService eligibility,
     TopicRegistrationService registrations,
+    GroupResearch.GroupResearchService groupResearch,
     IDuplicateCheckService duplicates,
     TimeProvider clock)
 {
@@ -25,10 +26,14 @@ public sealed class StudentTopicProposalService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var group = await eligibility.EnsureEligibleAsync(groupId, actor, ct);
+        await groupResearch.EnsureMembersEligibleAsync(groupId, ct);
         ValidateContent(request.TenDeTai, request.MoTa, request.MucTieu);
         if (!await IsActiveLecturerAsync(request.MaGiangVienBaoTro, ct))
             throw new RegistrationProblem(422, "Giảng viên bảo trợ không tồn tại hoặc không còn hoạt động.",
                 new() { ["maGiangVienBaoTro"] = ["Hãy chọn một giảng viên đang hoạt động."] });
+
+        // Giữ chỗ GVHD: kiểm tra hạn mức dưới khóa tư vấn dùng chung trước khi tạo đề xuất.
+        await groupResearch.EnsureSupervisorCapacityAsync(request.MaGiangVienBaoTro, group.MaDot, ct);
 
         var now = clock.GetUtcNow();
         var title = request.TenDeTai!.Trim();

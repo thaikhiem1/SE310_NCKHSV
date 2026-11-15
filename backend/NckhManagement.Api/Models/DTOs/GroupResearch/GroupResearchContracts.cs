@@ -64,6 +64,6 @@ public sealed record ProposalVersionView(int MaPhienBan, int MaDeTai, int SoPhie
     string? MoTa, string? MucTieu, int MaNguoiSua, string TenNguoiSua, string? LyDoSua,
     DateTimeOffset NgaySua, decimal? TyLeTrungLapCaoNhat, string? GiaiTrinhTrungLap, string? LyDoGVChapNhan);
 public sealed record TopicHistoryView(DateTimeOffset ThoiGian, string HanhDong, string? LyDo,
-    string? GiaTriCu, string? GiaTriMoi);
+    string? GiaTriCu, string? GiaTriMoi, string? NguoiThucHien = null);
 
 public sealed record InviteStudentCodeRequest(string MaSo);

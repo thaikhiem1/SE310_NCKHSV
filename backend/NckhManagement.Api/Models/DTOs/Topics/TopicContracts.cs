@@ -28,9 +28,10 @@ public sealed record TopicPeriodOption(int MaDot, string TenDot, bool DangKichHo
 
 public sealed record TopicListItem(
     int MaDeTai, int MaDot, string TenDeTai, TopicSupervisor? GiangVien,
-    string TrangThai, bool DaHuy, bool CoNhom);
+    string TrangThai, bool DaHuy, bool CoNhom, TopicSupervisor? NguoiDeXuat);
 
 public sealed record TopicDetail(
     int MaDeTai, int MaDot, string TenDeTai, TopicSupervisor? GiangVien,
     string TrangThai, bool DaHuy, bool CoNhom,
-    string? MoTa, string? MucTieu, DateTimeOffset NgayTao, DateTimeOffset NgayCapNhat);
+    string? MoTa, string? MucTieu, DateTimeOffset NgayTao, DateTimeOffset NgayCapNhat,
+    TopicSupervisor? NguoiDeXuat);
