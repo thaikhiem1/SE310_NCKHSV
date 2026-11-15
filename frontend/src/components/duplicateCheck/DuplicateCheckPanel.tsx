@@ -70,13 +70,12 @@ export default function DuplicateCheckPanel({
 
       {result.deTaiTrung.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-          <table className="w-full min-w-[32rem] text-left text-base">
+          <table className="w-full min-w-[26rem] text-left text-base">
             <caption className="sr-only">Các đề tài trùng lặp</caption>
             <thead className="bg-page text-sm uppercase text-pending">
               <tr>
                 <th scope="col" className="px-4 py-2 font-semibold">Đề tài</th>
                 <th scope="col" className="px-4 py-2 font-semibold">Đợt</th>
-                <th scope="col" className="px-4 py-2 font-semibold">Tình trạng</th>
                 <th scope="col" className="px-4 py-2 text-right font-semibold">Tỷ lệ trùng</th>
               </tr>
             </thead>
@@ -85,7 +84,6 @@ export default function DuplicateCheckPanel({
                 <tr key={match.maDeTai} className="border-t border-gray-100">
                   <td className="px-4 py-3 font-medium">{match.tenDeTai}</td>
                   <td className="px-4 py-3">Đợt {match.maDot}</td>
-                  <td className="px-4 py-3">{match.daLuuTru ? 'Đã lưu trữ' : 'Đang thực hiện'}</td>
                   <td className="px-4 py-3 text-right">
                     <span className="font-semibold">{formatPercent(match.tyLe)}</span>
                     <span className="block text-sm text-pending">

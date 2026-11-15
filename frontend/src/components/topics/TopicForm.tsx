@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { useDuplicateCheck } from '../../hooks/useDuplicateCheck'
+import { isDuplicateBlocking, toCheckRequest } from '../../utils/duplicateCheck'
+import DuplicateCheckPanel from '../duplicateCheck/DuplicateCheckPanel'
 import type { TopicDetail, TopicPayload, TopicPeriodOption } from '../../types/topic'
 
 type TopicFormProps = {
@@ -20,10 +23,24 @@ export default function TopicForm({ topic, periods, submitting, error, fieldErro
   const [tenDeTai, setTenDeTai] = useState(topic?.tenDeTai ?? '')
   const [moTa, setMoTa] = useState(topic?.moTa ?? '')
   const [mucTieu, setMucTieu] = useState(topic?.mucTieu ?? '')
+  const [giaiTrinh, setGiaiTrinh] = useState('')
+
+  // Khi sửa, chỉ kiểm tra trùng nếu nội dung thật sự đổi (backend cũng bỏ qua khi nội dung không đổi).
+  const contentChanged = topic === null
+    || tenDeTai.trim() !== topic.tenDeTai.trim()
+    || moTa.trim() !== (topic.moTa ?? '').trim()
+    || mucTieu.trim() !== (topic.mucTieu ?? '').trim()
+  const duplicate = useDuplicateCheck(contentChanged
+    ? toCheckRequest({ maDot: maDot || null, tenDeTai, moTa, mucTieu, maDeTai: topic?.maDeTai })
+    : null)
+  const duplicateBlocking = isDuplicateBlocking(duplicate.result, giaiTrinh)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    onSubmit({ maDot, tenDeTai, moTa, mucTieu })
+    onSubmit({
+      maDot, tenDeTai, moTa, mucTieu,
+      giaiTrinh: duplicate.result?.canGiaiTrinh ? giaiTrinh.trim() : undefined,
+    })
   }
 
   const fieldError = (name: string) =>
@@ -65,13 +82,23 @@ export default function TopicForm({ topic, periods, submitting, error, fieldErro
         {fieldError('mucTieu')}
       </label>
 
+      <DuplicateCheckPanel
+        result={duplicate.result}
+        loading={duplicate.loading}
+        error={duplicate.error}
+        giaiTrinh={giaiTrinh}
+        onGiaiTrinhChange={setGiaiTrinh}
+        giaiTrinhError={fieldErrors.giaiTrinh}
+        disabled={submitting}
+      />
+
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-lg border border-gray-200 px-4 py-2 text-base hover:bg-page">
           Đóng
         </button>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || duplicateBlocking}
           className="rounded-lg bg-primary px-5 py-2 text-base font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
         >
           {submitting ? 'Đang lưu…' : topic ? 'Lưu thay đổi' : 'Đăng đề tài'}

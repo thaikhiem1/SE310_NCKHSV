@@ -27,7 +27,8 @@ export type TopicPage = {
 
 export type TopicPeriodOption = { maDot: number; tenDot: string; dangKichHoat: boolean }
 
-export type TopicPayload = { tenDeTai: string; moTa: string; mucTieu: string }
+/** `giaiTrinh` chỉ cần khi đề tài trùng lặp ở mức cảnh báo với đề tài khác. */
+export type TopicPayload = { tenDeTai: string; moTa: string; mucTieu: string; giaiTrinh?: string }
 export type CreateTopicPayload = TopicPayload & { maDot: number }
 
 export type MyTopicsParams = {

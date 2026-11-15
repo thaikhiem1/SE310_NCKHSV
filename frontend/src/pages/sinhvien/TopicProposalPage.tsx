@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import DuplicateCheckPanel from '../../components/duplicateCheck/DuplicateCheckPanel'
+import { useDuplicateCheck } from '../../hooks/useDuplicateCheck'
+import { isDuplicateBlocking, toCheckRequest } from '../../utils/duplicateCheck'
 import TopicProposalVersionHistory from '../../components/topics/TopicProposalVersionHistory'
 import { studentGroupService } from '../../services/studentGroupService'
 import { studentTopicProposalService } from '../../services/studentTopicProposalService'
@@ -44,6 +47,7 @@ export default function TopicProposalPage() {
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [compareError, setCompareError] = useState<string | null>(null)
+  const [giaiTrinh, setGiaiTrinh] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -103,6 +107,19 @@ export default function TopicProposalPage() {
   const canCreate = selectedGroup?.duDieuKien === true && selectedGroup.maDeTai === null
   const isReadOnly = Boolean(current && !canEdit)
 
+  // Mỗi lần gửi hoặc sửa đều được backend kiểm tra trùng, nên luôn kiểm tra thử khi đang soạn.
+  const duplicate = useDuplicateCheck(selectedGroup && (canCreate || canEdit)
+    ? toCheckRequest({
+      maDot: selectedGroup.maDot,
+      tenDeTai: draft.tenDeTai,
+      moTa: draft.moTa,
+      mucTieu: draft.mucTieu,
+      maDeTai: canEdit ? current?.maDeTai : undefined,
+    })
+    : null)
+  const duplicateBlocking = isDuplicateBlocking(duplicate.result, giaiTrinh)
+  const giaiTrinhValue = duplicate.result?.canGiaiTrinh ? giaiTrinh.trim() : undefined
+
   const updateDraft = (field: keyof ProposalDraft, value: string) => {
     setDraft(previous => ({ ...previous, [field]: value }))
     setFieldErrors(previous => ({ ...previous, [field]: '' }))
@@ -121,8 +138,10 @@ export default function TopicProposalPage() {
           moTa: draft.moTa,
           mucTieu: draft.mucTieu,
           lyDoSua: draft.lyDoSua,
+          giaiTrinh: giaiTrinhValue,
         })
         setCurrent(updated)
+        setGiaiTrinh('')
         setDraft(previous => ({ ...previous, lyDoSua: '' }))
         const history = await studentTopicProposalService.versions(selectedGroup.maNhom, updated.maDeTai)
         setVersions(history)
@@ -137,7 +156,9 @@ export default function TopicProposalPage() {
           moTa: draft.moTa,
           mucTieu: draft.mucTieu,
           maGiangVienBaoTro: draft.maGiangVienBaoTro,
+          giaiTrinh: giaiTrinhValue,
         })
+        setGiaiTrinh('')
         setCurrent(created)
         const history = await studentTopicProposalService.versions(selectedGroup.maNhom, created.maDeTai)
         setVersions(history)
@@ -223,6 +244,16 @@ export default function TopicProposalPage() {
                 {fieldErrors.mucTieu && <span className="text-sm font-normal text-danger">{fieldErrors.mucTieu}</span>}
               </label>
 
+              <DuplicateCheckPanel
+                result={duplicate.result}
+                loading={duplicate.loading}
+                error={duplicate.error}
+                giaiTrinh={giaiTrinh}
+                onGiaiTrinhChange={setGiaiTrinh}
+                giaiTrinhError={fieldErrors.giaiTrinh}
+                disabled={pending}
+              />
+
               {canEdit
                 ? <p><strong>Giảng viên bảo trợ:</strong> {current?.giangVienBaoTro?.hoTen ?? '–'}</p>
                 : <label className="grid gap-1 font-semibold" htmlFor="proposal-supervisor">
@@ -250,7 +281,7 @@ export default function TopicProposalPage() {
                   {fieldErrors.lyDoSua && <span className="text-sm font-normal text-danger">{fieldErrors.lyDoSua}</span>}
                 </label>
               )}
-              <button type="submit" disabled={pending || (!canEdit && !canCreate)}
+              <button type="submit" disabled={pending || (!canEdit && !canCreate) || duplicateBlocking}
                 className="rounded-lg bg-primary px-5 py-2 font-semibold text-white disabled:opacity-50">
                 {pending ? 'Đang gửi…' : canEdit ? 'Lưu phiên bản mới' : 'Gửi đề xuất'}
               </button>

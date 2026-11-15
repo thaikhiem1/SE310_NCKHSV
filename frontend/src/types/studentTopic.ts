@@ -20,6 +20,8 @@ export type StudentTopicProposalPayload = {
   moTa: string
   mucTieu: string
   maGiangVienBaoTro: number
+  /** Chỉ cần khi đề xuất trùng lặp ở mức cảnh báo với đề tài khác. */
+  giaiTrinh?: string
 }
 
 export type StudentTopicProposalUpdate = Omit<StudentTopicProposalPayload, 'maGiangVienBaoTro'> & {

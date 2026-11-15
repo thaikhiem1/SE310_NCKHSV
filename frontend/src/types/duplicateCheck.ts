@@ -1,11 +1,10 @@
 export type MucTrungLap = 'KhongTrung' | 'CanhBao' | 'Chan'
 
-/** Một đề tài bị coi là trùng. Các tỷ lệ theo thang 0–100. */
+/** Một đề tài đang chạy song song bị coi là trùng. Các tỷ lệ theo thang 0–100. */
 export type DuplicateMatch = {
   maDeTai: number
   tenDeTai: string
   maDot: number
-  daLuuTru: boolean
   tyLe: number
   tyLeTen: number
   tyLeNoiDung: number | null
