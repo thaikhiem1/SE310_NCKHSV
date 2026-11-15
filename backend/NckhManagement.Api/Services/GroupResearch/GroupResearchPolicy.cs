@@ -46,7 +46,7 @@ public static class GroupResearchPolicy
     public static bool FacultyDecisionNeedsReason(string? decision) =>
         decision is FacultyRequestRevision or FacultyReject;
 
-    public static bool CanFacultyDecide(string? currentStatus, string? decision) =>
+    public static bool CanFacultyDecide(string? currentStatus, string? decision = FacultyApprove) =>
         decision switch
         {
             FacultyApprove or FacultyRequestRevision => currentStatus == "ChoKhoaDuyet",
@@ -61,7 +61,7 @@ public static class GroupResearchPolicy
     public static bool CanResubmitToFaculty(string? currentStatus) =>
         currentStatus == "KhoaYeuCauSua";
 
-    public static (string NextStatus, bool LockGroupAndSupervisor, bool LockTopicTitle, bool Archive) ResolveFacultyDecisionOutcome(string decision) =>
+    public static (string NextStatus, bool LockGroupAndSupervisor, bool LockTopicTitle, bool ArchiveRejected) ResolveFacultyDecisionOutcome(string decision) =>
         decision switch
         {
             FacultyApprove => ("DaDuyet", true, false, false),

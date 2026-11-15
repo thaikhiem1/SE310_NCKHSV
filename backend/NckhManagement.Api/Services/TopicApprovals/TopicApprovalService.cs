@@ -355,6 +355,15 @@ public sealed class TopicApprovalService(
 
         if (outcome.InitializeWorkspace)
         {
+            var pendingInvites = await db.ThanhVienNhoms
+                .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.ChoXacNhan)
+                .ToListAsync(ct);
+            foreach (var invite in pendingInvites)
+            {
+                invite.TrangThai = TrangThaiThanhVienNhom.TuChoi;
+                invite.NgayRoi = now;
+            }
+
             await InitializeWorkspaceAsync(topicId, actor, now, ct);
         }
 

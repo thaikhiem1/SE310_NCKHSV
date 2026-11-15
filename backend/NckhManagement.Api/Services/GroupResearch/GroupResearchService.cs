@@ -1047,7 +1047,7 @@ public sealed class GroupResearchService(AppDbContext db, IAcademicEligibilityAd
         topic.TrangThai = outcome.NextStatus;
         topic.KhoaNhomVaGVHD = outcome.LockGroupAndSupervisor;
         topic.KhoaTenDeTai = outcome.LockTopicTitle;
-        if (outcome.Archive)
+        if (outcome.ArchiveRejected)
         {
             topic.DaLuuTru = true;
             topic.NgayLuuTru = now;

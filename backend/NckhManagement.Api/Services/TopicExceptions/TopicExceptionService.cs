@@ -315,7 +315,8 @@ public sealed class TopicExceptionService(
         var topicSummary = await TopicSummaryInternalAsync(view.MaDeTai, ct);
         var groupView = await groupResearchService.ViewAsync(view.MaNhom, ct);
         var history = await db.NhatKyHeThongs.AsNoTracking()
-            .Where(x => (x.LoaiThucThe == "DeTai" && x.MaThucThe == view.MaDeTai) ||
+            .Where(x => x.MaDeTai == view.MaDeTai ||
+                        (x.LoaiThucThe == "DeTai" && x.MaThucThe == view.MaDeTai) ||
                         (x.LoaiThucThe == "NhomSinhVien" && x.MaThucThe == view.MaNhom) ||
                         (x.LoaiThucThe == "YeuCau" && x.MaThucThe == requestId))
             .OrderByDescending(x => x.ThoiGian)
@@ -1418,6 +1419,18 @@ public sealed class TopicExceptionService(
                             NgayThamGia = now
                         });
                     }
+
+                    var otherPendingInvites = await db.ThanhVienNhoms
+                        .Where(x => x.MaDot == topic.MaDot &&
+                                    x.MaSinhVien == newStudentId &&
+                                    x.MaNhom != group.MaNhom &&
+                                    x.TrangThai == TrangThaiThanhVienNhom.ChoXacNhan)
+                        .ToListAsync(ct);
+                    foreach (var pendingInvite in otherPendingInvites)
+                    {
+                        pendingInvite.TrangThai = TrangThaiThanhVienNhom.TuChoi;
+                        pendingInvite.NgayRoi = now;
+                    }
                 }
 
                 return stored;
@@ -1575,7 +1588,7 @@ public sealed class TopicExceptionService(
             {
                 x.MaYeuCau,
                 x.MaDot,
-                TenDot = x.DotDangKy.TenDot,
+                TenDot = x.DotDangKy != null ? x.DotDangKy.TenDot : null,
                 x.MaDeTai,
                 x.MaNguoiGui,
                 TenNguoiGui = x.NguoiGui.HoTen,
@@ -1614,6 +1627,8 @@ public sealed class TopicExceptionService(
             .Select(x => new
             {
                 x.MaDeTai,
+                x.MaDot,
+                TenDot = x.DotDangKy.TenDot,
                 x.TenDeTai,
                 x.TrangThai,
                 x.KhoaNhomVaGVHD,
@@ -1677,8 +1692,8 @@ public sealed class TopicExceptionService(
         return new TopicExceptionView(
             req.MaYeuCau,
             TopicExceptionPolicy.FormatRequestCode(req.MaYeuCau),
-            req.MaDot,
-            req.TenDot,
+            req.MaDot ?? topic.MaDot,
+            req.TenDot ?? topic.TenDot,
             topic.MaDeTai,
             TopicApprovalPolicy.FormatTopicCode(topic.MaDeTai),
             topic.TenDeTai,
