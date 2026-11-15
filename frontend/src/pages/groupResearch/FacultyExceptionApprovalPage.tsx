@@ -18,6 +18,7 @@ import {
   problem,
   secondary,
 } from './shared'
+import { memberStatusLabel } from '../../utils/topicDisplay'
 
 const KIND_FILTER_OPTIONS = [
   { value: 'ALL', label: 'Tất cả loại ngoại lệ' },
@@ -49,7 +50,7 @@ function RequestStatusBadge({ status }: { status: string }) {
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${
         styles[status] ?? 'bg-slate-100 text-slate-800 border-slate-200'
       }`}
     >
@@ -226,7 +227,7 @@ export default function FacultyExceptionApprovalPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            Xử lý ngoại lệ &amp; Hạn chế đăng ký (K03)
+            Xử lý ngoại lệ &amp; Hạn chế đăng ký
           </h1>
           <p className="text-sm text-pending">
             Khoa xét duyệt yêu cầu ngoại lệ sau khóa: mở khóa tạm thời có phạm vi, áp dụng thay đổi, ghi log Trước/Sau và khóa lại đề tài
@@ -243,15 +244,15 @@ export default function FacultyExceptionApprovalPage() {
       {/* KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase text-slate-500">Tổng yêu cầu ngoại lệ</p>
+          <p className="text-sm font-medium uppercase text-slate-500">Tổng yêu cầu ngoại lệ</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">{totalCount}</p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase text-amber-800">Chờ xử lý</p>
+          <p className="text-sm font-medium uppercase text-amber-800">Chờ xử lý</p>
           <p className="mt-1 text-2xl font-bold text-amber-900">{pendingCount}</p>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase text-emerald-800">Hoàn tất</p>
+          <p className="text-sm font-medium uppercase text-emerald-800">Hoàn tất</p>
           <p className="mt-1 text-2xl font-bold text-emerald-900">{completedCount}</p>
         </div>
       </div>
@@ -259,7 +260,7 @@ export default function FacultyExceptionApprovalPage() {
       {/* Filter Bar */}
       <section className={`${panel} space-y-3`}>
         <div className="grid gap-3 md:grid-cols-4">
-          <label className="block text-xs font-semibold uppercase text-slate-600">
+          <label className="block text-sm font-semibold uppercase text-slate-600">
             Đợt nghiên cứu
             <select
               aria-label="Lọc theo đợt nghiên cứu"
@@ -280,7 +281,7 @@ export default function FacultyExceptionApprovalPage() {
             </select>
           </label>
 
-          <label className="block text-xs font-semibold uppercase text-slate-600">
+          <label className="block text-sm font-semibold uppercase text-slate-600">
             Loại yêu cầu ngoại lệ
             <select
               aria-label="Lọc theo loại ngoại lệ"
@@ -300,7 +301,7 @@ export default function FacultyExceptionApprovalPage() {
             </select>
           </label>
 
-          <label className="block text-xs font-semibold uppercase text-slate-600">
+          <label className="block text-sm font-semibold uppercase text-slate-600">
             Trạng thái xét duyệt
             <select
               aria-label="Lọc theo trạng thái"
@@ -320,7 +321,7 @@ export default function FacultyExceptionApprovalPage() {
             </select>
           </label>
 
-          <label className="block text-xs font-semibold uppercase text-slate-600">
+          <label className="block text-sm font-semibold uppercase text-slate-600">
             Tìm kiếm
             <div className="mt-1 flex gap-2">
               <input
@@ -367,7 +368,7 @@ export default function FacultyExceptionApprovalPage() {
             <h2 className="font-semibold text-slate-900">
               Danh sách yêu cầu ngoại lệ ({items.length})
             </h2>
-            <span className="text-xs text-slate-500">
+            <span className="text-sm text-slate-500">
               Chọn một dòng để so sánh Trước / Sau và xét duyệt
             </span>
           </div>
@@ -375,7 +376,7 @@ export default function FacultyExceptionApprovalPage() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                <tr className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase text-slate-600">
                   <th className="px-3 py-3">Mã YC</th>
                   <th className="px-3 py-3">Đề tài &amp; Loại ngoại lệ</th>
                   <th className="px-3 py-3">Người gửi</th>
@@ -409,7 +410,7 @@ export default function FacultyExceptionApprovalPage() {
                           isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
                         }`}
                       >
-                        <td className="px-3 py-3 font-mono text-xs font-semibold text-slate-700">
+                        <td className="px-3 py-3 text-sm font-semibold text-slate-700">
                           {item.maYeuCauHienThi}
                           <span className="mt-0.5 block font-sans text-[11px] font-normal text-slate-500">
                             {formatDate(item.ngayGui)}
@@ -419,11 +420,11 @@ export default function FacultyExceptionApprovalPage() {
                           <div className="font-semibold text-slate-900">
                             {item.tenLoaiNgoaiLe}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-sm text-slate-500">
                             {item.maDeTaiHienThi} · Nhóm #{item.maNhom} · {item.tenDeTai}
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-xs">
+                        <td className="px-3 py-3 text-sm">
                           <div className="font-medium text-slate-900">
                             {item.tenNguoiGui}
                           </div>
@@ -431,7 +432,7 @@ export default function FacultyExceptionApprovalPage() {
                             {item.maSoNguoiGui} ({item.vaiTroNguoiGui})
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-xs">
+                        <td className="px-3 py-3 text-sm">
                           <div className="text-slate-600">
                             <strong>Trước:</strong> {item.tomTatTruoc}
                           </div>
@@ -445,7 +446,7 @@ export default function FacultyExceptionApprovalPage() {
                         <td className="px-3 py-3 text-right">
                           <button
                             type="button"
-                            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100"
                             onClick={() => void openDetail(item.maYeuCau)}
                           >
                             Chi tiết
@@ -473,7 +474,7 @@ export default function FacultyExceptionApprovalPage() {
             <>
               <div className="space-y-2 border-b border-slate-200 pb-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-blue-700">
+                  <span className="text-sm font-bold text-blue-700">
                     {selectedDetail.yeuCau.maYeuCauHienThi} · {selectedDetail.yeuCau.tenLoaiNgoaiLe}
                   </span>
                   <RequestStatusBadge status={selectedDetail.yeuCau.trangThai} />
@@ -481,14 +482,14 @@ export default function FacultyExceptionApprovalPage() {
                 <h2 className="text-base font-bold text-slate-900">
                   {selectedDetail.yeuCau.maDeTaiHienThi} — {selectedDetail.yeuCau.tenDeTai}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm text-slate-500">
                   Nhóm #{selectedDetail.yeuCau.maNhom} · CNĐT:{' '}
                   <strong>{selectedDetail.yeuCau.tenTruongNhom}</strong> · GVHD:{' '}
                   <strong>{selectedDetail.yeuCau.tenGVHD}</strong>
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <span
-                    className={`rounded px-2 py-0.5 text-xs font-medium ${
+                    className={`rounded px-2 py-0.5 text-sm font-medium ${
                       selectedDetail.deTai.khoaNhomVaGVHD
                         ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                         : 'bg-slate-100 text-slate-600'
@@ -496,13 +497,13 @@ export default function FacultyExceptionApprovalPage() {
                   >
                     Nhóm &amp; GVHD: {selectedDetail.deTai.khoaNhomVaGVHD ? 'Đang khóa' : 'Mở khóa'}
                   </span>
-                  <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-800 border border-blue-200">
+                  <span className="rounded bg-blue-50 px-2 py-0.5 text-sm font-medium text-blue-800 border border-blue-200">
                     Không phát sinh lệnh cấm học vụ
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1.5">
                 <div>
                   <strong>Người gửi yêu cầu:</strong> {selectedDetail.yeuCau.tenNguoiGui} (
                   {selectedDetail.yeuCau.maSoNguoiGui} · {selectedDetail.yeuCau.vaiTroNguoiGui})
@@ -522,11 +523,11 @@ export default function FacultyExceptionApprovalPage() {
 
               {/* Bảng So sánh giá trị Trước và Sau */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">
                   So sánh giá trị Trước và Sau khi áp dụng
                 </h3>
                 <div className="overflow-hidden rounded-lg border border-slate-200">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-100 font-semibold text-slate-700">
                         <th className="px-2.5 py-2">Hạng mục</th>
@@ -554,7 +555,7 @@ export default function FacultyExceptionApprovalPage() {
               </div>
 
               {/* Thành viên nhóm hiện tại */}
-              <div className="rounded-lg border border-slate-200 p-3 text-xs space-y-1.5">
+              <div className="rounded-lg border border-slate-200 p-3 text-sm space-y-1.5">
                 <h3 className="font-semibold text-slate-900">
                   Thành viên nhóm hiện tại ({selectedDetail.nhom.soThanhVien}/
                   {selectedDetail.nhom.toiDa} — tối thiểu {selectedDetail.nhom.toiThieu})
@@ -571,7 +572,7 @@ export default function FacultyExceptionApprovalPage() {
                           <strong className="ml-1 text-blue-700">[Chủ nhiệm]</strong>
                         )}
                       </span>
-                      <span className="text-slate-500">{m.trangThai}</span>
+                      <span className="text-slate-500">{memberStatusLabel(m.trangThai)}</span>
                     </li>
                   ))}
                 </ul>
@@ -583,7 +584,7 @@ export default function FacultyExceptionApprovalPage() {
                   <h3 className="text-sm font-semibold text-slate-900">
                     Quyết định xét duyệt ngoại lệ của Khoa
                   </h3>
-                  <label className="block text-xs font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-slate-700">
                     Lý do từ chối / Ghi chú phê duyệt (bắt buộc khi Từ chối)
                     <textarea
                       aria-label="Lý do hoặc ghi chú xét duyệt ngoại lệ"
@@ -615,7 +616,7 @@ export default function FacultyExceptionApprovalPage() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1">
                   <div>
                     <strong>Người xét duyệt:</strong>{' '}
                     {selectedDetail.yeuCau.tenNguoiDuyet ?? 'Bộ phận Khoa'}
@@ -636,7 +637,7 @@ export default function FacultyExceptionApprovalPage() {
 
               {/* Nhật ký hệ thống Trước & Sau */}
               <details className="rounded-lg border border-slate-200 p-3" open>
-                <summary className="cursor-pointer text-xs font-semibold text-slate-800">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-800">
                   Nhật ký Audit Giá trị Trước &amp; Sau ({selectedDetail.lichSuNhatKy.length})
                 </summary>
                 <div className="mt-2">

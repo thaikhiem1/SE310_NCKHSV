@@ -55,10 +55,10 @@ test('ISS-27 K02 screen renders per-topic batch approval results, workspace stat
   assert.match(page, /Từ chối đề tài/)
 })
 
-test('ISS-27 seed script seeds multiple topics in ChoKhoaDuyet state across detai, nhomsinhvien, vaitrogiangvien, thanhviennhom', () => {
+test('ISS-27 seed script seeds multiple topics in ChoKhoa state across detai, nhomsinhvien, vaitrogiangvien, thanhviennhom', () => {
   const seed = readRoot('scripts/seed_khoa_duyet_de_tai.sql')
   for (const table of ['detai', 'nhomsinhvien', 'vaitrogiangvien', 'thanhviennhom']) {
     assert.ok(seed.includes(table), `Missing table ${table} in seed script`)
   }
-  assert.match(seed, /'ChoKhoaDuyet'/)
+  assert.match(seed, /'ChoKhoa'/)
 })

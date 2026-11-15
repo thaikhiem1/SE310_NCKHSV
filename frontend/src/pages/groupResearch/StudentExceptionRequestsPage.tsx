@@ -22,6 +22,7 @@ import {
   problem,
   secondary,
 } from './shared'
+import { topicStatusLabel } from '../../utils/topicDisplay'
 
 const EXCEPTION_KINDS: Array<{
   value: TopicExceptionKind
@@ -82,7 +83,7 @@ function StatusBadge({ status }: { status: string }) {
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${
         styles[status] ?? 'bg-slate-100 text-slate-800 border-slate-200'
       }`}
     >
@@ -339,7 +340,7 @@ export default function StudentExceptionRequestsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
-            Yêu cầu ngoại lệ sau khi khóa (SV15)
+            Yêu cầu ngoại lệ sau khi khóa
           </h1>
           <p className="text-sm text-pending">
             Gửi và theo dõi yêu cầu rút nhóm, rút đề tài, đổi GVHD, đổi thành viên, đổi Chủ nhiệm hoặc đổi tên đề tài
@@ -353,15 +354,15 @@ export default function StudentExceptionRequestsPage() {
       {/* KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase text-slate-500">Tổng yêu cầu đã gửi</p>
+          <p className="text-sm font-medium uppercase text-slate-500">Tổng yêu cầu đã gửi</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">{totalCount}</p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase text-amber-800">Chờ xử lý</p>
+          <p className="text-sm font-medium uppercase text-amber-800">Chờ xử lý</p>
           <p className="mt-1 text-2xl font-bold text-amber-900">{pendingCount}</p>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-xs">
-          <p className="text-xs font-medium uppercase text-emerald-800">Hoàn tất</p>
+          <p className="text-sm font-medium uppercase text-emerald-800">Hoàn tất</p>
           <p className="mt-1 text-2xl font-bold text-emerald-900">{completedCount}</p>
         </div>
       </div>
@@ -384,16 +385,16 @@ export default function StudentExceptionRequestsPage() {
             <h2 className="text-base font-bold text-slate-900">
               Tạo yêu cầu ngoại lệ mới
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-500">
               Mọi thay đổi chỉ có hiệu lực sau khi bộ phận Khoa phê duyệt (mở khóa tạm thời có phạm vi -&gt; áp dụng -&gt; khóa lại).
             </p>
           </div>
           {currentTopic && (
             <Link
               to={`/topics/${currentTopic.maDeTai}`}
-              className="text-xs font-semibold text-blue-700 hover:underline"
+              className="text-sm font-semibold text-blue-700 hover:underline"
             >
-              Xem trang chi tiết đề tài (S04) &rarr;
+              Xem trang chi tiết đề tài &rarr;
             </Link>
           )}
         </div>
@@ -415,7 +416,7 @@ export default function StudentExceptionRequestsPage() {
                 >
                   {lockedTopics.map((t) => (
                     <option key={t.maDeTai} value={t.maDeTai}>
-                      {t.maDeTaiHienThi} — {t.tenDeTai} (Nhóm #{t.maNhom} · {t.trangThai})
+                      {t.maDeTaiHienThi} — {t.tenDeTai} (Nhóm #{t.maNhom} · {topicStatusLabel(t.trangThai)})
                     </option>
                   ))}
                 </select>
@@ -443,7 +444,7 @@ export default function StudentExceptionRequestsPage() {
             </div>
 
             {currentTopic && (
-              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-950">
+              <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm text-blue-950">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     <strong>Đề tài hiện tại:</strong> {currentTopic.maDeTaiHienThi} — {currentTopic.tenDeTai}
@@ -466,7 +467,7 @@ export default function StudentExceptionRequestsPage() {
             {/* Dynamic fields per exception kind */}
             {kind === 'RutNhom' && currentTopic && (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-                <p className="text-xs font-semibold text-slate-700">
+                <p className="text-sm font-semibold text-slate-700">
                   Thông tin thành viên xin rút khỏi nhóm
                 </p>
                 {currentTopic.laTruongNhom ? (
@@ -486,7 +487,7 @@ export default function StudentExceptionRequestsPage() {
                     </select>
                   </label>
                 ) : (
-                  <p className="text-xs text-slate-600">
+                  <p className="text-sm text-slate-600">
                     Hệ thống sẽ gửi yêu cầu xin rút chính bạn khỏi Nhóm #{currentTopic.maNhom}.
                   </p>
                 )}
@@ -494,14 +495,14 @@ export default function StudentExceptionRequestsPage() {
             )}
 
             {kind === 'RutDeTai' && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <strong>Lưu ý quan trọng khi Rút đề tài:</strong> Khi được Khoa phê duyệt, đề tài sẽ chuyển sang trạng thái <code>Rut</code>, được lưu trữ kèm nhãn và <strong>không phát sinh lệnh cấm đăng ký</strong> ở các đợt tiếp theo.
               </div>
             )}
 
             {kind === 'DoiGVHD' && currentTopic && (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-                <p className="text-xs text-slate-600">
+                <p className="text-sm text-slate-600">
                   <strong>GVHD hiện tại (Giá trị trước):</strong> {currentTopic.tenGVHD}
                 </p>
                 <label className="block text-sm font-medium">
@@ -587,7 +588,7 @@ export default function StudentExceptionRequestsPage() {
                       </label>
                     </div>
                     {selectedNewStudent && (
-                      <p className="text-xs font-medium text-emerald-800">
+                      <p className="text-sm font-medium text-emerald-800">
                         Đã chọn thành viên mới: {selectedNewStudent.hoTen} ({selectedNewStudent.maSo})
                       </p>
                     )}
@@ -597,7 +598,7 @@ export default function StudentExceptionRequestsPage() {
                           <button
                             key={st.maNguoiDung}
                             type="button"
-                            className="rounded border border-blue-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-800 hover:bg-blue-50"
+                            className="rounded border border-blue-200 bg-white px-2.5 py-1 text-sm font-medium text-blue-800 hover:bg-blue-50"
                             onClick={() => {
                               setSelectedNewStudent(st)
                               setNewMemberCode(st.maSo)
@@ -616,7 +617,7 @@ export default function StudentExceptionRequestsPage() {
 
             {kind === 'DoiChuNhiem' && currentTopic && (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-                <p className="text-xs text-slate-600">
+                <p className="text-sm text-slate-600">
                   <strong>Chủ nhiệm đề tài hiện tại (Giá trị trước):</strong> {currentTopic.tenTruongNhom}
                 </p>
                 <label className="block text-sm font-medium">
@@ -640,7 +641,7 @@ export default function StudentExceptionRequestsPage() {
 
             {kind === 'DoiTenDeTai' && currentTopic && (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-3">
-                <p className="text-xs text-slate-600">
+                <p className="text-sm text-slate-600">
                   <strong>Tên đề tài hiện tại (Giá trị trước):</strong> {currentTopic.tenDeTai}
                 </p>
                 <label className="block text-sm font-medium">
@@ -704,7 +705,7 @@ export default function StudentExceptionRequestsPage() {
             <div className="flex justify-end">
               <button
                 type="button"
-                disabled={submitting || !reason.trim() || currentTopic?.trangThai !== 'DaDuyet'}
+                disabled={submitting || !reason.trim() || currentTopic?.trangThai !== 'ChoNopDeCuong'}
                 className={primary}
                 onClick={() => void handleSubmitException()}
               >
@@ -768,7 +769,7 @@ export default function StudentExceptionRequestsPage() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                <tr className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase text-slate-600">
                   <th className="px-3 py-2.5">Mã YC</th>
                   <th className="px-3 py-2.5">Đề tài &amp; Loại ngoại lệ</th>
                   <th className="px-3 py-2.5">Tóm tắt Trước &rarr; Sau</th>
@@ -801,7 +802,7 @@ export default function StudentExceptionRequestsPage() {
                           isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
                         }`}
                       >
-                        <td className="px-3 py-3 font-mono text-xs font-semibold text-slate-700">
+                        <td className="px-3 py-3 text-sm font-semibold text-slate-700">
                           {item.maYeuCauHienThi}
                           <span className="mt-0.5 block font-sans text-[11px] font-normal text-slate-500">
                             {formatDate(item.ngayGui)}
@@ -811,11 +812,11 @@ export default function StudentExceptionRequestsPage() {
                           <div className="font-semibold text-slate-900">
                             {item.tenLoaiNgoaiLe}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-sm text-slate-500">
                             {item.maDeTaiHienThi} · {item.tenDeTai}
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-xs">
+                        <td className="px-3 py-3 text-sm">
                           <div className="text-slate-600">
                             <strong>Trước:</strong> {item.tomTatTruoc}
                           </div>
@@ -829,7 +830,7 @@ export default function StudentExceptionRequestsPage() {
                         <td className="px-3 py-3 text-right">
                           <button
                             type="button"
-                            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100"
                             onClick={() => void openDetail(item.maYeuCau)}
                           >
                             Xem
@@ -860,7 +861,7 @@ export default function StudentExceptionRequestsPage() {
             <div className="space-y-4 text-sm">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-blue-700">
+                  <span className="text-sm font-bold text-blue-700">
                     {selectedDetail.yeuCau.maYeuCauHienThi} · {selectedDetail.yeuCau.tenLoaiNgoaiLe}
                   </span>
                   <StatusBadge status={selectedDetail.yeuCau.trangThai} />
@@ -868,21 +869,21 @@ export default function StudentExceptionRequestsPage() {
                 <p className="mt-1.5 font-semibold text-slate-900">
                   {selectedDetail.yeuCau.maDeTaiHienThi} — {selectedDetail.yeuCau.tenDeTai}
                 </p>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-sm text-slate-600">
                   Người gửi: <strong>{selectedDetail.yeuCau.tenNguoiGui}</strong> ({selectedDetail.yeuCau.vaiTroNguoiGui}) · Ngày gửi: {formatDate(selectedDetail.yeuCau.ngayGui)}
                 </p>
-                <p className="mt-2 rounded bg-white p-2 text-xs text-slate-700 border border-slate-200">
+                <p className="mt-2 rounded bg-white p-2 text-sm text-slate-700 border border-slate-200">
                   <strong>Lý do yêu cầu:</strong> {selectedDetail.yeuCau.lyDo}
                 </p>
               </div>
 
               {/* Bảng so sánh Trước và Sau */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-600">
                   Bảng so sánh giá trị Trước và Sau
                 </h3>
                 <div className="overflow-hidden rounded-lg border border-slate-200">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-100 font-semibold text-slate-700">
                         <th className="px-2.5 py-2">Trường thông tin</th>
@@ -910,7 +911,7 @@ export default function StudentExceptionRequestsPage() {
               </div>
 
               {/* Trạng thái khóa và phản hồi của Khoa */}
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1.5">
                 <div>
                   <strong>Cơ chế xử lý của Khoa:</strong> {selectedDetail.yeuCau.phamViMoKhoa}
                 </div>
@@ -933,7 +934,7 @@ export default function StudentExceptionRequestsPage() {
               </div>
 
               <details className="rounded-lg border border-slate-200 p-3">
-                <summary className="cursor-pointer text-xs font-semibold text-slate-700">
+                <summary className="cursor-pointer text-sm font-semibold text-slate-700">
                   Nhật ký hệ thống Giá trị Trước &amp; Sau ({selectedDetail.lichSuNhatKy.length})
                 </summary>
                 <div className="mt-2">

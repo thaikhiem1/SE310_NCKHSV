@@ -26,7 +26,7 @@ test('ISS-28 policy and service support all 6 exception types, temporary unlock 
     assert.ok(policy.includes(`"${kind}"`), `Missing exception kind ${kind} in TopicExceptionPolicy`)
   }
 
-  assert.match(policy, /NextTopicStatus:\s*"Rut"/)
+  assert.match(policy, /NextTopicStatus:\s*[\w.]*TrangThaiDeTai\.Rut/)
   assert.match(policy, /CreateAcademicBan:\s*false/)
   assert.match(policy, /RelockGroupAndSupervisor:\s*true/)
 
@@ -49,16 +49,16 @@ test('ISS-28 SV15, K03, and S04 frontend pages are wired in AppRoutes and render
   assert.match(routes, /\/khoa\/approvals\/registration-restrictions/)
   assert.match(routes, /\/topics\/:topicId/)
 
-  assert.match(sv15, /Yêu cầu ngoại lệ sau khi khóa \(SV15\)/)
+  assert.match(sv15, /Yêu cầu ngoại lệ sau khi khóa/)
   assert.match(sv15, /Bảng so sánh giá trị Trước và Sau/)
 
-  assert.match(k03, /Xử lý ngoại lệ &amp; Hạn chế đăng ký \(K03\)/)
+  assert.match(k03, /Xử lý ngoại lệ &amp; Hạn chế đăng ký/)
   assert.match(k03, /So sánh giá trị Trước và Sau khi áp dụng/)
   assert.match(k03, /Phê duyệt &amp; Khóa lại/)
   assert.match(k03, /Từ chối yêu cầu/)
 
-  assert.match(s04, /Chi tiết đề tài nghiên cứu \(S04\)/)
-  assert.match(s04, /Gửi yêu cầu ngoại lệ cho đề tài \(S04\)/)
+  assert.match(s04, /Chi tiết đề tài nghiên cứu/)
+  assert.match(s04, /Gửi yêu cầu ngoại lệ cho đề tài/)
   assert.match(gvPage, /Gửi yêu cầu ngoại lệ sau khi đề tài đã khóa/)
 })
 

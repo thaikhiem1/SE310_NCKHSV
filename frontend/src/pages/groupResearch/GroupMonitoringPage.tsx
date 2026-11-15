@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { groupResearchService, type Group, type Proposal, type Capacity, type RoundChoice } from '../../services/groupResearchService'
 import { field, secondary, panel, problem } from './shared'
+import { topicStatusLabel } from '../../utils/topicDisplay'
 
 export default function GroupMonitoringPage() {
   const [rounds, setRounds] = useState<RoundChoice[]>([])
@@ -36,7 +37,7 @@ export default function GroupMonitoringPage() {
       <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50"><tr><th className="p-3">Giảng viên</th><th className="p-3">Giới hạn</th><th className="p-3">Đã nhận</th><th className="p-3">Chờ duyệt</th><th className="p-3">Còn lại</th></tr></thead><tbody>{capacities.map(c => <tr key={c.maGiangVien} className="border-t"><td className="p-3">{c.hoTen}</td><td className="p-3">{c.gioiHan}</td><td className="p-3">{c.daNhan}</td><td className="p-3">{c.dangChoDuyet}</td><td className="p-3">{c.conLai}</td></tr>)}</tbody></table></div>
     </div>
     <div className={panel}><h2 className="mb-3 font-semibold">Đề xuất</h2>
-      <ul className="divide-y text-sm">{proposals.map(p => <li key={p.maDeTai} className="flex flex-wrap justify-between gap-2 py-2"><span>{p.tenDeTai} · Nhóm #{p.maNhom}</span><span className="text-pending">{p.trangThai} · {p.tenGVHD}</span></li>)}</ul>
+      <ul className="divide-y text-sm">{proposals.map(p => <li key={p.maDeTai} className="flex flex-wrap justify-between gap-2 py-2"><span>{p.tenDeTai} · Nhóm #{p.maNhom}</span><span className="text-pending">{topicStatusLabel(p.trangThai)} · {p.tenGVHD}</span></li>)}</ul>
       {proposals.length === 0 && <p className="text-sm text-pending">Chưa có đề xuất.</p>}
     </div>
   </div>

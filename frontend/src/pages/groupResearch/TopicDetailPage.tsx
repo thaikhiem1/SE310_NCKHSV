@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   groupResearchService,
   type Group,
@@ -8,6 +8,9 @@ import {
   type ProposalVersion,
 } from '../../services/groupResearchService'
 import { topicExceptionService } from '../../services/topicExceptionService'
+import TopicProgress from '../../components/topics/TopicProgress'
+import TopicStatusBadge from '../../components/topics/TopicStatusBadge'
+import { memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
 import type {
   CreateTopicExceptionPayload,
   EligibleExceptionTopic,
@@ -30,6 +33,10 @@ type DetailTab = 'overview' | 'members' | 'versions' | 'exceptions' | 'history'
 export default function TopicDetailPage() {
   const { topicId: rawTopicId } = useParams<{ topicId: string }>()
   const topicId = Number(rawTopicId ?? 0)
+  const navigate = useNavigate()
+  const location = useLocation()
+  // Quay về trang trước; nếu mở thẳng bằng đường dẫn (không có trang trước) thì về trang chủ của vai trò.
+  const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/', { replace: true }))
 
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [group, setGroup] = useState<Group | null>(null)
@@ -191,11 +198,12 @@ export default function TopicDetailPage() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">
-            Chi tiết đề tài nghiên cứu (S04)
-          </h1>
-          <p className="text-sm text-pending">
-            Thông tin tổng quan, thành viên nhóm, phiên bản, yêu cầu ngoại lệ sau khóa và lịch sử xét duyệt
+          <button type="button" onClick={goBack} className="mb-1 text-base font-medium text-primary hover:underline">
+            &larr; Quay lại
+          </button>
+          <h1 className="text-2xl font-bold text-slate-900">Chi tiết đề tài nghiên cứu</h1>
+          <p className="text-base text-pending">
+            Tiến trình, thành viên nhóm, các phiên bản, yêu cầu ngoại lệ sau khóa và lịch sử xét duyệt
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -228,14 +236,15 @@ export default function TopicDetailPage() {
           <section className={`${panel} space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-blue-100 px-2.5 py-0.5 font-mono text-xs font-bold text-blue-800">
-                  DT-{String(proposal.maDeTai).padStart(3, '0')}
+                <span className="rounded bg-blue-100 px-3 py-1 text-sm font-bold text-blue-800">
+                  Mã đề tài {topicCode(proposal.maDeTai)}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
-                  Trạng thái: {proposal.trangThai}
+                <TopicStatusBadge status={proposal.trangThai} />
+                <span className="rounded-full border border-slate-200 bg-white px-3 py-0.5 text-sm font-medium text-slate-700">
+                  {sourceLabel(proposal.nguonDeXuat)}
                 </span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  className={`rounded-full px-3 py-0.5 text-sm font-semibold ${
                     proposal.khoaNhomVaGVHD
                       ? 'bg-emerald-100 text-emerald-900'
                       : 'bg-amber-100 text-amber-900'
@@ -246,7 +255,7 @@ export default function TopicDetailPage() {
                     : 'Chưa khóa Nhóm & GVHD'}
                 </span>
               </div>
-              {proposal.khoaNhomVaGVHD && proposal.trangThai === 'DaDuyet' && (
+              {proposal.khoaNhomVaGVHD && proposal.trangThai === 'ChoNopDeCuong' && eligibleTopic && (
                 <button
                   type="button"
                   className={primary}
@@ -257,9 +266,9 @@ export default function TopicDetailPage() {
               )}
             </div>
 
-            <h2 className="text-lg font-bold text-slate-900">{proposal.tenDeTai}</h2>
+            <h2 className="text-xl font-bold text-slate-900">{proposal.tenDeTai}</h2>
 
-            <div className="grid gap-3 rounded-lg bg-slate-50 p-3 text-xs sm:grid-cols-4">
+            <div className="grid gap-4 rounded-lg bg-slate-50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <span className="text-slate-500 block">Nhóm nghiên cứu</span>
                 <strong className="text-slate-900">
@@ -275,30 +284,37 @@ export default function TopicDetailPage() {
                 <strong className="text-slate-900">{proposal.tenGVHD}</strong>
               </div>
               <div>
-                <span className="text-slate-500 block">Phiên bản &amp; Trùng lặp</span>
+                <span className="text-slate-500 block">Phiên bản và mức trùng lặp</span>
                 <strong className="text-slate-900">
-                  v{proposal.soPhienBan} ({proposal.tyLeTrungLapCaoNhat ?? 0}%)
+                  Phiên bản {proposal.soPhienBan} · trùng lặp {proposal.tyLeTrungLapCaoNhat ?? 0}%
                 </strong>
               </div>
             </div>
           </section>
 
+          <TopicProgress
+            status={proposal.trangThai}
+            supervisorName={proposal.tenGVHD}
+            passedSupervisor={history.some((h) => h.hanhDong === 'GVHDChapNhan')}
+            locked={Boolean(proposal.khoaNhomVaGVHD)}
+          />
+
           {/* Navigation Tabs (S04) */}
           <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
             {(
               [
-                ['overview', 'Tổng quan'],
+                ['overview', 'Mô tả đề tài'],
                 ['members', `Thành viên (${group?.thanhVien.length ?? 0})`],
                 ['versions', `Phiên bản (${versions.length})`],
                 ['exceptions', `Yêu cầu ngoại lệ (${exceptions.length})`],
-                ['history', `Lịch sử & Nhật ký (${history.length})`],
+                ['history', `Lịch sử hoạt động (${history.length})`],
               ] as Array<[DetailTab, string]>
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setActiveTab(key)}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-4 py-2.5 text-base font-semibold transition-colors ${
                   activeTab === key
                     ? 'bg-primary text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
@@ -325,8 +341,8 @@ export default function TopicDetailPage() {
                 </p>
               </div>
               {proposal.khoaNhomVaGVHD && (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-950">
-                  <strong>Quy định sau khi khóa đề tài (UC-14):</strong> Nhóm nghiên cứu và GVHD đã được khóa sau khi Khoa phê duyệt chính thức. Sinh viên hoặc Giảng viên hướng dẫn muốn thay đổi GVHD, đổi tên đề tài, đổi thành viên, đổi Chủ nhiệm hoặc rút đề tài cần gửi{' '}
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+                  <strong>Quy định sau khi khóa đề tài:</strong> Nhóm nghiên cứu và GVHD đã được khóa sau khi Khoa phê duyệt chính thức. Sinh viên hoặc Giảng viên hướng dẫn muốn thay đổi GVHD, đổi tên đề tài, đổi thành viên, đổi Chủ nhiệm hoặc rút đề tài cần gửi{' '}
                   <button
                     type="button"
                     className="font-bold underline"
@@ -349,7 +365,7 @@ export default function TopicDetailPage() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                    <tr className="border-b border-slate-200 bg-slate-50 text-sm font-semibold uppercase text-slate-600">
                       <th className="px-3 py-2">Họ tên</th>
                       <th className="px-3 py-2">MSSV</th>
                       <th className="px-3 py-2">Vai trò</th>
@@ -361,8 +377,8 @@ export default function TopicDetailPage() {
                     {group.thanhVien.map((m) => (
                       <tr key={m.maThanhVien}>
                         <td className="px-3 py-2.5 font-medium text-slate-900">{m.hoTen}</td>
-                        <td className="px-3 py-2.5 font-mono text-xs">{m.maSo}</td>
-                        <td className="px-3 py-2.5 text-xs">
+                        <td className="px-3 py-2.5 text-sm">{m.maSo}</td>
+                        <td className="px-3 py-2.5 text-sm">
                           {m.maSinhVien === group.maTruongNhom ? (
                             <span className="rounded bg-blue-100 px-2 py-0.5 font-semibold text-blue-800">
                               Chủ nhiệm đề tài
@@ -371,8 +387,8 @@ export default function TopicDetailPage() {
                             'Thành viên'
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-xs">{m.trangThai}</td>
-                        <td className="px-3 py-2.5 text-xs text-slate-500">
+                        <td className="px-3 py-2.5 text-sm">{memberStatusLabel(m.trangThai)}</td>
+                        <td className="px-3 py-2.5 text-sm text-slate-500">
                           {formatDate(m.ngayThamGia ?? m.ngayMoi)}
                         </td>
                       </tr>
@@ -393,7 +409,7 @@ export default function TopicDetailPage() {
                 {versions.map((v) => (
                   <div
                     key={v.maPhienBan}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"
+                    className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1"
                   >
                     <div className="flex items-center justify-between font-semibold text-slate-900">
                       <span>
@@ -422,23 +438,27 @@ export default function TopicDetailPage() {
               <section className={`${panel} space-y-4`}>
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Gửi yêu cầu ngoại lệ cho đề tài (S04)
+                    Gửi yêu cầu ngoại lệ cho đề tài
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm text-slate-500">
                     Giảng viên hướng dẫn hoặc Chủ nhiệm đề tài gửi yêu cầu thay đổi sau khi đề tài đã khóa để Khoa phê duyệt.
                   </p>
                 </div>
 
-                {!proposal.khoaNhomVaGVHD || proposal.trangThai !== 'DaDuyet' ? (
-                  <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 border border-amber-200">
-                    Đề tài hiện ở trạng thái <strong>{proposal.trangThai}</strong>. Quy trình ngoại lệ chỉ áp dụng cho đề tài đang ở trạng thái <code>DaDuyet</code> và đã khóa Nhóm &amp; GVHD.
+                {!proposal.khoaNhomVaGVHD || proposal.trangThai !== 'ChoNopDeCuong' ? (
+                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 border border-amber-200">
+                    Đề tài hiện ở trạng thái <strong>{statusInfo(proposal.trangThai).label}</strong>. Yêu cầu ngoại lệ chỉ áp dụng cho đề tài đã được Khoa duyệt ({statusInfo('ChoNopDeCuong').label}) và đã khóa nhóm, GVHD.
+                  </p>
+                ) : !eligibleTopic ? (
+                  <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700 border border-slate-200">
+                    Bạn chỉ có thể xem đề tài này. Yêu cầu ngoại lệ do nhóm trưởng, thành viên nhóm hoặc giảng viên hướng dẫn hiện tại gửi.
                   </p>
                 ) : (
                   <div className="space-y-3">
                     <label className="block text-sm font-medium text-slate-700">
                       Loại yêu cầu ngoại lệ <span className="text-red-600">*</span>
                       <select
-                        aria-label="Chọn loại yêu cầu ngoại lệ trên S04"
+                        aria-label="Chọn loại yêu cầu ngoại lệ"
                         className={field}
                         value={kind}
                         onChange={(e) => setKind(e.target.value as TopicExceptionKind)}
@@ -632,9 +652,9 @@ export default function TopicDetailPage() {
                   </h3>
                   <Link
                     to="/sinhvien/exception-requests"
-                    className="text-xs font-medium text-blue-700 hover:underline"
+                    className="text-sm font-medium text-blue-700 hover:underline"
                   >
-                    Màn SV15
+                    Xem tất cả yêu cầu ngoại lệ
                   </Link>
                 </div>
                 {exceptions.length === 0 ? (
@@ -646,14 +666,14 @@ export default function TopicDetailPage() {
                     {exceptions.map((ex) => (
                       <div
                         key={ex.maYeuCau}
-                        className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5"
+                        className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-blue-800">
+                          <span className="font-bold text-blue-800">
                             {ex.maYeuCauHienThi} · {ex.tenLoaiNgoaiLe}
                           </span>
                           <span className="rounded-full bg-white px-2 py-0.5 font-semibold border border-slate-200">
-                            {ex.trangThai}
+                            {requestStatusInfo(ex.trangThai).label}
                           </span>
                         </div>
                         <p className="text-slate-600">

@@ -4,6 +4,7 @@ import { groupResearchService, type Proposal, type Group, type Capacity, type Hi
 import { topicExceptionService } from '../../services/topicExceptionService'
 import type { TopicExceptionItem, TopicExceptionKind } from '../../types/topicException'
 import { field, primary, secondary, danger, panel, problem, History } from './shared'
+import { memberStatusLabel, requestStatusInfo, topicStatusLabel } from '../../utils/topicDisplay'
 
 export default function SupervisorApprovalPage() {
   const [items, setItems] = useState<Proposal[]>([])
@@ -99,32 +100,32 @@ export default function SupervisorApprovalPage() {
         {loading && <p className="text-sm text-pending">Đang tải...</p>}
         {!loading && items.length === 0 && <p className="text-sm text-pending">Chưa có đề xuất.</p>}
         <div className="space-y-2">{items.map(p => <button key={p.maDeTai} onClick={() => void choose(p)} className={`block w-full rounded-lg border p-3 text-left text-sm ${selected?.maDeTai === p.maDeTai ? 'border-primary bg-blue-50' : 'border-slate-200'}`}>
-          <span className="block font-semibold">{p.tenDeTai}</span><span className="block text-pending">{p.trangThai} · Nhóm #{p.maNhom}</span>
+          <span className="block font-semibold">{p.tenDeTai}</span><span className="block text-pending">{topicStatusLabel(p.trangThai)} · Nhóm #{p.maNhom}</span>
         </button>)}</div>
       </aside>
       <section className={`${panel} space-y-4`}>
         {!selected ? <p className="text-sm text-pending">Chọn đề xuất để xem thành viên và xử lý.</p> : <>
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <div><h2 className="text-lg font-semibold">{selected.tenDeTai}</h2><p className="text-sm text-pending">Nhóm #{selected.maNhom} · Đợt #{selected.maDot} · {selected.trangThai}</p></div>
-            <Link to={`/topics/${selected.maDeTai}`} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100">Mở trang chi tiết đề tài (S04) &rarr;</Link>
+            <div><h2 className="text-lg font-semibold">{selected.tenDeTai}</h2><p className="text-sm text-pending">Nhóm #{selected.maNhom} · Đợt #{selected.maDot} · {topicStatusLabel(selected.trangThai)}</p></div>
+            <Link to={`/topics/${selected.maDeTai}`} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-800 hover:bg-blue-100">Mở trang chi tiết đề tài &rarr;</Link>
           </div>
-          {selected.khoaNhomVaGVHD && <p className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>}
-          {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
+          {selected.khoaNhomVaGVHD && <p className="rounded-lg bg-emerald-50 p-2.5 text-sm font-medium text-emerald-800">Đề tài đã được Khoa phê duyệt chính thức. Nhóm và GVHD đã được khóa.</p>}
+          {selected.ghiChuXetDuyet && <p className="rounded-lg bg-amber-50 p-2.5 text-sm text-amber-900"><strong>Ghi chú xét duyệt gần nhất:</strong> {selected.ghiChuXetDuyet}</p>}
           <p className="whitespace-pre-wrap text-sm">{selected.moTa || 'Chưa có mô tả'}</p>
           <p className="whitespace-pre-wrap text-sm"><strong>Mục tiêu:</strong> {selected.mucTieu || 'Chưa có'}</p>
           {group && <div className="border-t pt-3"><h3 className="mb-2 font-semibold">Thành viên nhóm ({group.soThanhVien}/{group.toiDa}, tối thiểu {group.toiThieu})</h3>
             {group.soThanhVien < group.toiThieu && <p role="alert" className="mb-2 rounded-md bg-amber-50 p-2 text-sm text-amber-800">Nhóm còn thiếu {group.toiThieu - group.soThanhVien} thành viên đã xác nhận. Chưa thể chấp nhận hướng dẫn.</p>}
-            <ul className="space-y-1 text-sm">{group.thanhVien.map(m => <li key={m.maThanhVien}>{m.hoTen} · {m.maSo} · {m.trangThai}</li>)}</ul>
+            <ul className="space-y-1 text-sm">{group.thanhVien.map(m => <li key={m.maThanhVien}>{m.hoTen} · {m.maSo} · {memberStatusLabel(m.trangThai)}</li>)}</ul>
           </div>}
-          {capacity && <div className="rounded-lg bg-slate-50 p-3 text-sm">Giới hạn hướng dẫn trong đợt: <strong>{capacity.gioiHan}</strong> · Đã nhận: {capacity.daNhan} · Chờ duyệt: {capacity.dangChoDuyet} · Chưa giữ chỗ: {capacity.conLai}<p className="mt-1 text-xs text-slate-600">Đề tài chờ GVHD đang giữ chỗ tạm thời; khi chấp nhận, suất đó chuyển sang Đã nhận. Đề tài GV chỉ mới công bố không tính hạn mức.</p></div>}
-          {(selected.trangThai === 'ChoGVHDXacNhan' || selected.trangThai === 'ChoGVHD') && <div className="space-y-3 border-t pt-4">
+          {capacity && <div className="rounded-lg bg-slate-50 p-3 text-sm">Giới hạn hướng dẫn trong đợt: <strong>{capacity.gioiHan}</strong> · Đã nhận: {capacity.daNhan} · Chờ duyệt: {capacity.dangChoDuyet} · Chưa giữ chỗ: {capacity.conLai}<p className="mt-1 text-sm text-slate-600">Đề tài chờ GVHD đang giữ chỗ tạm thời; khi chấp nhận, suất đó chuyển sang Đã nhận. Đề tài GV chỉ mới công bố không tính hạn mức.</p></div>}
+          {selected.trangThai === 'ChoGVHD' && <div className="space-y-3 border-t pt-4">
             <label className="block text-sm">Lý do/ghi chú khi xét duyệt
               <textarea className={field} maxLength={2000} rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="Bắt buộc nếu từ chối hoặc chấp nhận đề tài có cảnh báo tương đồng" />
             </label>
             <div className="flex flex-wrap gap-2"><button disabled={working || (group !== null && group.soThanhVien < group.toiThieu)} className={primary} onClick={() => void decide(true)}>Chấp nhận hướng dẫn</button>
               <button disabled={working || !reason.trim()} className={danger} onClick={() => void decide(false)}>Từ chối đề xuất</button></div>
           </div>}
-          {selected.trangThai === 'KhoaYeuCauSua' && <div className="space-y-3 border-t pt-4">
+          {selected.trangThai === 'CanSuaDeXuat' && <div className="space-y-3 border-t pt-4">
             <h3 className="font-semibold text-sm">Chỉnh sửa & nộp lại theo yêu cầu của Khoa</h3>
             <label className="block text-sm">Tên đề tài <span className="text-red-600">*</span><input className={field} maxLength={300} value={resubmitForm.tenDeTai} onChange={e => setResubmitForm(f => ({ ...f, tenDeTai: e.target.value }))} /></label>
             <label className="block text-sm">Mô tả<textarea className={field} rows={2} maxLength={5000} value={resubmitForm.moTa} onChange={e => setResubmitForm(f => ({ ...f, moTa: e.target.value }))} /></label>
@@ -141,8 +142,8 @@ export default function SupervisorApprovalPage() {
               finally { setWorking(false) }
             }}>Nộp lại cho Khoa duyệt</button>
           </div>}
-          {selected.khoaNhomVaGVHD && selected.trangThai === 'DaDuyet' && <div className="space-y-3 border-t pt-4">
-            <h3 className="font-semibold text-sm">Gửi yêu cầu ngoại lệ sau khi đề tài đã khóa (UC-14 / S04)</h3>
+          {selected.khoaNhomVaGVHD && selected.trangThai === 'ChoNopDeCuong' && <div className="space-y-3 border-t pt-4">
+            <h3 className="font-semibold text-sm">Gửi yêu cầu ngoại lệ sau khi đề tài đã khóa</h3>
             <label className="block text-sm">Loại yêu cầu ngoại lệ
               <select className={field} value={exceptionForm.loaiNgoaiLe} onChange={e => setExceptionForm(f => ({ ...f, loaiNgoaiLe: e.target.value as TopicExceptionKind }))}>
                 <option value="DoiGVHD">Đổi giảng viên hướng dẫn (GVHD)</option>
@@ -185,9 +186,9 @@ export default function SupervisorApprovalPage() {
               finally { setWorking(false) }
             }}>Gửi yêu cầu ngoại lệ cho Khoa</button>
             {exceptions.length > 0 && <div className="space-y-1.5 pt-2">
-              <p className="text-xs font-semibold text-slate-700">Yêu cầu ngoại lệ của đề tài ({exceptions.length}):</p>
-              {exceptions.map(ex => <div key={ex.maYeuCau} className="rounded border border-slate-200 bg-slate-50 p-2 text-xs">
-                <strong>{ex.maYeuCauHienThi} · {ex.tenLoaiNgoaiLe}</strong> — {ex.trangThai} · {ex.tomTatSau}
+              <p className="text-sm font-semibold text-slate-700">Yêu cầu ngoại lệ của đề tài ({exceptions.length}):</p>
+              {exceptions.map(ex => <div key={ex.maYeuCau} className="rounded border border-slate-200 bg-slate-50 p-2 text-sm">
+                <strong>{ex.maYeuCauHienThi} · {ex.tenLoaiNgoaiLe}</strong> — {requestStatusInfo(ex.trangThai).label} · {ex.tomTatSau}
               </div>)}
             </div>}
           </div>}

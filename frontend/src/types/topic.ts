@@ -8,6 +8,8 @@ export type TopicListItem = {
   trangThai: string
   daHuy: boolean
   coNhom: boolean
+  /** Người đăng hoặc đề xuất đề tài. */
+  nguoiDeXuat?: TopicSupervisor | null
 }
 
 export type TopicDetail = TopicListItem & {
@@ -50,12 +52,4 @@ export type CatalogueParams = {
   trangThai?: CatalogueGroupStatus
   page?: number
   pageSize?: number
-}
-
-export const TOPIC_STATUS_LABELS: Record<string, string> = {
-  GVDang: 'Giảng viên đăng',
-  ChoGVHD: 'Chờ GVHD duyệt',
-  ChoKhoa: 'Chờ Khoa duyệt',
-  ChoNopDeCuong: 'Chờ nộp đề cương',
-  BiTuChoi: 'Bị từ chối',
 }

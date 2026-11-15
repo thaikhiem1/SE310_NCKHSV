@@ -22,8 +22,9 @@ import {
   statusLabel,
   warning,
 } from './shared'
+import { memberStatusLabel, topicStatusShort } from '../../utils/topicDisplay'
 
-const isPendingFaculty = (status: string) => status === 'ChoKhoaDuyet' || status === 'ChoKhoa'
+const isPendingFaculty = (status: string) => status === 'ChoKhoa'
 
 export default function FacultyTopicApprovalPage() {
   const [rounds, setRounds] = useState<RoundChoice[]>([])
@@ -90,7 +91,7 @@ export default function FacultyTopicApprovalPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return topics.filter(item => {
-      if (statusFilter !== 'ALL' && !(statusFilter === 'ChoKhoaDuyet' ? isPendingFaculty(item.trangThai) : item.trangThai === statusFilter)) return false
+      if (statusFilter !== 'ALL' && !(item.trangThai === statusFilter)) return false
       if (!q) return true
       return (
         item.maDeTaiHienThi.toLowerCase().includes(q) ||
@@ -107,9 +108,9 @@ export default function FacultyTopicApprovalPage() {
     () => ({
       total: topics.length,
       pendingFaculty: topics.filter(t => isPendingFaculty(t.trangThai)).length,
-      revision: topics.filter(t => t.trangThai === 'KhoaYeuCauSua').length,
-      approved: topics.filter(t => t.trangThai === 'DaDuyet').length,
-      rejected: topics.filter(t => t.trangThai === 'TuChoi').length,
+      revision: topics.filter(t => t.trangThai === 'CanSuaDeXuat').length,
+      approved: topics.filter(t => t.trangThai === 'ChoNopDeCuong').length,
+      rejected: topics.filter(t => t.trangThai === 'BiTuChoi').length,
     }),
     [topics],
   )
@@ -249,7 +250,7 @@ export default function FacultyTopicApprovalPage() {
                 Kết quả duyệt hàng loạt từng đề tài ({batchResult.soThanhCong}/
                 {batchResult.tongSo} thành công)
               </h2>
-              <p className="text-xs text-slate-600">
+              <p className="text-sm text-slate-600">
                 Mỗi đề tài được xử lý độc lập; đề tài gặp lỗi không làm ảnh hưởng đến các đề tài
                 hợp lệ khác.
               </p>
@@ -263,7 +264,7 @@ export default function FacultyTopicApprovalPage() {
             </button>
           </div>
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 uppercase text-slate-600">
                 <tr>
                   <th className="p-2.5">Mã đề tài</th>
@@ -277,7 +278,7 @@ export default function FacultyTopicApprovalPage() {
               <tbody>
                 {batchResult.ketQua.map(item => (
                   <tr key={item.maDeTai} className="border-t">
-                    <td className="p-2.5 font-mono font-semibold">{item.maDeTaiHienThi}</td>
+                    <td className="p-2.5 font-semibold">{item.maDeTaiHienThi}</td>
                     <td className="p-2.5 font-medium text-slate-900">{item.tenDeTai}</td>
                     <td className="p-2.5">#{item.maNhom}</td>
                     <td className="p-2.5">
@@ -308,23 +309,23 @@ export default function FacultyTopicApprovalPage() {
       {/* Thống kê theo đợt */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-slate-500">Tổng đề tài trong đợt</p>
+          <p className="text-sm font-medium uppercase text-slate-500">Tổng đề tài trong đợt</p>
           <p className="mt-1 text-2xl font-bold text-slate-900">{counts.total}</p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-blue-700">Chờ Khoa duyệt</p>
+          <p className="text-sm font-medium uppercase text-blue-700">Chờ Khoa duyệt</p>
           <p className="mt-1 text-2xl font-bold text-blue-800">{counts.pendingFaculty}</p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-amber-800">Yêu cầu chỉnh sửa</p>
+          <p className="text-sm font-medium uppercase text-amber-800">Yêu cầu chỉnh sửa</p>
           <p className="mt-1 text-2xl font-bold text-amber-900">{counts.revision}</p>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-emerald-700">Đã duyệt & khóa</p>
+          <p className="text-sm font-medium uppercase text-emerald-700">Đã duyệt & khóa</p>
           <p className="mt-1 text-2xl font-bold text-emerald-800">{counts.approved}</p>
         </div>
         <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase text-rose-700">Bị từ chối</p>
+          <p className="text-sm font-medium uppercase text-rose-700">Bị từ chối</p>
           <p className="mt-1 text-2xl font-bold text-rose-800">{counts.rejected}</p>
         </div>
       </div>
@@ -359,11 +360,11 @@ export default function FacultyTopicApprovalPage() {
               onChange={e => setStatusFilter(e.target.value)}
             >
               <option value="ALL">Tất cả trạng thái</option>
-              <option value="ChoKhoaDuyet">Chờ Khoa duyệt</option>
-              <option value="KhoaYeuCauSua">Khoa yêu cầu chỉnh sửa</option>
-              <option value="DaDuyet">Đã duyệt chính thức</option>
-              <option value="TuChoi">Bị từ chối</option>
-              <option value="ChoGVHDXacNhan">Đang chờ GVHD xác nhận</option>
+              <option value="ChoKhoa">Chờ Khoa duyệt</option>
+              <option value="CanSuaDeXuat">Khoa yêu cầu chỉnh sửa</option>
+              <option value="ChoNopDeCuong">Đã duyệt chính thức</option>
+              <option value="BiTuChoi">Bị từ chối</option>
+              <option value="ChoGVHD">Đang chờ GVHD xác nhận</option>
             </select>
           </label>
 
@@ -422,7 +423,7 @@ export default function FacultyTopicApprovalPage() {
         <section className={`${panel} space-y-3`}>
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Danh sách đề tài ({filtered.length})</h2>
-            <span className="text-xs text-pending">Nhấn vào một dòng để xem hồ sơ chi tiết</span>
+            <span className="text-sm text-pending">Nhấn vào một dòng để xem hồ sơ chi tiết</span>
           </div>
 
           {loading ? (
@@ -432,7 +433,7 @@ export default function FacultyTopicApprovalPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+                <thead className="bg-slate-50 text-sm uppercase text-slate-600">
                   <tr>
                     <th className="w-10 p-3">Chọn</th>
                     <th className="p-3">Mã</th>
@@ -467,12 +468,12 @@ export default function FacultyTopicApprovalPage() {
                             className="h-4 w-4 rounded border-slate-300 disabled:opacity-40"
                           />
                         </td>
-                        <td className="whitespace-nowrap p-3 font-mono text-xs font-semibold text-slate-700">
+                        <td className="whitespace-nowrap p-3 text-sm font-semibold text-slate-700">
                           {item.maDeTaiHienThi}
                         </td>
                         <td className="p-3">
                           <div className="font-semibold text-slate-900">{item.tenDeTai}</div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
                             <span>
                               Nhóm #{item.maNhom} ({item.tenTruongNhom} · {item.soThanhVien} TV)
                             </span>
@@ -492,14 +493,15 @@ export default function FacultyTopicApprovalPage() {
                         <td className="p-3 text-slate-700">{item.tenGVHD}</td>
                         <td className="p-3">
                           <span
-                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(
+                            title={statusLabel(item.trangThai)}
+                            className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-semibold ${statusBadgeClass(
                               item.trangThai,
                             )}`}
                           >
-                            {statusLabel(item.trangThai)}
+                            {topicStatusShort(item.trangThai)}
                           </span>
                           {item.khoaNhomVaGVHD && (
-                            <span className="mt-1 block text-xs font-medium text-emerald-700">
+                            <span className="mt-1 block text-sm font-medium text-emerald-700">
                               Đã khóa Nhóm & GVHD
                             </span>
                           )}
@@ -526,20 +528,20 @@ export default function FacultyTopicApprovalPage() {
               <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-sm font-semibold text-slate-700">
                       {selected.maDeTaiHienThi}
                     </span>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadgeClass(
+                      className={`rounded-full border px-2.5 py-0.5 text-sm font-semibold ${statusBadgeClass(
                         selected.trangThai,
                       )}`}
                     >
                       {statusLabel(selected.trangThai)}
                     </span>
-                    <span className="text-xs text-pending">Phiên bản v{selected.soPhienBan}</span>
+                    <span className="text-sm text-pending">Phiên bản v{selected.soPhienBan}</span>
                   </div>
                   <h2 className="mt-2 text-lg font-bold text-slate-900">{selected.tenDeTai}</h2>
-                  <p className="mt-0.5 text-xs text-pending">
+                  <p className="mt-0.5 text-sm text-pending">
                     Nhóm #{selected.maNhom} · {selected.tenDot} · Nguồn:{' '}
                     {selected.nguonDeXuat === 'GV_DeXuat'
                       ? 'Giảng viên công bố'
@@ -552,7 +554,7 @@ export default function FacultyTopicApprovalPage() {
               {/* Trạng thái Khóa & Không gian làm việc */}
               <div className="grid gap-2 sm:grid-cols-3">
                 <div
-                  className={`rounded-lg border p-3 text-xs ${
+                  className={`rounded-lg border p-3 text-sm ${
                     selected.khoaNhomVaGVHD
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
                       : 'border-slate-200 bg-slate-50 text-slate-700'
@@ -565,7 +567,7 @@ export default function FacultyTopicApprovalPage() {
                       : 'Chưa khóa'}
                   </span>
                 </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
                   <span className="block font-semibold">Khóa Tên đề tài</span>
                   <span>
                     {selected.khoaTenDeTai
@@ -574,7 +576,7 @@ export default function FacultyTopicApprovalPage() {
                   </span>
                 </div>
                 <div
-                  className={`rounded-lg border p-3 text-xs ${
+                  className={`rounded-lg border p-3 text-sm ${
                     detail.khongGianLamViec.daKhoiTaoTaiLieu &&
                     detail.khongGianLamViec.daKhoiTaoBinhLuan
                       ? 'border-blue-200 bg-blue-50 text-blue-900'
@@ -592,7 +594,7 @@ export default function FacultyTopicApprovalPage() {
               </div>
 
               {selected.daLuuTru && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                   <strong>Trạng thái lưu trữ:</strong> Hồ sơ đề tài đã được lưu trữ kèm nhãn trạng
                   thái ({statusLabel(selected.trangThai)}) lúc {formatDate(selected.ngayLuuTru)},
                   không phát sinh lệnh cấm đăng ký.
@@ -654,19 +656,19 @@ export default function FacultyTopicApprovalPage() {
                   Thành viên nhóm #{detail.nhom.maNhom} ({detail.nhom.soThanhVien}/
                   {detail.nhom.toiDa}, tối thiểu {detail.nhom.toiThieu})
                 </h3>
-                <p className="mb-2 text-xs text-pending">
+                <p className="mb-2 text-sm text-pending">
                   Chủ nhiệm đề tài: <strong>{detail.nhom.tenTruongNhom}</strong>
                 </p>
                 <ul className="space-y-1">
                   {detail.nhom.thanhVien.map(m => (
                     <li
                       key={m.maThanhVien}
-                      className="flex items-center justify-between rounded bg-slate-50 px-3 py-1.5 text-xs"
+                      className="flex items-center justify-between rounded bg-slate-50 px-3 py-1.5 text-sm"
                     >
                       <span>
                         <strong>{m.hoTen}</strong> · {m.maSo}
                       </span>
-                      <span className="text-slate-600">{m.trangThai}</span>
+                      <span className="text-slate-600">{memberStatusLabel(m.trangThai)}</span>
                     </li>
                   ))}
                 </ul>
@@ -678,7 +680,7 @@ export default function FacultyTopicApprovalPage() {
                   <div>
                     GVHD: <strong>{detail.taiGVHD.hoTen}</strong>
                   </div>
-                  <div className="mt-1 text-xs text-slate-600">
+                  <div className="mt-1 text-sm text-slate-600">
                     Giới hạn hướng dẫn trong đợt: <strong>{detail.taiGVHD.gioiHan}</strong> · Đã
                     nhận: <strong>{detail.taiGVHD.daNhan}</strong> · Đang chờ GVHD duyệt:{' '}
                     <strong>{detail.taiGVHD.dangChoDuyet}</strong> · Còn lại:{' '}
@@ -738,12 +740,12 @@ export default function FacultyTopicApprovalPage() {
                 </summary>
                 <div className="mt-3 space-y-2">
                   {detail.phienBan.length === 0 ? (
-                    <p className="text-xs text-pending">Chưa có bản ghi phiên bản.</p>
+                    <p className="text-sm text-pending">Chưa có bản ghi phiên bản.</p>
                   ) : (
                     detail.phienBan.map(v => (
                       <div
                         key={v.maPhienBan}
-                        className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+                        className="space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm"
                       >
                         <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-800">
                           <span>

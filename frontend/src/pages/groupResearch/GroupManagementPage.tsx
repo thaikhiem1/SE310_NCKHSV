@@ -82,14 +82,14 @@ export default function GroupManagementPage() {
         <button disabled={busy || roundLoading || !withinRoundDates} className={primary} onClick={() => void action(() => groupResearchService.createGroup(roundId), 'Đã tạo nhóm mới.')}>+ Tạo nhóm</button>
         {!roundLoading && !activeRound && <p className="text-sm text-pending">Không có đợt đang kích hoạt để lập nhóm.</p>}
       </div>
-      <p className="mt-2 text-xs text-pending">Chỉ có thể tạo nhóm trong thời hạn đăng ký đề tài.</p>
+      <p className="mt-2 text-sm text-pending">Chỉ có thể tạo nhóm trong thời hạn đăng ký đề tài.</p>
     </div>}
     <div className={`${panel} space-y-5`}>
         {loading && <p className="text-sm text-pending">Đang tải nhóm...</p>}
         {!selected ? <p className="text-sm text-pending">{activeRound ? 'Bạn chưa có nhóm trong đợt đang kích hoạt.' : 'Chưa có nhóm thuộc đợt đang kích hoạt.'}</p> : <>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div><h2 className="text-lg font-semibold">Nhóm #{selected.maNhom}</h2><p className="text-sm text-pending">Chủ nhiệm: {selected.tenTruongNhom} · {selected.tenDot}</p></div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">{selected.soThanhVien}/{selected.toiThieu} tối thiểu</span>
+            <span className="rounded-full bg-slate-100 px-3 py-1 text-sm">{selected.soThanhVien}/{selected.toiThieu} tối thiểu</span>
           </div>
           <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b bg-slate-50"><tr><th className="p-3">Sinh viên</th><th className="p-3">MSSV</th><th className="p-3">Trạng thái</th>{selected.maTruongNhom === user?.userId && <th className="p-3 text-right">Thao tác</th>}</tr></thead><tbody>
             {selected.thanhVien.map(m => <tr key={m.maThanhVien} className="border-b border-slate-100">
@@ -98,7 +98,7 @@ export default function GroupManagementPage() {
               <td className="p-3">{m.trangThai === 'DaVao' ? 'Đã tham gia' : 'Chờ xác nhận'}</td>
               {selected.maTruongNhom === user?.userId && <td className="p-3 text-right">
                 {m.trangThai === 'ChoXacNhan' ?
-                  <button type="button" disabled={busy} className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+                  <button type="button" disabled={busy} className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                     onClick={() => {
                       if (!window.confirm(`Hủy lời mời gửi đến ${m.hoTen} (${m.maSo})?`)) return
                       void action(() => groupResearchService.cancelInvitation(selected.maNhom, m.maThanhVien), 'Đã hủy lời mời, không cần Khoa phê duyệt.')
@@ -117,7 +117,7 @@ export default function GroupManagementPage() {
               </label>
               <button type="submit" className={primary} disabled={busy || !inviteCode.trim()}>Gửi lời mời</button>
             </form>
-            <p className="text-xs text-pending">Nhập đúng MSSV để gửi lời mời. Không cần tìm hoặc chọn từ danh sách; người được mời vẫn phải xác nhận tham gia.</p>
+            <p className="text-sm text-pending">Nhập đúng MSSV để gửi lời mời. Không cần tìm hoặc chọn từ danh sách; người được mời vẫn phải xác nhận tham gia.</p>
             <button className={danger} disabled={busy} onClick={() => { if (window.confirm('Xóa nhóm chưa có đề tài?')) void action(() => groupResearchService.deleteGroup(selected.maNhom), 'Đã xóa nhóm.') }}>Xóa nhóm</button>
           </section>}
           <section className="space-y-2 border-t pt-4">
@@ -138,11 +138,11 @@ export default function GroupManagementPage() {
               <textarea className={field} value={reason} onChange={e => setReason(e.target.value)} placeholder="Lý do rời nhóm" />
               <button className={secondary} disabled={busy || !reason.trim()} onClick={() => void action(() => groupResearchService.leave(selected.maNhom, reason), 'Đã gửi yêu cầu rời nhóm.')}>Yêu cầu rời nhóm</button>
             </div>}
-            <p className="text-xs text-pending">Thay đổi thành viên đã tham gia cần Khoa xét duyệt. Lời mời đang chờ xác nhận có thể hủy trực tiếp ở bảng thành viên.</p>
+            <p className="text-sm text-pending">Thay đổi thành viên đã tham gia cần Khoa xét duyệt. Lời mời đang chờ xác nhận có thể hủy trực tiếp ở bảng thành viên.</p>
           </section>
           {selected.maTruongNhom === user?.userId && <Link className="inline-block text-sm font-semibold text-primary hover:underline" to="/sinhvien/group-topic/proposals">Đề xuất đề tài cho nhóm</Link>}
           <details className="border-t pt-4"><summary className="cursor-pointer font-semibold" onClick={() => void groupResearchService.groupHistory(selected.maNhom).then(setHistory)}>Lịch sử nhóm</summary><div className="mt-3"><History items={history} /></div></details>
-          <p className="text-xs text-pending">Cập nhật: {formatDate(new Date().toISOString())}</p>
+          <p className="text-sm text-pending">Cập nhật: {formatDate(new Date().toISOString())}</p>
         </>}
     </div>
   </div>
