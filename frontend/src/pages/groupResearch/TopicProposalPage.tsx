@@ -170,7 +170,7 @@ export default function TopicProposalPage() {
         </section>
       )}
 
-      {isOwner && (proposal.trangThai === 'BiTuChoi' || proposal.trangThai === 'Rut') && (
+      {isOwner && (proposal.trangThai === 'BiTuChoi' || proposal.trangThai === 'Rut' || proposal.trangThai === 'DeCuongKhongDat') && (
         <section className={`${panel} space-y-3`}>
           <h2 className="text-lg font-semibold text-slate-900">Chọn đề tài khác</h2>
           <p className="text-base text-slate-700">

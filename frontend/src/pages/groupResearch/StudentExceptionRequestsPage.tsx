@@ -22,7 +22,7 @@ import {
   problem,
   secondary,
 } from './shared'
-import { topicStatusLabel } from '../../utils/topicDisplay'
+import { isLockedStatus, topicStatusLabel } from '../../utils/topicDisplay'
 
 const EXCEPTION_KINDS: Array<{
   value: TopicExceptionKind
@@ -705,7 +705,7 @@ export default function StudentExceptionRequestsPage() {
             <div className="flex justify-end">
               <button
                 type="button"
-                disabled={submitting || !reason.trim() || currentTopic?.trangThai !== 'ChoNopDeCuong'}
+                disabled={submitting || !reason.trim() || !isLockedStatus(currentTopic?.trangThai)}
                 className={primary}
                 onClick={() => void handleSubmitException()}
               >

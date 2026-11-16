@@ -22,7 +22,7 @@ import {
   statusLabel,
   warning,
 } from './shared'
-import { memberStatusLabel, topicStatusShort } from '../../utils/topicDisplay'
+import { isLockedStatus, memberStatusLabel, topicStatusShort } from '../../utils/topicDisplay'
 
 const isPendingFaculty = (status: string) => status === 'ChoKhoa'
 
@@ -91,7 +91,7 @@ export default function FacultyTopicApprovalPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return topics.filter(item => {
-      if (statusFilter !== 'ALL' && !(item.trangThai === statusFilter)) return false
+      if (statusFilter !== 'ALL' && !(statusFilter === 'LOCKED' ? isLockedStatus(item.trangThai) : item.trangThai === statusFilter)) return false
       if (!q) return true
       return (
         item.maDeTaiHienThi.toLowerCase().includes(q) ||
@@ -109,7 +109,7 @@ export default function FacultyTopicApprovalPage() {
       total: topics.length,
       pendingFaculty: topics.filter(t => isPendingFaculty(t.trangThai)).length,
       revision: topics.filter(t => t.trangThai === 'CanSuaDeXuat').length,
-      approved: topics.filter(t => t.trangThai === 'ChoNopDeCuong').length,
+      approved: topics.filter(t => isLockedStatus(t.trangThai)).length,
       rejected: topics.filter(t => t.trangThai === 'BiTuChoi').length,
     }),
     [topics],
@@ -362,7 +362,7 @@ export default function FacultyTopicApprovalPage() {
               <option value="ALL">Tất cả trạng thái</option>
               <option value="ChoKhoa">Chờ Khoa duyệt</option>
               <option value="CanSuaDeXuat">Khoa yêu cầu chỉnh sửa</option>
-              <option value="ChoNopDeCuong">Đã duyệt chính thức</option>
+              <option value="LOCKED">Đã duyệt chính thức</option>
               <option value="BiTuChoi">Bị từ chối</option>
               <option value="ChoGVHD">Đang chờ GVHD xác nhận</option>
             </select>

@@ -4,7 +4,7 @@ import { groupResearchService, type Proposal, type Group, type Capacity, type Hi
 import { topicExceptionService } from '../../services/topicExceptionService'
 import type { TopicExceptionItem, TopicExceptionKind } from '../../types/topicException'
 import { field, primary, secondary, danger, panel, problem, History } from './shared'
-import { memberStatusLabel, requestStatusInfo, topicStatusLabel } from '../../utils/topicDisplay'
+import { isLockedStatus, memberStatusLabel, requestStatusInfo, topicStatusLabel } from '../../utils/topicDisplay'
 
 export default function SupervisorApprovalPage() {
   const [items, setItems] = useState<Proposal[]>([])
@@ -142,7 +142,7 @@ export default function SupervisorApprovalPage() {
               finally { setWorking(false) }
             }}>Nộp lại cho Khoa duyệt</button>
           </div>}
-          {selected.khoaNhomVaGVHD && selected.trangThai === 'ChoNopDeCuong' && <div className="space-y-3 border-t pt-4">
+          {selected.khoaNhomVaGVHD && isLockedStatus(selected.trangThai) && <div className="space-y-3 border-t pt-4">
             <h3 className="font-semibold text-sm">Gửi yêu cầu ngoại lệ sau khi đề tài đã khóa</h3>
             <label className="block text-sm">Loại yêu cầu ngoại lệ
               <select className={field} value={exceptionForm.loaiNgoaiLe} onChange={e => setExceptionForm(f => ({ ...f, loaiNgoaiLe: e.target.value as TopicExceptionKind }))}>

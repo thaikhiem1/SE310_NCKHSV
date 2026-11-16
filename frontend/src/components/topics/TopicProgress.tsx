@@ -1,4 +1,4 @@
-import { buildStages, nextAction, statusInfo, TONE_CLASS, type Stage } from '../../utils/topicDisplay'
+import { buildOutlineSteps, buildStages, nextAction, statusInfo, TONE_CLASS, type Stage } from '../../utils/topicDisplay'
 import TopicStatusBadge from './TopicStatusBadge'
 
 type Props = {
@@ -6,6 +6,8 @@ type Props = {
   supervisorName?: string
   passedSupervisor: boolean
   locked: boolean
+  /** Ai đã trả đề cương về (khi đề tài ở trạng thái cần sửa đề cương); chưa có thì bỏ trống. */
+  outlineReturnedBy?: 'GVHD' | 'GVPB' | null
 }
 
 const DOT: Record<Stage['state'], string> = {
@@ -25,8 +27,9 @@ const LINE: Record<Stage['state'], string> = {
 const MARK: Record<Stage['state'], string> = { done: '✓', current: '●', upcoming: '', failed: '✕' }
 
 /** Tiến trình tổng quan của đề tài: các giai đoạn, giai đoạn hiện tại và bước tiếp theo. */
-export default function TopicProgress({ status, supervisorName, passedSupervisor, locked }: Props) {
+export default function TopicProgress({ status, supervisorName, passedSupervisor, locked, outlineReturnedBy }: Props) {
   const stages = buildStages(status, { passedSupervisor, locked })
+  const outlineSteps = buildOutlineSteps(status, outlineReturnedBy)
   const info = statusInfo(status)
   const finished = stages.filter(s => s.state === 'done').length
   const percent = Math.round((finished / stages.length) * 100)
@@ -78,6 +81,26 @@ export default function TopicProgress({ status, supervisorName, passedSupervisor
           </li>
         ))}
       </ol>
+
+      {outlineSteps.length > 0 && (
+        <div className="mt-6 rounded-lg bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-slate-700">Các bước của giai đoạn Đề cương</p>
+          <ol className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
+            {outlineSteps.map((step, index) => (
+              <li key={step.key} className="flex items-center gap-2">
+                {index > 0 && <span aria-hidden className="text-slate-300">&rsaquo;</span>}
+                <span className={`rounded-full border px-3 py-1 font-medium ${
+                  step.state === 'done' ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : step.state === 'current' ? 'border-primary bg-primary text-white'
+                      : step.state === 'failed' ? 'border-rose-200 bg-rose-50 text-rose-700'
+                        : 'border-slate-200 bg-white text-slate-500'}`}>
+                  {step.state === 'done' ? '✓ ' : step.state === 'failed' ? '✕ ' : ''}{step.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </section>
   )
 }

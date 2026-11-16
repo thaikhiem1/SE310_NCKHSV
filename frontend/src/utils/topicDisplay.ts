@@ -11,10 +11,30 @@ const STATUS: Record<string, StatusInfo> = {
   ChoKhoa: { label: 'Chờ Khoa duyệt', short: 'Chờ Khoa', hint: 'GVHD đã đồng ý, đang chờ Khoa phê duyệt.', tone: 'warning' },
   CanSuaDeXuat: { label: 'Cần chỉnh sửa', short: 'Cần sửa', hint: 'Khoa yêu cầu chỉnh sửa đề xuất rồi nộp lại.', tone: 'warning' },
   ChoNopDeCuong: { label: 'Đã duyệt, chờ nộp đề cương', short: 'Chờ đề cương', hint: 'Khoa đã duyệt, nhóm và GVHD đã khóa. Bước tiếp theo là nộp đề cương.', tone: 'success' },
+  ChoGVHDKiemTra: { label: 'Chờ GVHD kiểm tra đề cương', short: 'GVHD kiểm tra', hint: 'Nhóm đã nộp đề cương, đang chờ GVHD kiểm tra.', tone: 'warning' },
+  DeCuongCanSua: { label: 'Đề cương cần chỉnh sửa', short: 'Cần sửa đề cương', hint: 'Đề cương bị trả về, nhóm chỉnh sửa và nộp lại.', tone: 'warning' },
+  ChoPhanCongGVPB: { label: 'Chờ phân công phản biện', short: 'Chờ phân công', hint: 'GVHD đã xác nhận đề cương, chờ Khoa phân công giảng viên phản biện.', tone: 'warning' },
+  ChoPhanBien: { label: 'Đang phản biện đề cương', short: 'Đang phản biện', hint: 'Giảng viên phản biện đang xem xét đề cương.', tone: 'warning' },
+  ChoKhoaXacNhanDeCuong: { label: 'Chờ Khoa xác nhận đề cương', short: 'Khoa xác nhận', hint: 'Đã có kết quả phản biện, chờ Khoa xác nhận.', tone: 'warning' },
+  ChoXacNhanThucHien: { label: 'Đề cương đạt, chờ xác nhận thực hiện', short: 'Chờ xác nhận', hint: 'Đề cương đạt, chờ chủ nhiệm và GVHD xác nhận thực hiện.', tone: 'success' },
+  DangThucHien: { label: 'Đang thực hiện', short: 'Đang thực hiện', hint: 'Đề tài đang được thực hiện.', tone: 'success' },
+  DeCuongKhongDat: { label: 'Đề cương không đạt', short: 'Không đạt', hint: 'Đề cương không đạt, đề tài kết thúc.', tone: 'danger' },
   BiTuChoi: { label: 'Bị từ chối', short: 'Từ chối', hint: 'Đề tài không được chấp nhận.', tone: 'danger' },
   Rut: { label: 'Đã rút', short: 'Đã rút', hint: 'Đề tài đã được rút sau khi Khoa chấp thuận.', tone: 'danger' },
   DaHuy: { label: 'Đã hủy', short: 'Đã hủy', hint: 'Đề tài đã bị hủy.', tone: 'danger' },
 }
+
+/** Từ khi Khoa duyệt đến khi đang thực hiện: nhóm và GVHD đã khóa, ngoại lệ được phép (khớp TrangThaiDeTai.LockedStatuses ở backend). */
+export const LOCKED_STATUSES = [
+  'ChoNopDeCuong', 'ChoGVHDKiemTra', 'DeCuongCanSua', 'ChoPhanCongGVPB', 'ChoPhanBien',
+  'ChoKhoaXacNhanDeCuong', 'ChoXacNhanThucHien', 'DangThucHien',
+] as const
+export const TERMINAL_STATUSES = ['BiTuChoi', 'DeCuongKhongDat', 'Rut', 'DaHuy'] as const
+
+export const isLockedStatus = (status: string | null | undefined) =>
+  (LOCKED_STATUSES as readonly string[]).includes(status ?? '')
+export const isTerminalStatus = (status: string | null | undefined) =>
+  (TERMINAL_STATUSES as readonly string[]).includes(status ?? '')
 
 export const statusInfo = (status: string | null | undefined): StatusInfo =>
   STATUS[status ?? ''] ?? { label: status ?? '—', short: status ?? '—', hint: '', tone: 'neutral' }
@@ -110,7 +130,7 @@ const STAGES = [
 ] as const
 
 /**
- * Vị trí hiện tại trên 6 giai đoạn. Ba giai đoạn cuối chưa có trạng thái trong hệ thống nên luôn hiện là sắp tới.
+ * Vị trí hiện tại trên 6 giai đoạn. Giai đoạn Nghiệm thu chưa có trạng thái trong hệ thống nên luôn hiện là sắp tới.
  * Trạng thái kết thúc (từ chối, rút, hủy) đánh dấu giai đoạn mà đề tài dừng lại.
  */
 export function buildStages(status: string, opts: { passedSupervisor: boolean; locked: boolean }): Stage[] {
@@ -129,7 +149,19 @@ export function buildStages(status: string, opts: { passedSupervisor: boolean; l
       current = 2
       break
     case 'ChoNopDeCuong':
+    case 'ChoGVHDKiemTra':
+    case 'DeCuongCanSua':
+    case 'ChoPhanCongGVPB':
+    case 'ChoPhanBien':
+    case 'ChoKhoaXacNhanDeCuong':
+    case 'ChoXacNhanThucHien':
       current = 3
+      break
+    case 'DangThucHien':
+      current = 4
+      break
+    case 'DeCuongKhongDat':
+      failedAt = 3
       break
     case 'BiTuChoi':
       failedAt = opts.passedSupervisor ? 2 : 1
@@ -158,6 +190,14 @@ export function nextAction(status: string, supervisorName?: string): string {
     case 'ChoKhoa': return 'Chờ Khoa xem xét và phê duyệt.'
     case 'CanSuaDeXuat': return 'Nhóm chỉnh sửa theo yêu cầu của Khoa và nộp lại.'
     case 'ChoNopDeCuong': return 'Nhóm nộp đề cương để GVHD kiểm tra và chuyển phản biện.'
+    case 'ChoGVHDKiemTra': return `Chờ ${supervisorName ? `GVHD ${supervisorName}` : 'giảng viên hướng dẫn'} kiểm tra đề cương.`
+    case 'DeCuongCanSua': return 'Nhóm chỉnh sửa đề cương theo ý kiến nhận xét và nộp lại.'
+    case 'ChoPhanCongGVPB': return 'Chờ Khoa phân công giảng viên phản biện.'
+    case 'ChoPhanBien': return 'Chờ giảng viên phản biện nhận xét đề cương.'
+    case 'ChoKhoaXacNhanDeCuong': return 'Chờ Khoa xác nhận kết quả đề cương.'
+    case 'ChoXacNhanThucHien': return 'Chờ chủ nhiệm và GVHD lần lượt xác nhận thực hiện đề tài.'
+    case 'DangThucHien': return 'Đề tài đang được thực hiện.'
+    case 'DeCuongKhongDat': return 'Đề cương không đạt, đề tài kết thúc. Nhóm trưởng chọn đề tài khác để tiếp tục.'
     case 'BiTuChoi': return 'Đề tài không được chấp nhận. Nhóm trưởng chọn đề tài khác để tiếp tục.'
     case 'Rut': return 'Đề tài đã được rút. Không còn bước tiếp theo.'
     case 'DaHuy': return 'Đề tài đã bị hủy. Không còn bước tiếp theo.'
@@ -178,4 +218,43 @@ export function describeHistory(item: { hanhDong: string; lyDo: string | null })
   }
   if (raw && !/^[A-Za-z0-9_]+$/.test(raw)) return { title: raw, reason: null }
   return { title: actionLabel(item.hanhDong), reason: null }
+}
+
+export type OutlineStep = { key: string; label: string; state: StageState }
+
+const OUTLINE_STEPS = [
+  { key: 'nop', label: 'Nộp đề cương' },
+  { key: 'gvhd', label: 'GVHD kiểm tra' },
+  { key: 'phanCong', label: 'Phân công GVPB' },
+  { key: 'phanBien', label: 'Phản biện' },
+  { key: 'khoa', label: 'Khoa xác nhận' },
+  { key: 'thucHien', label: 'Xác nhận thực hiện' },
+] as const
+
+/**
+ * Các bước nhỏ của giai đoạn Đề cương. Trả về rỗng nếu đề tài không ở giai đoạn này.
+ * Đề cương bị trả về (DeCuongCanSua) quay lại bước nộp; dùng nguồn trả về để biết bước kế tiếp.
+ */
+export function buildOutlineSteps(status: string, returnedBy?: 'GVHD' | 'GVPB' | null): OutlineStep[] {
+  const index: Record<string, number> = {
+    ChoNopDeCuong: 0,
+    ChoGVHDKiemTra: 1,
+    DeCuongCanSua: 0,
+    ChoPhanCongGVPB: 2,
+    ChoPhanBien: 3,
+    ChoKhoaXacNhanDeCuong: 4,
+    ChoXacNhanThucHien: 5,
+  }
+  if (status === 'DangThucHien') return OUTLINE_STEPS.map(s => ({ ...s, state: 'done' as StageState }))
+  if (status === 'DeCuongKhongDat') {
+    return OUTLINE_STEPS.map((s, i) => ({ ...s, state: (i < 4 ? 'done' : i === 4 ? 'failed' : 'upcoming') as StageState }))
+  }
+  const current = index[status]
+  if (current === undefined) return []
+  // Đề cương bị GVPB trả về thì các bước trước phản biện đã xong; nhóm nộp lại rồi quay về phản biện.
+  const reached = status === 'DeCuongCanSua' && returnedBy === 'GVPB' ? 3 : current
+  return OUTLINE_STEPS.map((s, i) => ({
+    ...s,
+    state: (i < reached ? 'done' : i === current ? 'current' : 'upcoming') as StageState,
+  }))
 }
