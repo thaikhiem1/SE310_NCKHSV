@@ -232,7 +232,7 @@ const OUTLINE_STEPS = [
 ] as const
 
 /**
- * Các bước nhỏ của giai đoạn Đề cương. Trả về rỗng nếu đề tài không ở giai đoạn này.
+ * Các bước nhỏ của giai đoạn Đề cương. Trả về rỗng nếu đề tài không ở giai đoạn này (kể cả đã sang Thực hiện).
  * Đề cương bị trả về (DeCuongCanSua) quay lại bước nộp; dùng nguồn trả về để biết bước kế tiếp.
  */
 export function buildOutlineSteps(status: string, returnedBy?: 'GVHD' | 'GVPB' | null): OutlineStep[] {
@@ -245,7 +245,8 @@ export function buildOutlineSteps(status: string, returnedBy?: 'GVHD' | 'GVPB' |
     ChoKhoaXacNhanDeCuong: 4,
     ChoXacNhanThucHien: 5,
   }
-  if (status === 'DangThucHien') return OUTLINE_STEPS.map(s => ({ ...s, state: 'done' as StageState }))
+  // Đã sang giai đoạn Thực hiện thì đề cương đã xong: ẩn hàng bước, thanh giai đoạn phía trên đã đánh dấu Đề cương hoàn thành.
+  if (status === 'DangThucHien') return []
   if (status === 'DeCuongKhongDat') {
     return OUTLINE_STEPS.map((s, i) => ({ ...s, state: (i < 4 ? 'done' : i === 4 ? 'failed' : 'upcoming') as StageState }))
   }
