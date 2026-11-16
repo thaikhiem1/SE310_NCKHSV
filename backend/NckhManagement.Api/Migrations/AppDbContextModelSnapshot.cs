@@ -1479,11 +1479,13 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasKey("MaTaiLieu");
 
-                    b.HasIndex("MaDeTai");
-
                     b.HasIndex("MaNguoiNop");
 
                     b.HasIndex("MaTaiLieuThayThe");
+
+                    b.HasIndex("MaDeTai", "LoaiTaiLieu", "PhienBan")
+                        .IsUnique()
+                        .HasDatabaseName("uq_tailieu_detai_loai_phienban");
 
                     b.ToTable("tailieu", null, t =>
                         {
@@ -1798,11 +1800,15 @@ namespace NckhManagement.Api.Migrations
 
                     b.HasKey("MaVaiTro");
 
-                    b.HasIndex("MaDeTai");
-
                     b.HasIndex("MaGiangVien");
 
                     b.HasIndex("MaNguoiPhanCong");
+
+                    b.HasIndex(new[] { "MaDeTai" }, "IX_vaitrogiangvien_madetai");
+
+                    b.HasIndex(new[] { "MaDeTai" }, "uq_vaitrogiangvien_gvpb_hieuluc")
+                        .IsUnique()
+                        .HasFilter("loaivaitro = 'GVPB' AND ngayketthuc IS NULL");
 
                     b.ToTable("vaitrogiangvien", null, t =>
                         {

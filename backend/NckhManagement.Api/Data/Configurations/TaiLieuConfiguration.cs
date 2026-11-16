@@ -20,6 +20,11 @@ public class TaiLieuConfiguration : IEntityTypeConfiguration<TaiLieu>
 
         builder.HasKey(document => document.MaTaiLieu);
 
+        // Mỗi đề tài chỉ có một phiên bản số n của một loại tài liệu: hai lần nộp cùng lúc không được trùng số phiên bản.
+        builder.HasIndex(document => new { document.MaDeTai, document.LoaiTaiLieu, document.PhienBan })
+            .IsUnique()
+            .HasDatabaseName("uq_tailieu_detai_loai_phienban");
+
         builder.Property(document => document.MaTaiLieu)
             .HasColumnName("matailieu")
             .UseIdentityByDefaultColumn();

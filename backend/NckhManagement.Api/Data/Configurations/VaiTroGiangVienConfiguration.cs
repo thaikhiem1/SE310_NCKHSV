@@ -24,6 +24,13 @@ public class VaiTroGiangVienConfiguration : IEntityTypeConfiguration<VaiTroGiang
 
         builder.HasKey(assignment => assignment.MaVaiTro);
 
+        // Giữ chỉ mục thường theo đề tài (đã có từ trước) và thêm ràng buộc: mỗi đề tài chỉ có một GVPB đang hiệu lực.
+        // Hai chỉ mục cùng cột nên phải đặt tên riêng, nếu không EF gộp thành một.
+        builder.HasIndex(assignment => assignment.MaDeTai, "IX_vaitrogiangvien_madetai");
+        builder.HasIndex(assignment => assignment.MaDeTai, "uq_vaitrogiangvien_gvpb_hieuluc")
+            .IsUnique()
+            .HasFilter("loaivaitro = 'GVPB' AND ngayketthuc IS NULL");
+
         builder.Property(assignment => assignment.MaVaiTro)
             .HasColumnName("mavaitro")
             .UseIdentityByDefaultColumn();

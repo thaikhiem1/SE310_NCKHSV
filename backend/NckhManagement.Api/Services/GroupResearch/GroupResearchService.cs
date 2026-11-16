@@ -101,8 +101,10 @@ public sealed class GroupResearchService(
             x.MaDotBatDau != null)
             .Select(x => new
             {
-                x.SoDotBiCam, x.DotBatDau!.ThuTuKichHoat,
-                TenDot = x.DotPhatSinh.TenDot, x.DeTai.TenDeTai
+                x.SoDotBiCam,
+                x.DotBatDau!.ThuTuKichHoat,
+                TenDot = x.DotPhatSinh.TenDot,
+                x.DeTai.TenDeTai
             }).ToListAsync(ct);
         foreach (var ban in bans)
         {
@@ -149,7 +151,8 @@ public sealed class GroupResearchService(
                 "TuChoiLoiMoi" or "GVHDTuChoi" or "KhoaTuChoiDeTai" => HanhDongNhatKy.Reject,
                 _ => HanhDongNhatKy.Update
             },
-            LoaiThucThe = entity, MaThucThe = id,
+            LoaiThucThe = entity,
+            MaThucThe = id,
             GiaTriCu = previous is null ? null : JsonSerializer.Serialize(previous, Json),
             GiaTriMoi = JsonSerializer.Serialize(new { eventCode = action, payload = next }, Json),
             LyDo = reason is null ? action : $"{action}: {reason}",
@@ -161,11 +164,17 @@ public sealed class GroupResearchService(
     {
         db.ThongBaos.Add(new ThongBao
         {
-            MaNguoiDung = userId, LoaiThongBao = "NghiepVuNghienCuu",
-            KenhGui = KenhGuiThongBao.TrongHeThong, TieuDe = title,
-            NoiDung = content, LoaiDoiTuong = entity, MaDoiTuong = id,
-            TrangThaiGui = TrangThaiGuiThongBao.DaGui, DaDoc = false,
-            NgayGui = DateTimeOffset.UtcNow, NgayTao = DateTimeOffset.UtcNow
+            MaNguoiDung = userId,
+            LoaiThongBao = "NghiepVuNghienCuu",
+            KenhGui = KenhGuiThongBao.TrongHeThong,
+            TieuDe = title,
+            NoiDung = content,
+            LoaiDoiTuong = entity,
+            MaDoiTuong = id,
+            TrangThaiGui = TrangThaiGuiThongBao.DaGui,
+            DaDoc = false,
+            NgayGui = DateTimeOffset.UtcNow,
+            NgayTao = DateTimeOffset.UtcNow
         });
     }
 
@@ -212,8 +221,16 @@ public sealed class GroupResearchService(
     {
         var group = await db.NhomSinhViens.AsNoTracking()
             .Where(x => x.MaNhom == groupId && !x.DaXoa)
-            .Select(x => new { x.MaNhom, x.MaDot, x.MaTruongNhom, x.MaDeTai, x.DaXoa,
-                TenDot = x.DotDangKy.TenDot, TenTruongNhom = x.TruongNhom.HoTen })
+            .Select(x => new
+            {
+                x.MaNhom,
+                x.MaDot,
+                x.MaTruongNhom,
+                x.MaDeTai,
+                x.DaXoa,
+                TenDot = x.DotDangKy.TenDot,
+                TenTruongNhom = x.TruongNhom.HoTen
+            })
             .SingleOrDefaultAsync(ct) ?? throw Problem(404, "Không tìm thấy nhóm.");
         var rules = await db.CauHinhDots.AsNoTracking().Where(x => x.MaDot == group.MaDot)
             .Select(x => new { x.SoTVToiThieu, x.SoTVToiDa }).FirstOrDefaultAsync(ct)
@@ -243,9 +260,13 @@ public sealed class GroupResearchService(
         await db.SaveChangesAsync(ct);
         db.ThanhVienNhoms.Add(new ThanhVienNhom
         {
-            MaNhom = group.MaNhom, MaDot = round.MaDot, MaSinhVien = actor,
-            TrangThai = TrangThaiThanhVienNhom.DaVao, NgayMoi = now,
-            NgayThamGia = now, MaNguoiMoi = actor
+            MaNhom = group.MaNhom,
+            MaDot = round.MaDot,
+            MaSinhVien = actor,
+            TrangThai = TrangThaiThanhVienNhom.DaVao,
+            NgayMoi = now,
+            NgayThamGia = now,
+            MaNguoiMoi = actor
         });
         await ExpireOtherInvitesAsync(actor, round.MaDot, null, ct);
         Audit(actor, "TaoNhom", "NhomSinhVien", group.MaNhom, next: new { group.MaDot, group.MaTruongNhom });
@@ -294,8 +315,11 @@ public sealed class GroupResearchService(
             throw Problem(409, "Sinh viên đã tham gia hoặc đã được mời vào nhóm.");
         var invitation = new ThanhVienNhom
         {
-            MaDot = group.MaDot, MaNhom = groupId, MaSinhVien = request.MaSinhVien,
-            MaNguoiMoi = actor, TrangThai = TrangThaiThanhVienNhom.ChoXacNhan,
+            MaDot = group.MaDot,
+            MaNhom = groupId,
+            MaSinhVien = request.MaSinhVien,
+            MaNguoiMoi = actor,
+            TrangThai = TrangThaiThanhVienNhom.ChoXacNhan,
             NgayMoi = DateTimeOffset.UtcNow
         };
         db.ThanhVienNhoms.Add(invitation);
@@ -422,8 +446,12 @@ public sealed class GroupResearchService(
             throw Problem(409, "Bạn đã có yêu cầu thay đổi nhóm đang chờ xử lý.");
         var request = new YeuCau
         {
-            LoaiYeuCau = MemberChangeType, MaDot = group.MaDot, MaDeTai = group.MaDeTai,
-            MaNguoiGui = actor, LyDo = reason.Trim(), TrangThai = TrangThaiYeuCau.ChoDuyet,
+            LoaiYeuCau = MemberChangeType,
+            MaDot = group.MaDot,
+            MaDeTai = group.MaDeTai,
+            MaNguoiGui = actor,
+            LyDo = reason.Trim(),
+            TrangThai = TrangThaiYeuCau.ChoDuyet,
             NoiDungDeXuat = JsonSerializer.Serialize(new { maNhom = groupId, loaiThayDoi = kind, maSinhVien = studentId }, Json),
             NgayGui = DateTimeOffset.UtcNow
         };
@@ -539,7 +567,7 @@ public sealed class GroupResearchService(
                 db.NhomSinhViens.Any(g => g.MaDeTai == x.MaDeTai && !g.DaXoa) &&
                 x.DeTai.TrangThai != TrangThaiDeTai.NhapDeXuat && x.DeTai.TrangThai != TrangThaiDeTai.GVDang &&
                 x.DeTai.TrangThai != TrangThaiDeTai.ChoGVHD && x.DeTai.TrangThai != TrangThaiDeTai.BiTuChoi &&
-                x.DeTai.TrangThai != TrangThaiDeTai.Rut)
+                x.DeTai.TrangThai != TrangThaiDeTai.Rut && x.DeTai.TrangThai != TrangThaiDeTai.DeCuongKhongDat)
             .Select(x => x.MaDeTai).Distinct().CountAsync(ct);
         // Giữ chỗ: đề tài đã có nhóm và đã có dòng GVHD nhưng GVHD chưa xác nhận (ChoGVHD).
         // Mọi đường (GV đăng + nhóm đăng ký, SV nộp đề xuất) đều tạo dòng GVHD lúc giữ chỗ nên chỉ cần đếm một nguồn.
@@ -633,16 +661,23 @@ public sealed class GroupResearchService(
         // Có nhóm đăng ký thì mới tạo dòng GVHD (giữ chỗ hạn mức). GV đăng đề tài chưa có dòng này.
         db.VaiTroGiangViens.Add(new VaiTroGiangVien
         {
-            MaDeTai = topicId, MaGiangVien = topic.MaNguoiTao, LoaiVaiTro = LoaiVaiTroGiangVien.GVHD,
-            GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan, MaNguoiPhanCong = actor,
+            MaDeTai = topicId,
+            MaGiangVien = topic.MaNguoiTao,
+            LoaiVaiTro = LoaiVaiTroGiangVien.GVHD,
+            GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan,
+            MaNguoiPhanCong = actor,
             NgayPhanCong = DateTimeOffset.UtcNow
         });
         db.YeuCaus.Add(new YeuCau
         {
-            MaDot = topic.MaDot, MaDeTai = topicId, MaNguoiGui = actor,
-            LoaiYeuCau = ProposalRequestType, LyDo = "Đăng ký đề tài GV công bố",
+            MaDot = topic.MaDot,
+            MaDeTai = topicId,
+            MaNguoiGui = actor,
+            LoaiYeuCau = ProposalRequestType,
+            LyDo = "Đăng ký đề tài GV công bố",
             NoiDungDeXuat = JsonSerializer.Serialize(new SupervisorPayload(topic.MaNguoiTao), Json),
-            TrangThai = TrangThaiYeuCau.ChoDuyet, NgayGui = DateTimeOffset.UtcNow
+            TrangThai = TrangThaiYeuCau.ChoDuyet,
+            NgayGui = DateTimeOffset.UtcNow
         });
         Audit(actor, "DangKyDeTaiGV", "DeTai", topicId,
             next: new { group.MaNhom, MaGiangVien = topic.MaNguoiTao });
@@ -663,17 +698,28 @@ public sealed class GroupResearchService(
         var now = DateTimeOffset.UtcNow;
         var topic = new DeTai
         {
-            MaDot = group.MaDot, TenDeTai = request.TenDeTai.Trim(), MoTa = request.MoTa?.Trim(),
-            MucTieu = request.MucTieu?.Trim(), NguonDeXuat = NguonDeXuat.SV_DeXuat,
-            MaNguoiTao = actor, TrangThai = TrangThaiDeTai.NhapDeXuat, NgayTao = now, NgayCapNhat = now
+            MaDot = group.MaDot,
+            TenDeTai = request.TenDeTai.Trim(),
+            MoTa = request.MoTa?.Trim(),
+            MucTieu = request.MucTieu?.Trim(),
+            NguonDeXuat = NguonDeXuat.SV_DeXuat,
+            MaNguoiTao = actor,
+            TrangThai = TrangThaiDeTai.NhapDeXuat,
+            NgayTao = now,
+            NgayCapNhat = now
         };
         db.DeTais.Add(topic);
         await db.SaveChangesAsync(ct);
         group.MaDeTai = topic.MaDeTai;
         db.PhienBanDeTais.Add(new PhienBanDeTai
         {
-            MaDeTai = topic.MaDeTai, SoPhienBan = 1, TenDeTai = topic.TenDeTai,
-            MoTa = topic.MoTa, MucTieu = topic.MucTieu, MaNguoiSua = actor, NgaySua = now
+            MaDeTai = topic.MaDeTai,
+            SoPhienBan = 1,
+            TenDeTai = topic.TenDeTai,
+            MoTa = topic.MoTa,
+            MucTieu = topic.MucTieu,
+            MaNguoiSua = actor,
+            NgaySua = now
         });
         Audit(actor, "TaoDeXuat", "DeTai", topic.MaDeTai, next: new { topic.TenDeTai, group.MaNhom });
         await db.SaveChangesAsync(ct);
@@ -730,8 +776,12 @@ public sealed class GroupResearchService(
             .FirstOrDefaultAsync(ct);
         db.PhienBanDeTais.Add(new PhienBanDeTai
         {
-            MaDeTai = topicId, SoPhienBan = last + 1, TenDeTai = topic.TenDeTai,
-            MoTa = topic.MoTa, MucTieu = topic.MucTieu, MaNguoiSua = actor,
+            MaDeTai = topicId,
+            SoPhienBan = last + 1,
+            TenDeTai = topic.TenDeTai,
+            MoTa = topic.MoTa,
+            MucTieu = topic.MucTieu,
+            MaNguoiSua = actor,
             LyDoSua = request.LyDoSua?.Trim(),
             TyLeTrungLapCaoNhat = prevVersion?.TyLeTrungLapCaoNhat,
             ChiTietTrungLap = prevVersion?.ChiTietTrungLap,
@@ -795,15 +845,24 @@ public sealed class GroupResearchService(
         var now = DateTimeOffset.UtcNow;
         db.YeuCaus.Add(new YeuCau
         {
-            LoaiYeuCau = ProposalRequestType, MaDeTai = topicId, MaDot = group.MaDot,
-            MaNguoiGui = actor, LyDo = "Đề nghị hướng dẫn đề tài", TrangThai = TrangThaiYeuCau.ChoDuyet,
-            NoiDungDeXuat = JsonSerializer.Serialize(new SupervisorPayload(payload.MaGVHD), Json), NgayGui = now
+            LoaiYeuCau = ProposalRequestType,
+            MaDeTai = topicId,
+            MaDot = group.MaDot,
+            MaNguoiGui = actor,
+            LyDo = "Đề nghị hướng dẫn đề tài",
+            TrangThai = TrangThaiYeuCau.ChoDuyet,
+            NoiDungDeXuat = JsonSerializer.Serialize(new SupervisorPayload(payload.MaGVHD), Json),
+            NgayGui = now
         });
         // Nộp đề xuất là lúc giữ chỗ GVHD: tạo dòng GVHD ngay, tính vào "đang chờ" của hạn mức.
         db.VaiTroGiangViens.Add(new VaiTroGiangVien
         {
-            MaDeTai = topicId, MaGiangVien = payload.MaGVHD, LoaiVaiTro = LoaiVaiTroGiangVien.GVHD,
-            GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan, MaNguoiPhanCong = actor, NgayPhanCong = now
+            MaDeTai = topicId,
+            MaGiangVien = payload.MaGVHD,
+            LoaiVaiTro = LoaiVaiTroGiangVien.GVHD,
+            GiaiDoanPhanCong = GiaiDoanPhanCong.HuongDan,
+            MaNguoiPhanCong = actor,
+            NgayPhanCong = now
         });
         var version = await db.PhienBanDeTais.OrderByDescending(x => x.SoPhienBan)
             .FirstAsync(x => x.MaDeTai == topicId, ct);
@@ -1274,9 +1333,18 @@ public sealed class GroupResearchService(
         var topic = await db.DeTais.AsNoTracking().Where(x => x.MaDeTai == topicId)
             .Select(x => new
             {
-                x.MaDeTai, x.MaDot, x.TenDeTai, x.MoTa, x.MucTieu, x.TrangThai,
-                x.NguonDeXuat, x.MaNguoiTao, x.NgayTao,
-                x.KhoaNhomVaGVHD, x.KhoaTenDeTai, x.DaLuuTru
+                x.MaDeTai,
+                x.MaDot,
+                x.TenDeTai,
+                x.MoTa,
+                x.MucTieu,
+                x.TrangThai,
+                x.NguonDeXuat,
+                x.MaNguoiTao,
+                x.NgayTao,
+                x.KhoaNhomVaGVHD,
+                x.KhoaTenDeTai,
+                x.DaLuuTru
             })
             .SingleOrDefaultAsync(ct) ?? throw Problem(404, "Không tìm thấy đề xuất.");
         var group = await db.NhomSinhViens.AsNoTracking().Where(x => x.MaDeTai == topicId)

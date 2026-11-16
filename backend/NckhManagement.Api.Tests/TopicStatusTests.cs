@@ -59,4 +59,71 @@ public sealed class TopicStatusTests
     [InlineData("SV_DeXuat", "ChoNopDeCuong", false)]
     public void GroupMayReleaseOnlyFinishedOrRejectedDrafts(string source, string status, bool expected) =>
         Assert.Equal(expected, GroupResearchPolicy.CanReleaseTopic(source, status));
+
+    [Theory]
+    [InlineData("ChoNopDeCuong", true)]
+    [InlineData("ChoGVHDKiemTra", true)]
+    [InlineData("DeCuongCanSua", true)]
+    [InlineData("ChoPhanCongGVPB", true)]
+    [InlineData("ChoPhanBien", true)]
+    [InlineData("ChoKhoaXacNhanDeCuong", true)]
+    [InlineData("ChoXacNhanThucHien", true)]
+    [InlineData("DangThucHien", true)]
+    [InlineData("ChoKhoa", false)]
+    [InlineData("CanSuaDeXuat", false)]
+    [InlineData("BiTuChoi", false)]
+    [InlineData("DeCuongKhongDat", false)]
+    [InlineData("Rut", false)]
+    public void EveryStageFromApprovalToExecutionIsLocked(string status, bool locked) =>
+        Assert.Equal(locked, TrangThaiDeTai.IsLocked(status));
+
+    [Theory]
+    [InlineData("BiTuChoi", true)]
+    [InlineData("DeCuongKhongDat", true)]
+    [InlineData("Rut", true)]
+    [InlineData("ChoPhanBien", false)]
+    [InlineData("DangThucHien", false)]
+    public void TerminalStatusesAreFinal(string status, bool terminal) =>
+        Assert.Equal(terminal, TrangThaiDeTai.IsTerminal(status));
+
+    [Theory]
+    [InlineData("ChoPhanBien", true)]
+    [InlineData("ChoXacNhanThucHien", true)]
+    [InlineData("DangThucHien", true)]
+    [InlineData("DeCuongKhongDat", false)]
+    [InlineData("Rut", false)]
+    public void QuotaCountsOutlineStagesButNotFailedOnes(string status, bool counts) =>
+        Assert.Equal(counts, TrangThaiDeTai.CountsAsAccepted(status));
+
+    [Theory]
+    [InlineData("ChoPhanBien")]
+    [InlineData("ChoGVHDKiemTra")]
+    [InlineData("DangThucHien")]
+    public void ApprovedExceptionKeepsTheCurrentStatusInsteadOfResettingIt(string current)
+    {
+        // Ngoại lệ có thể được duyệt khi đề tài đang ở bất kỳ bước nào sau khóa; không được kéo về ChoNopDeCuong.
+        var outcome = TopicExceptionPolicy.ResolvePostApprovalLockState(
+            TopicExceptionPolicy.KindChangeTitle, previousLockGroupAndSupervisor: true, previousLockTitle: false, current);
+        Assert.Equal(current, outcome.NextTopicStatus);
+    }
+
+    [Fact]
+    public void WithdrawalStillEndsAsWithdrawnWhateverTheStage()
+    {
+        var outcome = TopicExceptionPolicy.ResolvePostApprovalLockState(
+            TopicExceptionPolicy.KindWithdrawTopic, previousLockGroupAndSupervisor: true, previousLockTitle: false, "ChoPhanBien");
+        Assert.Equal(TrangThaiDeTai.Rut, outcome.NextTopicStatus);
+    }
+
+    [Theory]
+    [InlineData("ChoPhanBien", true)]
+    [InlineData("DangThucHien", true)]
+    [InlineData("ChoKhoa", false)]
+    public void ExceptionsAreAcceptedInEveryLockedStage(string status, bool accepted) =>
+        Assert.Equal(accepted, TopicExceptionPolicy.CanTopicAcceptException(status, lockedGroupAndSupervisor: true, archived: false));
+
+    [Fact]
+    public void FailedOutlineCanBeReleasedByTheGroup() =>
+        Assert.True(GroupResearchPolicy.CanReleaseTopic("SV_DeXuat", TrangThaiDeTai.DeCuongKhongDat));
 }
+
