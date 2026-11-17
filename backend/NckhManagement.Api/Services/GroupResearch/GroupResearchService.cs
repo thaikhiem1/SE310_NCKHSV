@@ -228,8 +228,10 @@ public sealed class GroupResearchService(
                 x.MaTruongNhom,
                 x.MaDeTai,
                 x.DaXoa,
+                x.NgayTao,
                 TenDot = x.DotDangKy.TenDot,
-                TenTruongNhom = x.TruongNhom.HoTen
+                TenTruongNhom = x.TruongNhom.HoTen,
+                MaSoTruongNhom = x.TruongNhom.MaSo
             })
             .SingleOrDefaultAsync(ct) ?? throw Problem(404, "Không tìm thấy nhóm.");
         var rules = await db.CauHinhDots.AsNoTracking().Where(x => x.MaDot == group.MaDot)
@@ -241,9 +243,15 @@ public sealed class GroupResearchService(
             .Select(x => new GroupMemberView(x.MaThanhVien, x.MaSinhVien, x.SinhVien.HoTen,
                 x.SinhVien.MaSo, x.TrangThai.ToString(), x.NgayMoi, x.NgayThamGia))
             .ToArrayAsync(ct);
+        var joinedName = nameof(TrangThaiThanhVienNhom.DaVao);
+        // Chủ nhiệm luôn là thành viên: nếu dữ liệu thiếu dòng "Đã tham gia" của chủ nhiệm thì thêm vào danh sách hiển thị.
+        if (!members.Any(x => x.MaSinhVien == group.MaTruongNhom && x.TrangThai == joinedName))
+            members = [new GroupMemberView(0, group.MaTruongNhom, group.TenTruongNhom, group.MaSoTruongNhom,
+                joinedName, group.NgayTao, group.NgayTao), .. members];
         return new GroupView(group.MaNhom, group.MaDot, group.TenDot, group.MaTruongNhom,
             group.TenTruongNhom, group.MaDeTai, group.DaXoa,
-            members.Count(x => x.TrangThai == nameof(TrangThaiThanhVienNhom.DaVao)),
+            GroupMembership.Count(group.MaTruongNhom,
+                members.Where(x => x.TrangThai == joinedName).Select(x => x.MaSinhVien)),
             rules.SoTVToiThieu, rules.SoTVToiDa, members);
     }
 
@@ -644,10 +652,11 @@ public sealed class GroupResearchService(
             throw Problem(409, "Đề tài đã được nhóm khác đăng ký.");
         var (round, rules) = await RulesAsync(group.MaDot, ct);
         await EnsureRegistrationWindowAsync(round, ct);
-        var members = await db.ThanhVienNhoms.Where(x => x.MaNhom == group.MaNhom &&
-            x.TrangThai == TrangThaiThanhVienNhom.DaVao).Select(x => x.MaSinhVien).ToListAsync(ct);
+        var members = GroupMembership.ValidMemberIds(group.MaTruongNhom,
+            await db.ThanhVienNhoms.Where(x => x.MaNhom == group.MaNhom &&
+                x.TrangThai == TrangThaiThanhVienNhom.DaVao).Select(x => x.MaSinhVien).ToListAsync(ct));
         if (!GroupResearchPolicy.MembersValid(members.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
-            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên.");
+            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên (tính cả chủ nhiệm), hiện có {members.Count}.");
         foreach (var id in members)
         {
             var candidate = await EligibilityAsync(group.MaDot, id, ct);
@@ -814,10 +823,11 @@ public sealed class GroupResearchService(
             throw Problem(409, "Chỉ có thể nộp đề xuất do sinh viên tự tạo và đang ở trạng thái nháp.");
         var (round, rules) = await RulesAsync(group.MaDot, ct);
         await EnsureRegistrationWindowAsync(round, ct);
-        var joined = await db.ThanhVienNhoms.Where(x => x.MaNhom == group.MaNhom &&
-            x.TrangThai == TrangThaiThanhVienNhom.DaVao).Select(x => x.MaSinhVien).ToListAsync(ct);
+        var joined = GroupMembership.ValidMemberIds(group.MaTruongNhom,
+            await db.ThanhVienNhoms.Where(x => x.MaNhom == group.MaNhom &&
+                x.TrangThai == TrangThaiThanhVienNhom.DaVao).Select(x => x.MaSinhVien).ToListAsync(ct));
         if (!GroupResearchPolicy.MembersValid(joined.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
-            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên đã xác nhận.");
+            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên (tính cả chủ nhiệm), hiện có {joined.Count}.");
         // Existing members must be rechecked at the moment of submission; temporarily ignore their own membership.
         foreach (var studentId in joined)
         {
@@ -907,7 +917,7 @@ public sealed class GroupResearchService(
                 x.TrangThai == TrangThaiThanhVienNhom.DaVao)
                 .Select(x => x.MaSinhVien).Distinct().ToListAsync(ct);
             // A group leader counts once even when older group data has no member row for them.
-            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
+            studentIds = GroupMembership.ValidMemberIds(group.MaTruongNhom, studentIds).ToList();
             var (_, rules) = await RulesAsync(topic.MaDot, ct);
             if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
                 throw Problem(409, "Số thành viên nhóm không còn hợp lệ.");
@@ -1012,12 +1022,13 @@ public sealed class GroupResearchService(
         }
 
         var (_, rules) = await RulesAsync(topic.MaDot, ct);
-        var joined = await db.ThanhVienNhoms
-            .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
-            .Select(x => x.MaSinhVien)
-            .ToListAsync(ct);
+        var joined = GroupMembership.ValidMemberIds(group.MaTruongNhom,
+            await db.ThanhVienNhoms
+                .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
+                .Select(x => x.MaSinhVien)
+                .ToListAsync(ct));
         if (!GroupResearchPolicy.MembersValid(joined.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
-            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên đã xác nhận.");
+            throw Problem(422, $"Nhóm phải có từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa} thành viên (tính cả chủ nhiệm), hiện có {joined.Count}.");
         foreach (var studentId in joined)
         {
             var eligibility = await EligibilityAsync(group.MaDot, studentId, ct);
@@ -1176,7 +1187,7 @@ public sealed class GroupResearchService(
                 .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
                 .Select(x => x.MaSinhVien).Distinct()
                 .ToListAsync(ct);
-            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
+            studentIds = GroupMembership.ValidMemberIds(group.MaTruongNhom, studentIds).ToList();
             if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
                 throw Problem(409, $"Nhóm của đề tài #{topicId} không đủ hoặc vượt số lượng thành viên quy định ({rules.SoTVToiThieu}-{rules.SoTVToiDa}).");
             foreach (var studentId in studentIds)

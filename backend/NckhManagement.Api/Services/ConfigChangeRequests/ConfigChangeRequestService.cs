@@ -287,13 +287,13 @@ public sealed class ConfigChangeRequestService(AppDbContext db, RegistrationServ
         if (after?.SoTVToiDa is { } max && max < (before?.SoTVToiDa ?? int.MaxValue))
         {
             var n = await db.NhomSinhViens.AsNoTracking().CountAsync(g => g.MaDot == maDot && !g.DaXoa &&
-                g.ThanhVienNhoms.Count(t => t.TrangThai == TrangThaiThanhVienNhom.DaVao) > max, ct);
+                (g.ThanhVienNhoms.Count(t => t.TrangThai == TrangThaiThanhVienNhom.DaVao) + (g.ThanhVienNhoms.Any(t => t.MaSinhVien == g.MaTruongNhom && t.TrangThai == TrangThaiThanhVienNhom.DaVao) ? 0 : 1)) > max, ct);
             if (n > 0) notes.Add($"{n} nhóm hiện có nhiều hơn {max} thành viên (mức tối đa mới).");
         }
         if (after?.SoTVToiThieu is { } min && min > (before?.SoTVToiThieu ?? 0))
         {
             var n = await db.NhomSinhViens.AsNoTracking().CountAsync(g => g.MaDot == maDot && !g.DaXoa &&
-                g.ThanhVienNhoms.Count(t => t.TrangThai == TrangThaiThanhVienNhom.DaVao) < min, ct);
+                (g.ThanhVienNhoms.Count(t => t.TrangThai == TrangThaiThanhVienNhom.DaVao) + (g.ThanhVienNhoms.Any(t => t.MaSinhVien == g.MaTruongNhom && t.TrangThai == TrangThaiThanhVienNhom.DaVao) ? 0 : 1)) < min, ct);
             if (n > 0) notes.Add($"{n} nhóm hiện có ít hơn {min} thành viên (mức tối thiểu mới).");
         }
         if (after?.SoDeTaiToiDaGVHD is { } limit && limit < (before?.SoDeTaiToiDaGVHD ?? int.MaxValue))
