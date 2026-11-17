@@ -8,6 +8,9 @@ import {
 import CurrentRoleLayout from '../layouts/CurrentRoleLayout'
 import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
+import RoleDashboardPage from '../pages/dashboard/RoleDashboardPage'
+import AccountsPage from '../pages/admin/AccountsPage'
+import BusinessAssignmentsPage from '../pages/admin/BusinessAssignmentsPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
@@ -67,8 +70,11 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="audit-logs" replace />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/admin', adminNavItems, {
+          '/admin/dashboard': <RoleDashboardPage />,
+          '/admin/accounts': <AccountsPage />,
+          '/admin/role-assignments': <BusinessAssignmentsPage />,
           '/admin/audit-logs': <AuditLogPage />,
           '/admin/groups-overview': <GroupMonitoringPage />,
           '/admin/rounds': <RegistrationListPage />,
@@ -92,6 +98,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/khoa', khoaNavItems, {
+          '/khoa/dashboard': <RoleDashboardPage />,
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
           '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
@@ -116,6 +123,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/giangvien', gvNavItems, {
+          '/giangvien/dashboard': <RoleDashboardPage />,
           '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
           '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
           '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
@@ -136,6 +144,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/sinhvien', svNavItems, {
+          '/sinhvien/dashboard': <RoleDashboardPage />,
           '/sinhvien/group-topic/topics': <TopicCataloguePage />,
           '/sinhvien/group-topic/my-group': <GroupManagementPage />,
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
