@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useDuplicateCheck } from '../../hooks/useDuplicateCheck'
 import { isDuplicateBlocking, toCheckRequest } from '../../utils/duplicateCheck'
 import DuplicateCheckPanel from '../duplicateCheck/DuplicateCheckPanel'
+import RegistrationDeadline from '../common/RegistrationDeadline'
 import type { TopicDetail, TopicPayload, TopicPeriodOption } from '../../types/topic'
 
 type TopicFormProps = {
@@ -63,6 +64,10 @@ export default function TopicForm({ topic, periods, submitting, error, fieldErro
         </select>
         {fieldError('maDot')}
       </label>
+      {(() => {
+        const chosen = periods.find(p => p.maDot === maDot)
+        return chosen ? <RegistrationDeadline mo={chosen.dangKyMo} han={chosen.dangKyHan} action="đăng đề tài" /> : null
+      })()}
 
       <label className="block text-base font-semibold">
         Tên đề tài

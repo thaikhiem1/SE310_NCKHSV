@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthSession } from '../../hooks/useAuthSession'
@@ -99,8 +100,8 @@ export default function GroupManagementPage() {
               {selected.maTruongNhom === user?.userId && <td className="p-3 text-right">
                 {m.trangThai === 'ChoXacNhan' ?
                   <button type="button" disabled={busy} className="rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-                    onClick={() => {
-                      if (!window.confirm(`Hủy lời mời gửi đến ${m.hoTen} (${m.maSo})?`)) return
+                    onClick={async () => {
+                      if (!await toast.confirm(`Hủy lời mời gửi đến ${m.hoTen} (${m.maSo})?`, { danger: true, confirmLabel: 'Hủy lời mời', cancelLabel: 'Giữ lại' })) return
                       void action(() => groupResearchService.cancelInvitation(selected.maNhom, m.maThanhVien), 'Đã hủy lời mời, không cần Khoa phê duyệt.')
                         .then(ok => { if (ok) void groupResearchService.groupHistory(selected.maNhom).then(setHistory).catch(() => {}) })
                     }}>Hủy lời mời</button> : <span className="text-pending">—</span>}
@@ -118,7 +119,7 @@ export default function GroupManagementPage() {
               <button type="submit" className={primary} disabled={busy || !inviteCode.trim()}>Gửi lời mời</button>
             </form>
             <p className="text-sm text-pending">Nhập đúng MSSV để gửi lời mời. Không cần tìm hoặc chọn từ danh sách; người được mời vẫn phải xác nhận tham gia.</p>
-            <button className={danger} disabled={busy} onClick={() => { if (window.confirm('Xóa nhóm chưa có đề tài?')) void action(() => groupResearchService.deleteGroup(selected.maNhom), 'Đã xóa nhóm.') }}>Xóa nhóm</button>
+            <button className={danger} disabled={busy} onClick={async () => { if (await toast.confirm('Xóa nhóm chưa có đề tài?', { danger: true, confirmLabel: 'Xóa nhóm' })) void action(() => groupResearchService.deleteGroup(selected.maNhom), 'Đã xóa nhóm.') }}>Xóa nhóm</button>
           </section>}
           <section className="space-y-2 border-t pt-4">
             <h3 className="font-semibold">Yêu cầu thay đổi thành viên / chủ nhiệm</h3>

@@ -118,7 +118,6 @@ export default function WizardChangeEditor({ base, value, onChange, now }: Wizar
                     <th className="rounded-l-lg px-3 py-3">Mốc nghiệp vụ</th>
                     <th className="px-3 py-3">Thời điểm mở (nếu có)</th>
                     <th className="px-3 py-3">Hạn chót</th>
-                    <th className="px-3 py-3">Bắt buộc</th>
                     <th className="rounded-r-lg px-3 py-3">Hiện tại</th>
                   </tr>
                 </thead>
@@ -152,13 +151,6 @@ export default function WizardChangeEditor({ base, value, onChange, now }: Wizar
                             type="datetime-local" className={inputClass} disabled={locked}
                             aria-label={`Hạn chót ${name}`} value={localInputValue(m.hanChot)}
                             onChange={e => setMilestone(m.loaiMoc, { hanChot: toIsoOrNull(e.target.value) })}
-                          />
-                        </td>
-                        <td className="px-3 py-3">
-                          <input
-                            type="checkbox" className="size-5 accent-primary" aria-label={`Bắt buộc ${name}`}
-                            checked={m.batBuoc} disabled={locked || m.loaiMoc === 'DangKyDeTai'}
-                            onChange={e => setMilestone(m.loaiMoc, { batBuoc: e.target.checked })}
                           />
                         </td>
                         <td className="px-3 py-3 text-sm text-pending">{original ? fmtDate(original.hanChot) : 'Chưa có mốc'}</td>

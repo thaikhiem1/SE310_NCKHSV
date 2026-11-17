@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   groupResearchService,
@@ -22,7 +23,7 @@ import {
   statusLabel,
   warning,
 } from './shared'
-import { memberStatusLabel, topicStatusShort } from '../../utils/topicDisplay'
+import { isLockedStatus, memberStatusLabel, topicStatusShort } from '../../utils/topicDisplay'
 
 const isPendingFaculty = (status: string) => status === 'ChoKhoa'
 
@@ -91,7 +92,7 @@ export default function FacultyTopicApprovalPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return topics.filter(item => {
-      if (statusFilter !== 'ALL' && !(item.trangThai === statusFilter)) return false
+      if (statusFilter !== 'ALL' && !(statusFilter === 'LOCKED' ? isLockedStatus(item.trangThai) : item.trangThai === statusFilter)) return false
       if (!q) return true
       return (
         item.maDeTaiHienThi.toLowerCase().includes(q) ||
@@ -109,7 +110,7 @@ export default function FacultyTopicApprovalPage() {
       total: topics.length,
       pendingFaculty: topics.filter(t => isPendingFaculty(t.trangThai)).length,
       revision: topics.filter(t => t.trangThai === 'CanSuaDeXuat').length,
-      approved: topics.filter(t => t.trangThai === 'ChoNopDeCuong').length,
+      approved: topics.filter(t => isLockedStatus(t.trangThai)).length,
       rejected: topics.filter(t => t.trangThai === 'BiTuChoi').length,
     }),
     [topics],
@@ -156,7 +157,7 @@ export default function FacultyTopicApprovalPage() {
         : ketQua === 'YeuCauSua'
           ? `Xác nhận yêu cầu nhóm/GVHD chỉnh sửa đề tài ${selected.maDeTaiHienThi}?`
           : `Xác nhận từ chối đề tài ${selected.maDeTaiHienThi}? Đề tài sẽ kết thúc ở trạng thái Bị từ chối và lưu trữ kèm nhãn.`
-    if (!window.confirm(confirmText)) return
+    if (!await toast.confirm(confirmText, { danger: ketQua !== 'Duyet' && ketQua !== 'YeuCauSua' })) return
 
     setWorking(true)
     setError('')
@@ -188,7 +189,7 @@ export default function FacultyTopicApprovalPage() {
   const batchApprove = async () => {
     if (checkedIds.length === 0) return
     if (
-      !window.confirm(
+      !await toast.confirm(
         `Xác nhận phê duyệt hàng loạt ${checkedIds.length} đề tài đã chọn? Mỗi đề tài sẽ được xử lý độc lập và trả kết quả chi tiết.`,
       )
     )
@@ -362,7 +363,7 @@ export default function FacultyTopicApprovalPage() {
               <option value="ALL">Tất cả trạng thái</option>
               <option value="ChoKhoa">Chờ Khoa duyệt</option>
               <option value="CanSuaDeXuat">Khoa yêu cầu chỉnh sửa</option>
-              <option value="ChoNopDeCuong">Đã duyệt chính thức</option>
+              <option value="LOCKED">Đã duyệt chính thức</option>
               <option value="BiTuChoi">Bị từ chối</option>
               <option value="ChoGVHD">Đang chờ GVHD xác nhận</option>
             </select>

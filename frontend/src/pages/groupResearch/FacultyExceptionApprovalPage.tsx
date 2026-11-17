@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState } from 'react'
 import {
   groupResearchService,
@@ -151,7 +152,7 @@ export default function FacultyExceptionApprovalPage() {
     if (!selectedDetail) return
     const req = selectedDetail.yeuCau
     if (
-      !window.confirm(
+      !await toast.confirm(
         `Phê duyệt yêu cầu ngoại lệ ${req.maYeuCauHienThi} (${req.tenLoaiNgoaiLe}) cho đề tài ${req.maDeTaiHienThi}?\n\nHệ thống sẽ mở khóa tạm thời có phạm vi, áp dụng thay đổi, ghi log giá trị Trước/Sau và khóa lại đề tài.`,
       )
     ) {
@@ -187,7 +188,7 @@ export default function FacultyExceptionApprovalPage() {
       return
     }
     if (
-      !window.confirm(
+      !await toast.confirm(
         `Xác nhận TỪ CHỐI yêu cầu ngoại lệ ${req.maYeuCauHienThi} (${req.tenLoaiNgoaiLe})?\nĐề tài sẽ giữ nguyên dữ liệu hiện tại và tiếp tục ở trạng thái khóa.`,
       )
     ) {

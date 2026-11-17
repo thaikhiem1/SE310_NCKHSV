@@ -11,12 +11,15 @@ import {
   NotificationContext,
   useNotificationSession,
 } from '../../hooks/useNotificationSession'
+import { useNotificationBadge } from '../../hooks/useNotificationBadge'
 
 export function NotificationSession({ children }: { children?: ReactNode }) {
   const [user, setUser] = useState<NotificationUser | null>(null)
   const [unread, setUnread] = useState(0)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  // Có khung chung thì dùng số chưa đọc của chuông để hộp thư và chuông luôn khớp nhau.
+  const badge = useNotificationBadge()
   const refreshUnread = useCallback(async () => {
     setUnread(await notificationService.unreadCount())
   }, [])
@@ -67,7 +70,9 @@ export function NotificationSession({ children }: { children?: ReactNode }) {
       </div>
     )
   return (
-    <NotificationContext.Provider value={{ user, unread, refreshUnread }}>
+    <NotificationContext.Provider
+      value={{ user, unread: badge?.unread ?? unread, refreshUnread: badge?.refresh ?? refreshUnread }}
+    >
       {children ?? <Outlet />}
     </NotificationContext.Provider>
   )

@@ -25,7 +25,9 @@ public static class RegistrationWizardValidator
 
     public static readonly IReadOnlyDictionary<int, string> RubricNames = new Dictionary<int, string>
     {
-        [1] = "Báo cáo", [2] = "Source code", [3] = "Thuyết trình"
+        [1] = "Báo cáo",
+        [2] = "Source code",
+        [3] = "Thuyết trình"
     };
 
     public static RegistrationValidationResult Validate(

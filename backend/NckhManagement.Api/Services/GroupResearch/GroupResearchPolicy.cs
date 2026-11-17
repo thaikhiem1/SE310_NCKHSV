@@ -61,7 +61,7 @@ public static class GroupResearchPolicy
 
     /// <summary>Nhóm được gỡ khỏi đề tài để chọn hướng khác: đề tài đã kết thúc, hoặc bản nháp của SV (sau khi GVHD từ chối).</summary>
     public static bool CanReleaseTopic(string? source, string? currentStatus) =>
-        currentStatus is TrangThaiDeTai.BiTuChoi or TrangThaiDeTai.Rut ||
+        currentStatus is TrangThaiDeTai.BiTuChoi or TrangThaiDeTai.Rut or TrangThaiDeTai.DeCuongKhongDat ||
         (source == "SV_DeXuat" && currentStatus == TrangThaiDeTai.NhapDeXuat);
 
     public static bool CanResubmitToFaculty(string? currentStatus) =>

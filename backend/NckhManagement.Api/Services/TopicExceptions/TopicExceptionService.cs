@@ -558,7 +558,8 @@ public sealed class TopicExceptionService(
         var postLockState = TopicExceptionPolicy.ResolvePostApprovalLockState(
             normalizedKind,
             previousLockGroupAndSupervisor,
-            previousLockTitle);
+            previousLockTitle,
+            topic.TrangThai);
 
         topic.TrangThai = postLockState.NextTopicStatus;
         topic.KhoaNhomVaGVHD = postLockState.RelockGroupAndSupervisor;
@@ -1287,6 +1288,16 @@ public sealed class TopicExceptionService(
 
             case TopicExceptionPolicy.KindWithdrawTopic:
             {
+                // Rút đề tài kết thúc cả phân công phản biện đang hiệu lực (nếu đề tài đang ở giai đoạn đề cương).
+                var activeReviewers = await db.VaiTroGiangViens
+                    .Where(x => x.MaDeTai == topic.MaDeTai && x.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && x.NgayKetThuc == null)
+                    .ToListAsync(ct);
+                foreach (var reviewer in activeReviewers)
+                {
+                    reviewer.NgayKetThuc = now;
+                    reviewer.LyDoThayDoi = $"Khoa phê duyệt rút đề tài ({TopicExceptionPolicy.FormatRequestCode(yeuCau.MaYeuCau)})";
+                }
+
                 if (activeSupervisor is not null)
                 {
                     activeSupervisor.NgayKetThuc = now;

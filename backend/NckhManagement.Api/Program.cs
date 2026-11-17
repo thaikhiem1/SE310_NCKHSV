@@ -43,7 +43,21 @@ builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<GroupResearchService>();
 builder.Services.AddScoped<TopicApprovalService>();
 builder.Services.AddScoped<TopicExceptionService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.IMilestoneProvider, NckhManagement.Api.Services.Outlines.MilestoneProvider>();
 builder.Services.AddScoped<IAcademicEligibilityAdapter, AcademicEligibilityAdapter>();
+builder.Services.Configure<NckhManagement.Api.Services.Files.FileStorageOptions>(
+    builder.Configuration.GetSection(NckhManagement.Api.Services.Files.FileStorageOptions.SectionName));
+builder.Services.AddSingleton<NckhManagement.Api.Services.Files.IFileStorage, NckhManagement.Api.Services.Files.S3FileStorage>();
+builder.Services.Configure<NckhManagement.Api.Services.Files.DocumentConverterOptions>(
+    builder.Configuration.GetSection(NckhManagement.Api.Services.Files.DocumentConverterOptions.SectionName));
+builder.Services.AddHttpClient<NckhManagement.Api.Services.Files.IDocumentConverter, NckhManagement.Api.Services.Files.GotenbergDocumentConverter>((sp, http) =>
+    http.BaseAddress = new Uri(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<NckhManagement.Api.Services.Files.DocumentConverterOptions>>().Value.Url))
+    .ConfigureHttpClient(http => http.Timeout = TimeSpan.FromSeconds(120));
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineSubmissionService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineSupervisorService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineReviewerService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineFacultyService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineExecutionService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);

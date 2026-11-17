@@ -171,7 +171,8 @@ public static class TopicExceptionPolicy
         bool CreateAcademicBan) ResolvePostApprovalLockState(
         string? rawKind,
         bool previousLockGroupAndSupervisor,
-        bool previousLockTitle)
+        bool previousLockTitle,
+        string? currentStatus = null)
     {
         var kind = NormalizeExceptionKind(rawKind);
         if (!IsValidExceptionKind(kind))
@@ -187,7 +188,9 @@ public static class TopicExceptionPolicy
                 ArchiveTopic: true,
                 CreateAcademicBan: false),
             _ => (
-                NextTopicStatus: NckhManagement.Api.Models.Enums.TrangThaiDeTai.ChoNopDeCuong,
+                // Các loại còn lại giữ nguyên trạng thái hiện tại: đề tài có thể đang ở bất kỳ bước nào sau khi khóa
+                // (nộp đề cương, phản biện, thực hiện...). Chỉ khi không biết trạng thái mới dùng ChoNopDeCuong.
+                NextTopicStatus: currentStatus ?? NckhManagement.Api.Models.Enums.TrangThaiDeTai.ChoNopDeCuong,
                 TemporaryUnlockApplied: true,
                 RelockGroupAndSupervisor: true,
                 RelockTitle: previousLockTitle,

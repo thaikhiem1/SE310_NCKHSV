@@ -82,6 +82,10 @@ public class DeTaiConfiguration : IEntityTypeConfiguration<DeTai>
             .HasColumnName("ngaygvhdxacnhan")
             .HasColumnType("timestamp with time zone");
 
+        builder.Property(topic => topic.NgayGVHDXacNhanThucHien)
+            .HasColumnName("ngaygvhdxacnhanthuchien")
+            .HasColumnType("timestamp with time zone");
+
         builder.Property(topic => topic.DiemTong)
             .HasColumnName("diemtong")
             .HasPrecision(5, 2);

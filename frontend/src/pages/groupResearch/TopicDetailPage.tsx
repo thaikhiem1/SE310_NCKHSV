@@ -10,7 +10,7 @@ import {
 import { topicExceptionService } from '../../services/topicExceptionService'
 import TopicProgress from '../../components/topics/TopicProgress'
 import TopicStatusBadge from '../../components/topics/TopicStatusBadge'
-import { memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
+import { isLockedStatus, memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
 import type {
   CreateTopicExceptionPayload,
   EligibleExceptionTopic,
@@ -201,7 +201,6 @@ export default function TopicDetailPage() {
           <button type="button" onClick={goBack} className="mb-1 text-base font-medium text-primary hover:underline">
             &larr; Quay lại
           </button>
-          <h1 className="text-2xl font-bold text-slate-900">Chi tiết đề tài nghiên cứu</h1>
           <p className="text-base text-pending">
             Tiến trình, thành viên nhóm, các phiên bản, yêu cầu ngoại lệ sau khóa và lịch sử xét duyệt
           </p>
@@ -255,7 +254,7 @@ export default function TopicDetailPage() {
                     : 'Chưa khóa Nhóm & GVHD'}
                 </span>
               </div>
-              {proposal.khoaNhomVaGVHD && proposal.trangThai === 'ChoNopDeCuong' && eligibleTopic && (
+              {proposal.khoaNhomVaGVHD && isLockedStatus(proposal.trangThai) && eligibleTopic && (
                 <button
                   type="button"
                   className={primary}
@@ -445,9 +444,9 @@ export default function TopicDetailPage() {
                   </p>
                 </div>
 
-                {!proposal.khoaNhomVaGVHD || proposal.trangThai !== 'ChoNopDeCuong' ? (
+                {!proposal.khoaNhomVaGVHD || !isLockedStatus(proposal.trangThai) ? (
                   <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 border border-amber-200">
-                    Đề tài hiện ở trạng thái <strong>{statusInfo(proposal.trangThai).label}</strong>. Yêu cầu ngoại lệ chỉ áp dụng cho đề tài đã được Khoa duyệt ({statusInfo('ChoNopDeCuong').label}) và đã khóa nhóm, GVHD.
+                    Đề tài hiện ở trạng thái <strong>{statusInfo(proposal.trangThai).label}</strong>. Yêu cầu ngoại lệ chỉ áp dụng cho đề tài đã được Khoa duyệt và đã khóa nhóm, GVHD.
                   </p>
                 ) : !eligibleTopic ? (
                   <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700 border border-slate-200">

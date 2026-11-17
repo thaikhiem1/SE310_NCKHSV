@@ -16,6 +16,8 @@ public class DeTai
     public bool KhoaTenDeTai { get; set; }
     public DateTimeOffset? NgayCNDTXacNhan { get; set; }
     public DateTimeOffset? NgayGVHDXacNhan { get; set; }
+    /// <summary>Ngày GVHD xác nhận thực hiện đề tài (chủ nhiệm xác nhận thì ghi <see cref="NgayCNDTXacNhan"/>).</summary>
+    public DateTimeOffset? NgayGVHDXacNhanThucHien { get; set; }
     public decimal? DiemTong { get; set; }
     public string? XepLoai { get; set; }
     public DateTimeOffset? NgayCongBo { get; set; }

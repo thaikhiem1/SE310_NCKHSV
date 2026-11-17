@@ -23,3 +23,19 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+/* Thông báo nổi: trượt vào nhẹ, tắt hiệu ứng khi người dùng chọn giảm chuyển động. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.toast-enter {
+  animation: toast-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-enter {
+    animation: none;
+  }
+}

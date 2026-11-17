@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { registrationService } from '../../services/registrationService'
@@ -145,7 +146,7 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
       setValidation(result)
       if (!result.hopLe) { setError('Có cấu hình chưa hợp lệ. Vui lòng sửa các lỗi bên dưới.'); return }
       if (!activate) { setMessage('Cấu hình hợp lệ. Có thể kích hoạt đợt.'); return }
-      if (!window.confirm('Khóa cấu hình và kích hoạt đợt? Sau thao tác này không thể sửa trực tiếp.')) return
+      if (!await toast.confirm('Khóa cấu hình và kích hoạt đợt? Sau thao tác này không thể sửa trực tiếp.')) return
       await registrationService.activate(registrationId)
       setMessage('Đợt đã được kích hoạt và cấu hình đã khóa.')
       await reload()
@@ -203,15 +204,13 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
               </div>
               <p className="text-xs text-slate-500">Chỉ cập nhật hạn chót của mốc đã chọn; không thay đổi các mốc khác.</p>
             </div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="bg-slate-100"><th className="p-3">Mốc nghiệp vụ</th><th className="p-3">Thời điểm mở (nếu có)</th><th className="p-3">Hạn chót</th><th className="p-3">Bắt buộc</th></tr></thead>
+            <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="bg-slate-100"><th className="p-3">Mốc nghiệp vụ</th><th className="p-3">Thời điểm mở (nếu có)</th><th className="p-3">Hạn chót</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{wizard.mocThoiGian.map((moc, index) => <tr key={moc.loaiMoc}>
                 <td className="p-3 font-medium">{MILESTONES.find(([code]) => code === moc.loaiMoc)?.[1] ?? moc.loaiMoc}</td>
                 <td className="p-3"><input aria-label={`Mở ${moc.loaiMoc}`} type="datetime-local" className={inputClass} value={localInputValue(moc.thoiGianBatDau)} onChange={e =>
                   edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, thoiGianBatDau: e.target.value ? toIso(e.target.value) : null } : x) }))} /></td>
                 <td className="p-3"><input aria-label={`Hạn chót ${moc.loaiMoc}`} type="datetime-local" className={inputClass} value={localInputValue(moc.hanChot)} onChange={e =>
                   edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, hanChot: e.target.value ? toIso(e.target.value) : null } : x) }))} /></td>
-                <td className="p-3"><input aria-label={`Bắt buộc ${moc.loaiMoc}`} type="checkbox" checked={moc.batBuoc} disabled={moc.loaiMoc === 'DangKyDeTai' || (moc.loaiMoc === 'BaoCaoGiuaKy' && wizard.module.batBaoCaoGiuaKy === true)}
-                  onChange={e => edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, batBuoc: e.target.checked } : x) }))} /></td>
               </tr>)}</tbody></table></div>
           </div>}
           {step === 1 && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

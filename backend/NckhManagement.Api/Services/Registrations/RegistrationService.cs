@@ -47,10 +47,14 @@ public sealed class RegistrationService(AppDbContext db)
         var now = DateTimeOffset.UtcNow;
         var registration = new DotDangKy
         {
-            TenDot = request.TenDot.Trim(), NgayBatDau = request.NgayBatDau.ToUniversalTime(),
+            TenDot = request.TenDot.Trim(),
+            NgayBatDau = request.NgayBatDau.ToUniversalTime(),
             NgayKetThuc = request.NgayKetThuc.ToUniversalTime(),
-            TrangThai = TrangThaiDotDangKy.Nhap, DaKhoaCauHinh = false,
-            DaXoa = false, MaNguoiTao = actor, NgayTao = now
+            TrangThai = TrangThaiDotDangKy.Nhap,
+            DaKhoaCauHinh = false,
+            DaXoa = false,
+            MaNguoiTao = actor,
+            NgayTao = now
         };
         await using var tx = await StartLockedTransactionAsync(ct);
         db.DotDangKys.Add(registration);
@@ -116,8 +120,13 @@ public sealed class RegistrationService(AppDbContext db)
                     x.SoDeTaiToiDaGVHD, x.NguongTrungLapCanhBao, x.NguongTrungLapChan,
                     x.SoLanNopLaiBaoCao, x.SoVongSuaDeCuong, x.SoTVHoiDongToiThieu,
                     x.NguongChenhLechDiem, x.SoLanBaoVeLaiToiDa, x.SoLanGiaHanHoSo, x.SoDotCamDangKy),
-                x.TrongSoGVHD, x.TrongSoGVPB, x.TrongSoHoiDong, x.DiemDat,
-                x.ThangXepLoai, x.DanhMucHoSoBatBuoc, x.BatBaoCaoGiuaKy
+                x.TrongSoGVHD,
+                x.TrongSoGVPB,
+                x.TrongSoHoiDong,
+                x.DiemDat,
+                x.ThangXepLoai,
+                x.DanhMucHoSoBatBuoc,
+                x.BatBaoCaoGiuaKy
             }).SingleOrDefaultAsync(ct);
         if (rule is null) return new RegistrationWizardView(null, basic.DaKhoaCauHinh, basic.TrangThai.ToString());
         var moc = await db.MocThoiGians.AsNoTracking().Where(x => x.MaDot == id)
@@ -194,30 +203,47 @@ public sealed class RegistrationService(AppDbContext db)
 
         db.CauHinhDots.Add(new CauHinhDot
         {
-            MaDot = id, SoTVToiThieu = r.SoTVToiThieu!.Value, SoTVToiDa = r.SoTVToiDa!.Value,
-            DieuKienTinChi = r.DieuKienTinChi!.Value, SoDeTaiToiDaGVHD = r.SoDeTaiToiDaGVHD!.Value,
-            NguongTrungLapCanhBao = r.NguongTrungLapCanhBao!.Value, NguongTrungLapChan = r.NguongTrungLapChan!.Value,
-            SoLanNopLaiBaoCao = r.SoLanNopLaiBaoCao!.Value, SoVongSuaDeCuong = r.SoVongSuaDeCuong!.Value,
-            SoTVHoiDongToiThieu = r.SoTVHoiDongToiThieu!.Value, NguongChenhLechDiem = r.NguongChenhLechDiem!.Value,
-            SoLanBaoVeLaiToiDa = r.SoLanBaoVeLaiToiDa!.Value, SoLanGiaHanHoSo = r.SoLanGiaHanHoSo!.Value,
-            SoDotCamDangKy = r.SoDotCamDangKy!.Value, BatBaoCaoGiuaKy = m.BatBaoCaoGiuaKy!.Value,
+            MaDot = id,
+            SoTVToiThieu = r.SoTVToiThieu!.Value,
+            SoTVToiDa = r.SoTVToiDa!.Value,
+            DieuKienTinChi = r.DieuKienTinChi!.Value,
+            SoDeTaiToiDaGVHD = r.SoDeTaiToiDaGVHD!.Value,
+            NguongTrungLapCanhBao = r.NguongTrungLapCanhBao!.Value,
+            NguongTrungLapChan = r.NguongTrungLapChan!.Value,
+            SoLanNopLaiBaoCao = r.SoLanNopLaiBaoCao!.Value,
+            SoVongSuaDeCuong = r.SoVongSuaDeCuong!.Value,
+            SoTVHoiDongToiThieu = r.SoTVHoiDongToiThieu!.Value,
+            NguongChenhLechDiem = r.NguongChenhLechDiem!.Value,
+            SoLanBaoVeLaiToiDa = r.SoLanBaoVeLaiToiDa!.Value,
+            SoLanGiaHanHoSo = r.SoLanGiaHanHoSo!.Value,
+            SoDotCamDangKy = r.SoDotCamDangKy!.Value,
+            BatBaoCaoGiuaKy = m.BatBaoCaoGiuaKy!.Value,
             ChoPhepBoQuaBuocKanban = false,
-            TrongSoGVHD = s.TrongSoGVHD!.Value, TrongSoGVPB = s.TrongSoGVPB!.Value,
-            TrongSoHoiDong = s.TrongSoHoiDong!.Value, DiemDat = s.DiemDat!.Value,
+            TrongSoGVHD = s.TrongSoGVHD!.Value,
+            TrongSoGVPB = s.TrongSoGVPB!.Value,
+            TrongSoHoiDong = s.TrongSoHoiDong!.Value,
+            DiemDat = s.DiemDat!.Value,
             ThangXepLoai = JsonSerializer.Serialize(s.ThangXepLoai, Json),
-            DanhMucHoSoBatBuoc = JsonSerializer.Serialize(m.DanhMucHoSoBatBuoc, Json), NgayTao = now
+            DanhMucHoSoBatBuoc = JsonSerializer.Serialize(m.DanhMucHoSoBatBuoc, Json),
+            NgayTao = now
         });
         // Optional unscheduled milestones are drafts only: persisted HanChot is NOT NULL.
         db.MocThoiGians.AddRange(w.MocThoiGian!.Where(x => x.HanChot.HasValue).Select(x => new MocThoiGian
         {
-            MaDot = id, LoaiMoc = x.LoaiMoc, TenMoc = RegistrationWizardValidator.Milestones[x.LoaiMoc],
-            ThoiGianBatDau = x.ThoiGianBatDau?.ToUniversalTime(), HanChot = x.HanChot!.Value.ToUniversalTime(),
+            MaDot = id,
+            LoaiMoc = x.LoaiMoc,
+            TenMoc = RegistrationWizardValidator.Milestones[x.LoaiMoc],
+            ThoiGianBatDau = x.ThoiGianBatDau?.ToUniversalTime(),
+            HanChot = x.HanChot!.Value.ToUniversalTime(),
             BatBuoc = x.BatBuoc
         }));
         db.TieuChiRubrics.AddRange(s.Rubric!.Select(x => new TieuChiRubric
         {
-            MaDot = id, ThuTu = x.ThuTu, TenTieuChi = RegistrationWizardValidator.RubricNames[x.ThuTu],
-            TrongSo = x.TrongSo!.Value, NguongDiemLiet = x.NguongDiemLiet
+            MaDot = id,
+            ThuTu = x.ThuTu,
+            TenTieuChi = RegistrationWizardValidator.RubricNames[x.ThuTu],
+            TrongSo = x.TrongSo!.Value,
+            NguongDiemLiet = x.NguongDiemLiet
         }));
         await db.SaveChangesAsync(ct);
 
@@ -278,10 +304,10 @@ public sealed class RegistrationService(AppDbContext db)
         if (updated != 1) throw new RegistrationProblem(409, "Trạng thái đợt đã thay đổi.");
 
         var expiredIds = await (from ban in db.CamDangKys.AsNoTracking()
-            join first in db.DotDangKys.AsNoTracking() on ban.MaDotBatDau equals first.MaDot
-            where ban.TrangThai == TrangThaiCamDangKy.DangHieuLuc && first.ThuTuKichHoat != null &&
-                first.ThuTuKichHoat.Value + ban.SoDotBiCam - 1 <= period.ThuTuKichHoat.Value
-            select ban.MaCam).ToListAsync(ct);
+                                join first in db.DotDangKys.AsNoTracking() on ban.MaDotBatDau equals first.MaDot
+                                where ban.TrangThai == TrangThaiCamDangKy.DangHieuLuc && first.ThuTuKichHoat != null &&
+                                    first.ThuTuKichHoat.Value + ban.SoDotBiCam - 1 <= period.ThuTuKichHoat.Value
+                                select ban.MaCam).ToListAsync(ct);
         if (expiredIds.Count > 0)
             await db.CamDangKys.Where(x => expiredIds.Contains(x.MaCam) && x.TrangThai == TrangThaiCamDangKy.DangHieuLuc)
                 .ExecuteUpdateAsync(x => x.SetProperty(y => y.TrangThai, TrangThaiCamDangKy.HetHieuLuc), ct);
@@ -328,7 +354,9 @@ public sealed class RegistrationService(AppDbContext db)
     {
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
-            MaNguoiDung = actor, MaThucThe = id, LoaiThucThe = "DOTDANGKY",
+            MaNguoiDung = actor,
+            MaThucThe = id,
+            LoaiThucThe = "DOTDANGKY",
             HanhDong = action switch
             {
                 "TaoDot" => HanhDongNhatKy.Add,
@@ -352,10 +380,16 @@ public sealed class RegistrationService(AppDbContext db)
             .Select(x => x.MaNguoiDung).ToListAsync(ct);
         db.ThongBaos.AddRange(adminIds.Select(adminId => new ThongBao
         {
-            MaNguoiDung = adminId, LoaiThongBao = "TrangThaiDot",
-            KenhGui = KenhGuiThongBao.TrongHeThong, TieuDe = title,
-            NoiDung = content, LoaiDoiTuong = "DOTDANGKY", MaDoiTuong = id,
-            TrangThaiGui = TrangThaiGuiThongBao.ChoGui, DaDoc = false, NgayTao = now
+            MaNguoiDung = adminId,
+            LoaiThongBao = "TrangThaiDot",
+            KenhGui = KenhGuiThongBao.TrongHeThong,
+            TieuDe = title,
+            NoiDung = content,
+            LoaiDoiTuong = "DOTDANGKY",
+            MaDoiTuong = id,
+            TrangThaiGui = TrangThaiGuiThongBao.ChoGui,
+            DaDoc = false,
+            NgayTao = now
         }));
     }
 }
