@@ -127,11 +127,13 @@ const STAGES = [
   { key: 'khoa', label: 'Khoa duyệt', detail: 'Khoa phê duyệt, khóa nhóm và GVHD' },
   { key: 'deCuong', label: 'Đề cương', detail: 'Nộp và phản biện đề cương' },
   { key: 'thucHien', label: 'Thực hiện', detail: 'Làm đề tài, báo cáo tiến độ' },
-  { key: 'nghiemThu', label: 'Nghiệm thu', detail: 'Báo cáo cuối kỳ và bảo vệ' },
+  { key: 'baoVe', label: 'Bảo vệ', detail: 'Báo cáo cuối kỳ và bảo vệ' },
+  { key: 'nghiemThu', label: 'Nghiệm thu', detail: 'Khoa nghiệm thu kết quả' },
+  { key: 'hoanTat', label: 'Hoàn tất', detail: 'Lưu trữ hồ sơ và công bố kết quả' },
 ] as const
 
 /**
- * Vị trí hiện tại trên 6 giai đoạn. Giai đoạn Nghiệm thu chưa có trạng thái trong hệ thống nên luôn hiện là sắp tới.
+ * Vị trí hiện tại trên 8 giai đoạn. Các giai đoạn Bảo vệ, Nghiệm thu và Hoàn tất chưa có trạng thái trong hệ thống nên luôn hiện là sắp tới.
  * Trạng thái kết thúc (từ chối, rút, hủy) đánh dấu giai đoạn mà đề tài dừng lại.
  */
 export function buildStages(status: string, opts: { passedSupervisor: boolean; locked: boolean }): Stage[] {

@@ -56,7 +56,7 @@ export default function TopicProgress({ status, supervisorName, passedSupervisor
           style={{ width: `${percent}%` }} />
       </div>
 
-      <ol className="mt-6 grid gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
+      <ol className="mt-6 grid gap-y-5 sm:grid-cols-4 lg:grid-cols-8">
         {stages.map((stage, index) => (
           <li key={stage.key} className="relative flex flex-col items-center px-2 text-center">
             {index > 0 && (
