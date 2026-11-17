@@ -1,24 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  OUTLINE_MAX_COMMENT, outlineService, type OutlinePending, type OutlineVersion, type OutlineView,
+  OUTLINE_MAX_COMMENT, outlineService, type OutlinePending, type OutlineView,
 } from '../../services/outlineService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
-import { formatDate, panel, primary, secondary, danger } from '../groupResearch/shared'
-
-const formatSize = (bytes: number) => bytes >= 1024 * 1024
-  ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
-  : `${Math.max(1, Math.round(bytes / 1024))} KB`
-
-function FileBadge({ kind }: { kind: string }) {
-  const isPdf = kind.toLowerCase() === 'pdf'
-  return (
-    <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${isPdf ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
-      {isPdf ? 'PDF' : 'DOCX'}
-    </span>
-  )
-}
+import OutlineVersionList from '../../components/outline/OutlineVersionList'
+import { formatDate, panel, primary, danger } from '../groupResearch/shared'
 
 /** GV04: GVHD kiểm tra đề cương nhóm đã nộp, chọn Đạt (chuyển Khoa phân công GVPB) hoặc Trả về nhóm sửa. */
 export default function OutlineCheckPage() {
@@ -42,10 +30,6 @@ export default function OutlineCheckPage() {
     try { setDetail(await outlineService.view(item.maDeTai)) }
     catch (e) { toast.error(getErrorMessage(e)) }
     finally { setDetailLoading(false) }
-  }
-
-  const open = async (version: OutlineVersion, original: boolean) => {
-    try { await outlineService.open(version, original) } catch (e) { toast.error(getErrorMessage(e)) }
   }
 
   const submit = async () => {
@@ -107,26 +91,7 @@ export default function OutlineCheckPage() {
             <div className={panel}>
               <h3 className="text-lg font-semibold">Các phiên bản đề cương</h3>
               {detailLoading || !detail ? <div className="mt-3 h-16 animate-pulse rounded-lg bg-slate-200/70" /> : (
-                <ul className="mt-3 space-y-3">
-                  {detail.phienBans.map((version, index) => (
-                    <li key={version.maTaiLieu} className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${index === 0 ? 'border-primary/40 bg-primary-soft/40' : 'border-slate-200'}`}>
-                      <FileBadge kind={version.loaiGoc} />
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-2 font-medium">
-                          <span className="truncate">{version.tenFile}</span>
-                          <span className="rounded-full bg-slate-200 px-2 py-0.5 text-sm">Phiên bản {version.phienBan}</span>
-                          {index === 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-sm text-white">Cần kiểm tra</span>}
-                          {version.nopMuon && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-800">Nộp muộn</span>}
-                        </p>
-                        <p className="text-sm text-slate-500">{formatSize(version.kichThuoc)} · {version.nguoiNop} · {formatDate(version.ngayNop)}</p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button className={secondary} onClick={() => void open(version, false)}>Xem PDF</button>
-                        {version.coBanGoc && <button className={secondary} onClick={() => void open(version, true)}>Tải bản gốc</button>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <OutlineVersionList versions={detail.phienBans} latestLabel="Cần kiểm tra" />
               )}
             </div>
 

@@ -14,6 +14,8 @@ import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
 import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
 import OutlineSubmissionPage from '../pages/sinhvien/OutlineSubmissionPage'
 import OutlineCheckPage from '../pages/giangvien/OutlineCheckPage'
+import OutlineReviewPage from '../pages/giangvien/OutlineReviewPage'
+import OutlineAssignmentPage from '../pages/groupResearch/OutlineAssignmentPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -85,6 +87,7 @@ export default function AppRoutes() {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
           '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
+          '/khoa/approvals/reviewer-assignment': <OutlineAssignmentPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
           '/khoa/groups-overview': <GroupMonitoringPage />,
@@ -105,6 +108,7 @@ export default function AppRoutes() {
           '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
           '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
           '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
+          '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
         })}
       </Route>
 

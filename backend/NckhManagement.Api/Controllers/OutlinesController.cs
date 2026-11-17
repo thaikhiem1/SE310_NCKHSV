@@ -6,7 +6,7 @@ using NckhManagement.Api.Services.Outlines;
 namespace NckhManagement.Api.Controllers;
 
 [Route("api/outlines")]
-public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor) : GroupResearchControllerBase
+public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor, OutlineReviewerService reviewer) : GroupResearchControllerBase
 {
     /// <summary>Đề cương của nhóm hiện tại của sinh viên đăng nhập.</summary>
     [Authorize(Roles = "SinhVien")]
@@ -38,6 +38,36 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
     [HttpPost("topics/{topicId:int}/supervisor-review")]
     public Task<IActionResult> SupervisorReview(int topicId, [FromBody] OutlineReviewRequest request, CancellationToken ct) =>
         Run(async () => Ok(await supervisor.ReviewAsync(topicId, request.Dat, request.NhanXet, Actor, Role, ct)));
+
+    /// <summary>Khoa: đề tài cần phân công hoặc đổi GVPB.</summary>
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpGet("faculty/assignments")]
+    public Task<IActionResult> Assignments(CancellationToken ct) =>
+        Run(async () => Ok(await reviewer.AssignmentsAsync(Role, ct)));
+
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpGet("topics/{topicId:int}/reviewer-candidates")]
+    public Task<IActionResult> Candidates(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await reviewer.CandidatesAsync(topicId, Role, ct)));
+
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpPost("topics/{topicId:int}/assign-reviewer")]
+    public Task<IActionResult> Assign(int topicId, [FromBody] AssignReviewerRequest request, CancellationToken ct) => Run(async () =>
+    {
+        await reviewer.AssignAsync(topicId, request.MaGiangVien, request.LyDo, Actor, Role, ct);
+        return NoContent();
+    });
+
+    /// <summary>GVPB: đề tài đang chờ mình phản biện đề cương.</summary>
+    [Authorize(Roles = "GiangVien")]
+    [HttpGet("reviewer/pending")]
+    public Task<IActionResult> ReviewerPending(CancellationToken ct) =>
+        Run(async () => Ok(await reviewer.PendingAsync(Actor, Role, ct)));
+
+    [Authorize(Roles = "GiangVien")]
+    [HttpPost("topics/{topicId:int}/reviewer-review")]
+    public Task<IActionResult> ReviewerReview(int topicId, [FromBody] ReviewerReviewRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await reviewer.ReviewAsync(topicId, request.KetQua, request.NhanXet, Actor, Role, ct)));
 
     [HttpGet("documents/{documentId:int}/file")]
     public Task<IActionResult> Download(int documentId, [FromQuery] bool original, CancellationToken ct) => Run(async () =>

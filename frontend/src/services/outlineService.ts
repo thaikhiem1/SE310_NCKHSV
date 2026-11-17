@@ -37,6 +37,34 @@ export type OutlinePending = {
 }
 export type OutlineReviewResult = { maDeTai: number; trangThai: string }
 
+export type OutlineAssignment = {
+  maDeTai: number
+  tenDeTai: string
+  trangThai: string
+  truongNhom: string
+  gvhd: string
+  maGVHD: number
+  maGVPB: number | null
+  gvpb: string | null
+  phienBan: number
+  ngayNop: string
+}
+export type ReviewerCandidate = { maGiangVien: number; maSo: string; hoTen: string; dangPhanBien: number }
+export type ReviewerPending = {
+  maDeTai: number
+  tenDeTai: string
+  truongNhom: string
+  thanhVien: string[]
+  phienBan: number
+  ngayNop: string
+  nopMuon: boolean
+  soVongDaSua: number
+  soVongToiDa: number
+  daNopLai: boolean
+}
+export type ReviewerResult = 'Dat' | 'YeuCauSua' | 'KhongDat'
+export type ReviewerReviewResult = { maDeTai: number; trangThai: string; biEpKhongDat: boolean }
+
 export const OUTLINE_MAX_BYTES = 20 * 1024 * 1024
 export const OUTLINE_MAX_COMMENT = 4000
 
@@ -46,6 +74,14 @@ export const outlineService = {
   pending: async () => (await api.get<OutlinePending[]>('/outlines/supervisor/pending')).data,
   supervisorReview: async (topicId: number, dat: boolean, nhanXet: string) =>
     (await api.post<OutlineReviewResult>(`/outlines/topics/${topicId}/supervisor-review`, { dat, nhanXet })).data,
+  assignments: async () => (await api.get<OutlineAssignment[]>('/outlines/faculty/assignments')).data,
+  candidates: async (topicId: number) => (await api.get<ReviewerCandidate[]>(`/outlines/topics/${topicId}/reviewer-candidates`)).data,
+  assign: async (topicId: number, maGiangVien: number, lyDo: string) => {
+    await api.post(`/outlines/topics/${topicId}/assign-reviewer`, { maGiangVien, lyDo })
+  },
+  reviewerPending: async () => (await api.get<ReviewerPending[]>('/outlines/reviewer/pending')).data,
+  reviewerReview: async (topicId: number, ketQua: ReviewerResult, nhanXet: string) =>
+    (await api.post<ReviewerReviewResult>(`/outlines/topics/${topicId}/reviewer-review`, { ketQua, nhanXet })).data,
   submit: async (topicId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)
