@@ -44,7 +44,8 @@ export default function RoleLayout({ role }: { role: VaiTroHeThong }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar
-            title={current?.title ?? current?.label ?? sharedTitles[pathname] ?? defaultTitle}
+            title={current?.title ?? current?.label ?? sharedTitles[pathname] ??
+              (pathname.startsWith('/topics/') ? 'Chi tiết đề tài nghiên cứu' : defaultTitle)}
             onMenuClick={() => setMenuOpen(true)}
           />
           <main className="flex-1 p-4 sm:p-6">

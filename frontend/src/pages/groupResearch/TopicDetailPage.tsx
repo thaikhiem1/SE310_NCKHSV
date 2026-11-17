@@ -201,7 +201,6 @@ export default function TopicDetailPage() {
           <button type="button" onClick={goBack} className="mb-1 text-base font-medium text-primary hover:underline">
             &larr; Quay lại
           </button>
-          <h1 className="text-2xl font-bold text-slate-900">Chi tiết đề tài nghiên cứu</h1>
           <p className="text-base text-pending">
             Tiến trình, thành viên nhóm, các phiên bản, yêu cầu ngoại lệ sau khóa và lịch sử xét duyệt
           </p>
