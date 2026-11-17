@@ -19,6 +19,9 @@ import OutlineAssignmentPage from '../pages/groupResearch/OutlineAssignmentPage'
 import OutlineResultPage from '../pages/groupResearch/OutlineResultPage'
 import ExecutionConfirmationPage from '../pages/groupResearch/ExecutionConfirmationPage'
 import ExecutionTrackingPage from '../pages/groupResearch/ExecutionTrackingPage'
+import KanbanPage from '../pages/sinhvien/KanbanPage'
+import KanbanProgressPage from '../pages/groupResearch/KanbanProgressPage'
+import TeamProgressPage from '../pages/giangvien/TeamProgressPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -92,6 +95,7 @@ export default function AppRoutes() {
           '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
           '/khoa/approvals/reviewer-assignment': <OutlineAssignmentPage />,
           '/khoa/approvals/outline-results': <OutlineResultPage />,
+          '/khoa/progress/progress-midterm': <KanbanProgressPage />,
           '/khoa/approvals/execution-confirmations': <ExecutionTrackingPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
@@ -115,6 +119,7 @@ export default function AppRoutes() {
           '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
           '/giangvien/supervisor/execution-confirmation': <ExecutionConfirmationPage audience="giangvien" />,
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
+          '/giangvien/supervisor/progress': <TeamProgressPage />,
         })}
       </Route>
 
@@ -134,6 +139,7 @@ export default function AppRoutes() {
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
           '/sinhvien/outline/submission': <OutlineSubmissionPage />,
           '/sinhvien/outline/execution-confirmation': <ExecutionConfirmationPage audience="sinhvien" />,
+          '/sinhvien/kanban': <KanbanPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
         })}
       </Route>

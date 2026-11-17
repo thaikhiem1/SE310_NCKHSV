@@ -58,6 +58,8 @@ builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineSuperviso
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineReviewerService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineFacultyService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineExecutionService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanProgressService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -80,6 +82,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy(FrontendCorsPolicy, policy =>
         policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
+            .WithExposedHeaders("Content-Disposition")
             .AllowAnyMethod()));
 
 builder.Services.AddScoped<AuditLogService>();
