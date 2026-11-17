@@ -122,7 +122,7 @@ public sealed class RegistrationService(AppDbContext db)
         if (rule is null) return new RegistrationWizardView(null, basic.DaKhoaCauHinh, basic.TrangThai.ToString());
         var moc = await db.MocThoiGians.AsNoTracking().Where(x => x.MaDot == id)
             .OrderBy(x => x.MaMoc)
-            .Select(x => new RegistrationMilestone(x.LoaiMoc, x.ThoiGianBatDau, x.HanChot, x.BatBuoc)).ToListAsync(ct);
+            .Select(x => new RegistrationMilestone(x.LoaiMoc, x.ThoiGianBatDau, x.HanChot, true)).ToListAsync(ct);
         // Missing optional deadlines were not persisted, because MOCTHOIGIAN.HanChot
         // is non-nullable. Reconstruct them as unchecked in the read-only wizard.
         var mocByCode = moc.ToDictionary(x => x.LoaiMoc, StringComparer.Ordinal);
@@ -212,7 +212,7 @@ public sealed class RegistrationService(AppDbContext db)
         {
             MaDot = id, LoaiMoc = x.LoaiMoc, TenMoc = RegistrationWizardValidator.Milestones[x.LoaiMoc],
             ThoiGianBatDau = x.ThoiGianBatDau?.ToUniversalTime(), HanChot = x.HanChot!.Value.ToUniversalTime(),
-            BatBuoc = x.BatBuoc
+            BatBuoc = true
         }));
         db.TieuChiRubrics.AddRange(s.Rubric!.Select(x => new TieuChiRubric
         {

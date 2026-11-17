@@ -94,12 +94,12 @@ public sealed class RegistrationWizardValidatorTests
         Assert.False(RegistrationWizardValidator.Validate(invalid, Starts, Ends).HopLe);
     }
     [Fact]
-    public void OptionalMilestoneWithoutDeadline_IsValid()
+    public void MilestoneWithoutDeadline_IsRejectedEvenWhenFlagIsOff()
     {
         var draft = Valid();
         var moc = draft.MocThoiGian!.Select(x => x.LoaiMoc == "ChamGVPB"
             ? x with { BatBuoc = false, HanChot = null } : x).ToList();
-        Assert.True(RegistrationWizardValidator.Validate(draft with { MocThoiGian = moc }, Starts, Ends).HopLe);
+        Assert.False(RegistrationWizardValidator.Validate(draft with { MocThoiGian = moc }, Starts, Ends).HopLe);
     }
 
     [Fact]

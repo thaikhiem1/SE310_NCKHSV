@@ -252,13 +252,13 @@ public sealed class ConfigChangeRequestService(AppDbContext db, RegistrationServ
                     TenMoc = RegistrationWizardValidator.Milestones[item.LoaiMoc],
                     ThoiGianBatDau = item.ThoiGianBatDau?.ToUniversalTime(),
                     HanChot = item.HanChot!.Value.ToUniversalTime(),
-                    BatBuoc = item.BatBuoc
+                    BatBuoc = true
                 });
                 continue;
             }
             existing.ThoiGianBatDau = item.ThoiGianBatDau?.ToUniversalTime();
             existing.HanChot = item.HanChot!.Value.ToUniversalTime();
-            existing.BatBuoc = item.BatBuoc;
+            existing.BatBuoc = true;
         }
         foreach (var removed in milestones.Where(x => !proposedCodes.Contains(x.LoaiMoc)))
         {

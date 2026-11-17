@@ -203,15 +203,13 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
               </div>
               <p className="text-xs text-slate-500">Chỉ cập nhật hạn chót của mốc đã chọn; không thay đổi các mốc khác.</p>
             </div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="bg-slate-100"><th className="p-3">Mốc nghiệp vụ</th><th className="p-3">Thời điểm mở (nếu có)</th><th className="p-3">Hạn chót</th><th className="p-3">Bắt buộc</th></tr></thead>
+            <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm"><thead><tr className="bg-slate-100"><th className="p-3">Mốc nghiệp vụ</th><th className="p-3">Thời điểm mở (nếu có)</th><th className="p-3">Hạn chót</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{wizard.mocThoiGian.map((moc, index) => <tr key={moc.loaiMoc}>
                 <td className="p-3 font-medium">{MILESTONES.find(([code]) => code === moc.loaiMoc)?.[1] ?? moc.loaiMoc}</td>
                 <td className="p-3"><input aria-label={`Mở ${moc.loaiMoc}`} type="datetime-local" className={inputClass} value={localInputValue(moc.thoiGianBatDau)} onChange={e =>
                   edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, thoiGianBatDau: e.target.value ? toIso(e.target.value) : null } : x) }))} /></td>
                 <td className="p-3"><input aria-label={`Hạn chót ${moc.loaiMoc}`} type="datetime-local" className={inputClass} value={localInputValue(moc.hanChot)} onChange={e =>
                   edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, hanChot: e.target.value ? toIso(e.target.value) : null } : x) }))} /></td>
-                <td className="p-3"><input aria-label={`Bắt buộc ${moc.loaiMoc}`} type="checkbox" checked={moc.batBuoc} disabled={moc.loaiMoc === 'DangKyDeTai' || (moc.loaiMoc === 'BaoCaoGiuaKy' && wizard.module.batBaoCaoGiuaKy === true)}
-                  onChange={e => edit(w => ({ ...w, mocThoiGian: w.mocThoiGian.map((x, i) => i === index ? { ...x, batBuoc: e.target.checked } : x) }))} /></td>
               </tr>)}</tbody></table></div>
           </div>}
           {step === 1 && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
