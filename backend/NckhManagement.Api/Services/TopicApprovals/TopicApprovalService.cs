@@ -571,7 +571,6 @@ public sealed class TopicApprovalService(
                 x.MaTruongNhom,
                 TenTruongNhom = x.TruongNhom.HoTen,
                 SoThanhVien = x.ThanhVienNhoms.Count(m => m.TrangThai == TrangThaiThanhVienNhom.DaVao)
-                    + (x.ThanhVienNhoms.Any(m => m.MaSinhVien == x.MaTruongNhom && m.TrangThai == TrangThaiThanhVienNhom.DaVao) ? 0 : 1)
             })
             .FirstOrDefaultAsync(ct)
             ?? throw Problem(404, $"Đề tài #{topicId} chưa gắn với nhóm nghiên cứu.");

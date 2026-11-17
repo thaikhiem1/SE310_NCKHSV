@@ -72,7 +72,7 @@ public sealed class StudentGroupEligibilityService(AppDbContext db, TimeProvider
             .Select(member => member.MaSinhVien)
             .Distinct()
             .ToListAsync(ct);
-        var memberCount = GroupResearch.GroupMembership.Count(group.MaTruongNhom, activeMemberIds);
+        var memberCount = activeMemberIds.Append(group.MaTruongNhom).Distinct().Count();
         var minimum = group.DotDangKy.CauHinhDot?.SoTVToiThieu;
         var reasons = new List<string>();
         if (group.MaDeTai is not null)
