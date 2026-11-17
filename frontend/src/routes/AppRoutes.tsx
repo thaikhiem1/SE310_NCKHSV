@@ -20,6 +20,7 @@ import OutlineResultPage from '../pages/groupResearch/OutlineResultPage'
 import ExecutionConfirmationPage from '../pages/groupResearch/ExecutionConfirmationPage'
 import ExecutionTrackingPage from '../pages/groupResearch/ExecutionTrackingPage'
 import KanbanPage from '../pages/sinhvien/KanbanPage'
+import KanbanProgressPage from '../pages/groupResearch/KanbanProgressPage'
 import TeamProgressPage from '../pages/giangvien/TeamProgressPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
@@ -94,6 +95,7 @@ export default function AppRoutes() {
           '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
           '/khoa/approvals/reviewer-assignment': <OutlineAssignmentPage />,
           '/khoa/approvals/outline-results': <OutlineResultPage />,
+          '/khoa/progress/progress-midterm': <KanbanProgressPage />,
           '/khoa/approvals/execution-confirmations': <ExecutionTrackingPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,

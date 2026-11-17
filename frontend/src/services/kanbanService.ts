@@ -49,6 +49,22 @@ export type MilestoneInput = { ten: string; ngayBatDau: string; ngayKetThuc: str
 export type SprintInput = MilestoneInput & { maMilestone: number | null }
 export type TaskInput = { tieuDe: string; moTa: string; maNguoiNhan: number | null; hanChot: string | null }
 
+export type KanbanProgressItem = {
+  maDeTai: number; tenDeTai: string; maDot: number; tenDot: string; truongNhom: string; soThanhVien: number; gvhd: string
+  tongTask: number; taskXong: number; choDuyet: number; quaHan: number; tienDo: number
+  sprintDangChay: string | null; hanSprint: string | null; milestoneGanNhat: string | null; hanMilestone: string | null
+}
+export type KanbanProgressQuery = {
+  maDot?: number; maGiangVien?: number; maDeTai?: number; tuKhoa?: string
+  chiQuaHan?: boolean; chuaCoSprint?: boolean; sapXep?: 'quaHan' | 'tienDo' | 'ten'; page?: number; pageSize?: number
+}
+export type KanbanProgressPage = {
+  items: KanbanProgressItem[]; total: number; page: number; pageSize: number
+  tongHop: { soNhom: number; nhomQuaHan: number; nhomChuaCoSprint: number; tongTaskQuaHan: number }
+}
+export type KanbanFilterOption = { ma: number; ten: string }
+export type KanbanProgressFilters = { dots: KanbanFilterOption[]; giangViens: KanbanFilterOption[] }
+
 const board = async <T,>(request: Promise<{ data: T }>) => (await request).data
 
 /** Mọi thao tác ghi trả về bảng đã cập nhật để giao diện thay thế trọn vẹn, tránh lệch dữ liệu. */
@@ -78,4 +94,22 @@ export const kanbanService = {
     (await api.post<KanbanComment[]>(`/kanban/tasks/${taskId}/comments`, { noiDung })).data,
   hideComment: async (commentId: number, lyDo: string) =>
     (await api.post<KanbanComment[]>(`/kanban/comments/${commentId}/hide`, { lyDo })).data,
+
+  // ----- Khoa theo dõi tiến độ (chỉ đọc) -----
+  progressFilters: async () => (await api.get<KanbanProgressFilters>('/kanban/progress/filters')).data,
+  progress: async (query: KanbanProgressQuery) => (await api.get<KanbanProgressPage>('/kanban/progress', { params: query })).data,
+  /** Tải file Excel qua API (cần token) rồi lưu về máy. */
+  exportProgress: async (query: KanbanProgressQuery) => {
+    const response = await api.get<Blob>('/kanban/progress/export', { params: query, responseType: 'blob' })
+    const disposition = String(response.headers['content-disposition'] ?? '')
+    const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? 'tien-do-kanban.xlsx'
+    const url = URL.createObjectURL(response.data)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = decodeURIComponent(name)
+    document.body.append(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
 }

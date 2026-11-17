@@ -99,11 +99,17 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
         var ids = topics.Select(t => t.MaDeTai).ToList();
         var phases = ids.Count == 0 ? [] : await db.GiaiDoans.AsNoTracking().Where(p => ids.Contains(p.MaDeTai) && !p.DaXoa).ToListAsync(ct);
         var phaseIds = phases.Select(p => p.MaGiaiDoan).ToList();
-        var tasks = phaseIds.Count == 0 ? [] : await db.CongViecs.AsNoTracking().Where(c => !c.DaXoa && phaseIds.Contains(c.MaGiaiDoan))
-            .Select(c => new TaskRow(c.MaCongViec, c.MaGiaiDoan, c.TieuDe, c.TrangThai,
-                c.NguoiNhan != null ? c.NguoiNhan.HoTen : null, c.HanChot, c.NguoiTao.HoTen, c.NgayTao,
-                db.BinhLuans.Count(b => b.MaCongViec == c.MaCongViec && !b.DaAn)))
-            .OrderBy(c => c.MaGiaiDoan).ThenBy(c => c.HanChot == null).ThenBy(c => c.HanChot).ThenBy(c => c.NgayTao).ToListAsync(ct);
+        // Sắp xếp trên truy vấn trước khi chiếu, vì EF không dịch được sắp xếp theo thuộc tính của record dựng trong truy vấn.
+        var taskRows = phaseIds.Count == 0 ? [] : await db.CongViecs.AsNoTracking().Where(c => !c.DaXoa && phaseIds.Contains(c.MaGiaiDoan))
+            .OrderBy(c => c.MaGiaiDoan).ThenBy(c => c.HanChot == null).ThenBy(c => c.HanChot).ThenBy(c => c.NgayTao)
+            .Select(c => new
+            {
+                c.MaCongViec, c.MaGiaiDoan, c.TieuDe, c.TrangThai,
+                NguoiNhan = c.NguoiNhan != null ? c.NguoiNhan.HoTen : null, c.HanChot, NguoiTao = c.NguoiTao.HoTen, c.NgayTao,
+                SoBinhLuan = db.BinhLuans.Count(b => b.MaCongViec == c.MaCongViec && !b.DaAn)
+            }).ToListAsync(ct);
+        var tasks = taskRows.Select(c => new TaskRow(c.MaCongViec, c.MaGiaiDoan, c.TieuDe, c.TrangThai, c.NguoiNhan,
+            c.HanChot, c.NguoiTao, c.NgayTao, c.SoBinhLuan)).ToList();
         return new Loaded(topics, phases, tasks);
     }
 
@@ -145,13 +151,14 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
     {
         RequireFaculty(role);
         var topics = db.DeTais.AsNoTracking().Where(t => !t.DaHuy && t.TrangThai == TrangThaiDeTai.DangThucHien);
-        var dots = await topics.Select(t => new KanbanFilterOption(t.MaDot, t.DotDangKy.TenDot)).Distinct().OrderBy(d => d.Ten).ToArrayAsync(ct);
+        var dots = await topics.Select(t => new { t.MaDot, t.DotDangKy.TenDot }).Distinct().OrderBy(d => d.TenDot).ToListAsync(ct);
         var lecturers = await db.VaiTroGiangViens.AsNoTracking()
             .Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null &&
                 topics.Any(t => t.MaDeTai == v.MaDeTai))
-            .Select(v => new KanbanFilterOption(v.MaGiangVien, v.GiangVien.HoTen + " (" + v.GiangVien.MaSo + ")"))
-            .Distinct().OrderBy(l => l.Ten).ToArrayAsync(ct);
-        return new KanbanProgressFilters(dots, lecturers);
+            .Select(v => new { v.MaGiangVien, Name = v.GiangVien.HoTen + " (" + v.GiangVien.MaSo + ")" })
+            .Distinct().OrderBy(l => l.Name).ToListAsync(ct);
+        return new KanbanProgressFilters(dots.Select(d => new KanbanFilterOption(d.MaDot, d.TenDot)).ToArray(),
+            lecturers.Select(l => new KanbanFilterOption(l.MaGiangVien, l.Name)).ToArray());
     }
 
     public async Task<KanbanProgressPage> ListAsync(KanbanProgressQuery q, VaiTroHeThong role, CancellationToken ct)

@@ -82,6 +82,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy(FrontendCorsPolicy, policy =>
         policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
+            .WithExposedHeaders("Content-Disposition")
             .AllowAnyMethod()));
 
 builder.Services.AddScoped<AuditLogService>();
