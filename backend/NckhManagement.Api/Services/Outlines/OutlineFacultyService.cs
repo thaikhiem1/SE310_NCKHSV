@@ -121,7 +121,11 @@ public sealed class OutlineFacultyService(AppDbContext db, TimeProvider clock)
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var updated = await db.DeTais.Where(t => t.MaDeTai == topicId && t.TrangThai == TrangThaiDeTai.ChoKhoaXacNhanDeCuong)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TrangThai, transition.NextStatus)
-                .SetProperty(t => t.DaLuuTru, t => ends || t.DaLuuTru).SetProperty(t => t.NgayCapNhat, now), ct);
+                .SetProperty(t => t.DaLuuTru, t => ends || t.DaLuuTru)
+                // Bắt đầu bước xác nhận thực hiện từ trạng thái sạch: chưa ai xác nhận.
+                .SetProperty(t => t.NgayCNDTXacNhan, t => (DateTimeOffset?)null)
+                .SetProperty(t => t.NgayGVHDXacNhanThucHien, t => (DateTimeOffset?)null)
+                .SetProperty(t => t.NgayCapNhat, now), ct);
         if (updated != 1) throw Problem(409, "Đề tài vừa được xử lý ở nơi khác. Vui lòng tải lại.");
         if (ends)
         {

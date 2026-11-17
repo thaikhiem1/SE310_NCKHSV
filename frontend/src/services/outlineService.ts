@@ -77,6 +77,20 @@ export type FacultyOutlineItem = {
   bienBans: OutlineVersion[]
   lichSuPhanBien: FacultyReviewEntry[]
 }
+export type ExecutionItem = {
+  maDeTai: number
+  tenDeTai: string
+  truongNhom: string
+  gvhd: string
+  ngayDeCuongDat: string | null
+  ngayCNDTXacNhan: string | null
+  ngayGVHDXacNhan: string | null
+  moXacNhan: string | null
+  hanXacNhan: string | null
+  vaiTroCuaToi: 'ChuNhiem' | 'GVHD' | null
+  coTheXacNhan: boolean
+  lyDoKhongXacNhan: string | null
+}
 export type ReviewerResult = 'Dat' | 'YeuCauSua' | 'KhongDat'
 export type ReviewerReviewResult = { maDeTai: number; trangThai: string; biEpKhongDat: boolean }
 
@@ -97,6 +111,13 @@ export const outlineService = {
   facultyResults: async () => (await api.get<FacultyOutlineItem[]>('/outlines/faculty/results')).data,
   facultyConfirm: async (topicId: number, dat: boolean, nhanXet: string) =>
     (await api.post<{ maDeTai: number; trangThai: string }>(`/outlines/topics/${topicId}/faculty-confirm`, { dat, nhanXet })).data,
+  executionMine: async () => (await api.get<ExecutionItem[]>('/outlines/execution/mine')).data,
+  executionSupervisor: async () => (await api.get<ExecutionItem[]>('/outlines/execution/supervisor')).data,
+  facultyExecutions: async () => (await api.get<ExecutionItem[]>('/outlines/faculty/executions')).data,
+  confirmExecution: async (topicId: number) =>
+    (await api.post<{ maDeTai: number; trangThai: string; batDauThucHien: boolean }>(`/outlines/topics/${topicId}/confirm-execution`)).data,
+  remindExecution: async (topicId: number) =>
+    (await api.post<{ soNguoiDuocNhac: number }>(`/outlines/topics/${topicId}/remind-execution`)).data,
   reviewerPending: async () => (await api.get<ReviewerPending[]>('/outlines/reviewer/pending')).data,
   reviewerReview: async (topicId: number, ketQua: ReviewerResult, nhanXet: string, bienBan: File | null) => {
     const form = new FormData()

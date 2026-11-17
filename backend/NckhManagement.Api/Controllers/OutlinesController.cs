@@ -6,7 +6,7 @@ using NckhManagement.Api.Services.Outlines;
 namespace NckhManagement.Api.Controllers;
 
 [Route("api/outlines")]
-public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor, OutlineReviewerService reviewer, OutlineFacultyService faculty) : GroupResearchControllerBase
+public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor, OutlineReviewerService reviewer, OutlineFacultyService faculty, OutlineExecutionService execution) : GroupResearchControllerBase
 {
     /// <summary>Đề cương của nhóm hiện tại của sinh viên đăng nhập.</summary>
     [Authorize(Roles = "SinhVien")]
@@ -86,6 +86,32 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
     [HttpPost("topics/{topicId:int}/faculty-confirm")]
     public Task<IActionResult> FacultyConfirm(int topicId, [FromBody] FacultyConfirmRequest request, CancellationToken ct) =>
         Run(async () => Ok(await faculty.ConfirmAsync(topicId, request.Dat, request.NhanXet, Actor, Role, ct)));
+
+    /// <summary>Sinh viên: đề tài của nhóm đang chờ xác nhận thực hiện.</summary>
+    [Authorize(Roles = "SinhVien")]
+    [HttpGet("execution/mine")]
+    public Task<IActionResult> ExecutionMine(CancellationToken ct) => Run(async () => Ok(await execution.MineAsync(Actor, ct)));
+
+    [Authorize(Roles = "GiangVien")]
+    [HttpGet("execution/supervisor")]
+    public Task<IActionResult> ExecutionSupervisor(CancellationToken ct) =>
+        Run(async () => Ok(await execution.SupervisorAsync(Actor, Role, ct)));
+
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpGet("faculty/executions")]
+    public Task<IActionResult> FacultyExecutions(CancellationToken ct) =>
+        Run(async () => Ok(await execution.FacultyAsync(Role, ct)));
+
+    /// <summary>Chủ nhiệm hoặc GVHD xác nhận thực hiện. Đủ cả hai thì đề tài sang Đang thực hiện.</summary>
+    [Authorize(Roles = "SinhVien,GiangVien")]
+    [HttpPost("topics/{topicId:int}/confirm-execution")]
+    public Task<IActionResult> ConfirmExecution(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await execution.ConfirmAsync(topicId, Actor, Role, ct)));
+
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpPost("topics/{topicId:int}/remind-execution")]
+    public Task<IActionResult> RemindExecution(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await execution.RemindAsync(topicId, Actor, Role, ct)));
 
     [HttpGet("documents/{documentId:int}/file")]
     public Task<IActionResult> Download(int documentId, [FromQuery] bool original, CancellationToken ct) => Run(async () =>

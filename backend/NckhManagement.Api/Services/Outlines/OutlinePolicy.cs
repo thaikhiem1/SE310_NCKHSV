@@ -112,6 +112,13 @@ public static class OutlinePolicy
         return new OutlineTransition(pass ? TrangThaiDeTai.ChoXacNhanThucHien : TrangThaiDeTai.DeCuongKhongDat);
     }
 
+    /// <summary>Chỉ xác nhận thực hiện khi đề cương đã đạt và đề tài đang chờ xác nhận.</summary>
+    public static bool CanConfirmExecution(string? status) => status == TrangThaiDeTai.ChoXacNhanThucHien;
+
+    /// <summary>Đủ cả chủ nhiệm và GVHD xác nhận thì đề tài sang Đang thực hiện (mở Kanban), thiếu một bên thì vẫn chờ.</summary>
+    public static string StatusAfterExecutionConfirm(bool leaderConfirmed, bool supervisorConfirmed) =>
+        leaderConfirmed && supervisorConfirmed ? TrangThaiDeTai.DangThucHien : TrangThaiDeTai.ChoXacNhanThucHien;
+
     /// <summary>Không đạt là kết thúc: lưu trữ, kết thúc phân công GVHD và GVPB, không phát sinh lệnh cấm đăng ký.</summary>
     public static bool FailureEndsTopic(string nextStatus) => nextStatus == TrangThaiDeTai.DeCuongKhongDat;
 

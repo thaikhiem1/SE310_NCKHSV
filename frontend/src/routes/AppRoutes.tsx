@@ -17,6 +17,8 @@ import OutlineCheckPage from '../pages/giangvien/OutlineCheckPage'
 import OutlineReviewPage from '../pages/giangvien/OutlineReviewPage'
 import OutlineAssignmentPage from '../pages/groupResearch/OutlineAssignmentPage'
 import OutlineResultPage from '../pages/groupResearch/OutlineResultPage'
+import ExecutionConfirmationPage from '../pages/groupResearch/ExecutionConfirmationPage'
+import ExecutionTrackingPage from '../pages/groupResearch/ExecutionTrackingPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -90,6 +92,7 @@ export default function AppRoutes() {
           '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
           '/khoa/approvals/reviewer-assignment': <OutlineAssignmentPage />,
           '/khoa/approvals/outline-results': <OutlineResultPage />,
+          '/khoa/approvals/execution-confirmations': <ExecutionTrackingPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
           '/khoa/groups-overview': <GroupMonitoringPage />,
@@ -110,6 +113,7 @@ export default function AppRoutes() {
           '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
           '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
           '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
+          '/giangvien/supervisor/execution-confirmation': <ExecutionConfirmationPage audience="giangvien" />,
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
         })}
       </Route>
@@ -129,6 +133,7 @@ export default function AppRoutes() {
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
           '/sinhvien/outline/submission': <OutlineSubmissionPage />,
+          '/sinhvien/outline/execution-confirmation': <ExecutionConfirmationPage audience="sinhvien" />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
         })}
       </Route>

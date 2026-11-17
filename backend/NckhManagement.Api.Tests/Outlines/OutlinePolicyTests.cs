@@ -142,6 +142,21 @@ public sealed class OutlinePolicyTests
         Assert.Equal(2, OutlinePolicy.CountRevisionRounds(history));
     }
 
+    [Theory]
+    [InlineData(false, false, "ChoXacNhanThucHien")]
+    [InlineData(true, false, "ChoXacNhanThucHien")]
+    [InlineData(false, true, "ChoXacNhanThucHien")]
+    [InlineData(true, true, "DangThucHien")]
+    public void ExecutionStartsOnlyWhenLeaderAndSupervisorBothConfirmed(bool leader, bool supervisor, string expected) =>
+        Assert.Equal(expected, OutlinePolicy.StatusAfterExecutionConfirm(leader, supervisor));
+
+    [Theory]
+    [InlineData("ChoXacNhanThucHien", true)]
+    [InlineData("ChoKhoaXacNhanDeCuong", false)]
+    [InlineData("DangThucHien", false)]
+    public void ExecutionCanOnlyBeConfirmedWhileWaiting(string status, bool expected) =>
+        Assert.Equal(expected, OutlinePolicy.CanConfirmExecution(status));
+
     [Fact]
     public void FacultyPassMovesToExecutionConfirmation() =>
         Assert.Equal(TrangThaiDeTai.ChoXacNhanThucHien,

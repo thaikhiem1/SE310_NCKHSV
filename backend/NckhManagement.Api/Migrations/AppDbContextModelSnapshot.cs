@@ -442,6 +442,10 @@ namespace NckhManagement.Api.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ngaygvhdxacnhan");
 
+                    b.Property<DateTimeOffset?>("NgayGVHDXacNhanThucHien")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaygvhdxacnhanthuchien");
+
                     b.Property<DateTimeOffset?>("NgayHuy")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ngayhuy");
