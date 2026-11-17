@@ -13,7 +13,7 @@ namespace NckhManagement.Api.Services.Outlines;
 public sealed record ExecutionItem(
     int MaDeTai, string TenDeTai, string TruongNhom, string GVHD, DateTimeOffset? NgayDeCuongDat,
     DateTimeOffset? NgayCNDTXacNhan, DateTimeOffset? NgayGVHDXacNhan, DateTimeOffset? MoXacNhan, DateTimeOffset? HanXacNhan,
-    string? VaiTroCuaToi, bool CoTheXacNhan, string? LyDoKhongXacNhan);
+    string? VaiTroCuaToi, bool CoTheXacNhan, string? LyDoKhongXacNhan, string TrangThai = TrangThaiDeTai.ChoXacNhanThucHien);
 
 public sealed record ExecutionConfirmResult(int MaDeTai, string TrangThai, bool BatDauThucHien);
 
@@ -33,9 +33,12 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
 
     // ----- Đọc -----
 
-    /// <summary>Đề tài của nhóm sinh viên đang chờ xác nhận thực hiện.</summary>
+    /// <summary>
+    /// Đề tài của nhóm sinh viên: đang chờ xác nhận thực hiện (mọi đợt) hoặc đã bắt đầu thực hiện trong đợt đang kích hoạt,
+    /// để sinh viên thấy kết quả sau khi bấm xác nhận.
+    /// </summary>
     public async Task<ExecutionItem[]> MineAsync(int actor, CancellationToken ct) =>
-        await BuildAsync(Rows().Where(t => db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa &&
+        await BuildAsync(Rows(includeStarted: true).Where(t => db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa &&
             (g.MaTruongNhom == actor || g.ThanhVienNhoms.Any(m => m.MaSinhVien == actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao)))),
             actor, VaiTroHeThong.SinhVien, ct);
 
@@ -52,14 +55,21 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
         return await BuildAsync(Rows(), 0, role, ct);
     }
 
-    private IQueryable<DeTai> Rows() =>
-        db.DeTais.AsNoTracking().Where(t => t.TrangThai == TrangThaiDeTai.ChoXacNhanThucHien && !t.DaHuy);
+    private IQueryable<DeTai> Rows(bool includeStarted = false) =>
+        db.DeTais.AsNoTracking().Where(t => !t.DaHuy && (t.TrangThai == TrangThaiDeTai.ChoXacNhanThucHien ||
+            (includeStarted && t.TrangThai == TrangThaiDeTai.DangThucHien &&
+             t.DotDangKy.TrangThai == TrangThaiDotDangKy.DaKichHoat)));
 
     private async Task<ExecutionItem[]> BuildAsync(IQueryable<DeTai> source, int actor, VaiTroHeThong role, CancellationToken ct)
     {
         var topics = await source.Select(t => new
         {
-            t.MaDeTai, t.MaDot, t.TenDeTai, t.NgayCNDTXacNhan, t.NgayGVHDXacNhanThucHien,
+            t.MaDeTai,
+            t.MaDot,
+            t.TenDeTai,
+            t.NgayCNDTXacNhan,
+            t.NgayGVHDXacNhanThucHien,
+            t.TrangThai,
             Group = db.NhomSinhViens.Where(g => g.MaDeTai == t.MaDeTai && !g.DaXoa)
                 .Select(g => new { g.MaTruongNhom, Name = g.TruongNhom.HoTen + " (" + g.TruongNhom.MaSo + ")" }).FirstOrDefault(),
             Gvhd = t.VaiTroGiangViens.Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
@@ -83,9 +93,11 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
             result.Add(new ExecutionItem(t.MaDeTai, t.TenDeTai, t.Group?.Name ?? "", t.Gvhd?.Name ?? "",
                 passed.Where(p => p.MaDeTai == t.MaDeTai).Select(p => (DateTimeOffset?)p.ThoiGian).OrderByDescending(x => x).FirstOrDefault(),
                 t.NgayCNDTXacNhan, t.NgayGVHDXacNhanThucHien, info?.Start, info?.Deadline,
-                myRole, myRole is not null && !done && blocked is null, blocked));
+                myRole, myRole is not null && !done && blocked is null, blocked, t.TrangThai));
         }
-        return result.OrderBy(i => i.NgayDeCuongDat ?? DateTimeOffset.MaxValue).ToArray();
+        // Đề tài còn chờ lên trước, đề tài đã bắt đầu xuống sau.
+        return result.OrderBy(i => i.TrangThai == TrangThaiDeTai.ChoXacNhanThucHien ? 0 : 1)
+            .ThenBy(i => i.NgayDeCuongDat ?? DateTimeOffset.MaxValue).ToArray();
     }
 
     private static string? MyRole(VaiTroHeThong role, int actor, int leaderId, int supervisorId) => role switch
@@ -148,14 +160,19 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
 
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
-            MaNguoiDung = actor, MaDeTai = topicId, HanhDong = HanhDongNhatKy.Approve, LoaiThucThe = "DeTai", MaThucThe = topicId,
+            MaNguoiDung = actor,
+            MaDeTai = topicId,
+            HanhDong = HanhDongNhatKy.Approve,
+            LoaiThucThe = "DeTai",
+            MaThucThe = topicId,
             GiaTriCu = JsonSerializer.Serialize(new { trangThai = oldStatus }, Json),
             GiaTriMoi = JsonSerializer.Serialize(new
             {
                 eventCode = "XacNhanThucHien",
                 payload = new { vaiTro = myRole, batDauThucHien = started, trangThai = next, muon = MilestoneWindowPolicy.IsLate(state) }
             }, Json),
-            LyDo = $"XacNhanThucHien: {myRole}", ThoiGian = now
+            LyDo = $"XacNhanThucHien: {myRole}",
+            ThoiGian = now
         });
 
         if (started) await NotifyStartedAsync(topic, leaderId, supervisorId, now, ct);
@@ -217,9 +234,14 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
             Add(userId, RemindTitle, $"Đề tài \"{topic.TenDeTai}\" đang chờ bạn xác nhận thực hiện. Vui lòng xác nhận sớm.", topicId, now);
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
-            MaNguoiDung = actor, MaDeTai = topicId, HanhDong = HanhDongNhatKy.Update, LoaiThucThe = "DeTai", MaThucThe = topicId,
+            MaNguoiDung = actor,
+            MaDeTai = topicId,
+            HanhDong = HanhDongNhatKy.Update,
+            LoaiThucThe = "DeTai",
+            MaThucThe = topicId,
             GiaTriMoi = JsonSerializer.Serialize(new { eventCode = "NhacXacNhanThucHien", payload = new { soNguoi = missing.Count } }, Json),
-            LyDo = "NhacXacNhanThucHien", ThoiGian = now
+            LyDo = "NhacXacNhanThucHien",
+            ThoiGian = now
         });
         await db.SaveChangesAsync(ct);
         return new ExecutionRemindResult(missing.Count);
@@ -228,8 +250,16 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
     private void Add(int userId, string title, string content, int topicId, DateTimeOffset now) =>
         db.ThongBaos.Add(new ThongBao
         {
-            MaNguoiDung = userId, LoaiThongBao = "NghiepVuNghienCuu", KenhGui = KenhGuiThongBao.TrongHeThong,
-            TieuDe = title, NoiDung = content, LoaiDoiTuong = "DeTai", MaDoiTuong = topicId,
-            TrangThaiGui = TrangThaiGuiThongBao.DaGui, DaDoc = false, NgayGui = now, NgayTao = now
+            MaNguoiDung = userId,
+            LoaiThongBao = "NghiepVuNghienCuu",
+            KenhGui = KenhGuiThongBao.TrongHeThong,
+            TieuDe = title,
+            NoiDung = content,
+            LoaiDoiTuong = "DeTai",
+            MaDoiTuong = topicId,
+            TrangThaiGui = TrangThaiGuiThongBao.DaGui,
+            DaDoc = false,
+            NgayGui = now,
+            NgayTao = now
         });
 }

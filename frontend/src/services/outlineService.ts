@@ -90,6 +90,7 @@ export type ExecutionItem = {
   vaiTroCuaToi: 'ChuNhiem' | 'GVHD' | null
   coTheXacNhan: boolean
   lyDoKhongXacNhan: string | null
+  trangThai: string
 }
 export type ReviewerResult = 'Dat' | 'YeuCauSua' | 'KhongDat'
 export type ReviewerReviewResult = { maDeTai: number; trangThai: string; biEpKhongDat: boolean }

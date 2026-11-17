@@ -46,23 +46,31 @@ export default function ExecutionConfirmationPage({ audience }: { audience: 'sin
 
   return (
     <div className="space-y-5">
-      {items.map(item => (
-        <section key={item.maDeTai} className={panel} aria-label={item.tenDeTai}>
-          <h2 className="text-xl font-semibold leading-snug">{item.tenDeTai}</h2>
+      {items.map(item => {
+        const started = item.trangThai === 'DangThucHien'
+        return (
+        <section key={item.maDeTai} className={`${panel} ${started ? 'opacity-90' : ''}`} aria-label={item.tenDeTai}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 className="text-xl font-semibold leading-snug">{item.tenDeTai}</h2>
+            {started && <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800">Đã bắt đầu thực hiện</span>}
+          </div>
           <dl className="mt-3 grid gap-x-6 gap-y-1 text-base sm:grid-cols-[auto_1fr]">
             <dt className="text-slate-500">Chủ nhiệm</dt><dd>{item.truongNhom}</dd>
             <dt className="text-slate-500">GVHD</dt><dd>{item.gvhd}</dd>
             {item.ngayDeCuongDat && <><dt className="text-slate-500">Đề cương đạt</dt><dd>{formatDate(item.ngayDeCuongDat)}</dd></>}
           </dl>
-          <p className="mt-3 text-base text-slate-600">Đề cương đã được Khoa xác nhận đạt. Cần cả chủ nhiệm và GVHD xác nhận thì đề tài mới bắt đầu thực hiện.</p>
-          <RegistrationDeadline mo={item.moXacNhan} han={item.hanXacNhan} action="xác nhận thực hiện" />
+          <p className="mt-3 text-base text-slate-600">
+            {started ? 'Chủ nhiệm và GVHD đã xác nhận. Đề tài đang trong giai đoạn thực hiện.'
+              : 'Đề cương đã được Khoa xác nhận đạt. Cần cả chủ nhiệm và GVHD xác nhận thì đề tài mới bắt đầu thực hiện.'}
+          </p>
+          {!started && <RegistrationDeadline mo={item.moXacNhan} han={item.hanXacNhan} action="xác nhận thực hiện" />}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <ConfirmState label="Chủ nhiệm" at={item.ngayCNDTXacNhan} />
             <ConfirmState label="Giảng viên hướng dẫn" at={item.ngayGVHDXacNhan} />
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <Link className="text-sm font-medium text-primary underline" to={`/topics/${item.maDeTai}`}>Xem tiến trình đề tài</Link>
-            {item.vaiTroCuaToi ? (
+            {started ? null : item.vaiTroCuaToi ? (
               item.coTheXacNhan
                 ? <button className={primary} disabled={busyId === item.maDeTai} onClick={() => void confirm(item)}>
                     {busyId === item.maDeTai ? 'Đang gửi...' : 'Xác nhận thực hiện'}
@@ -71,7 +79,8 @@ export default function ExecutionConfirmationPage({ audience }: { audience: 'sin
             ) : <p className="text-base text-slate-500">Chỉ chủ nhiệm mới xác nhận thực hiện. Bạn có thể theo dõi tại đây.</p>}
           </div>
         </section>
-      ))}
+        )
+      })}
     </div>
   )
 }
