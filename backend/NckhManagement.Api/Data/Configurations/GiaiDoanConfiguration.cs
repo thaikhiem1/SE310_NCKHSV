@@ -17,6 +17,13 @@ public class GiaiDoanConfiguration : IEntityTypeConfiguration<GiaiDoan>
             table.HasCheckConstraint(
                 "ck_giaidoan_thoigian",
                 "ngayketthuc > ngaybatdau");
+            table.HasCheckConstraint(
+                "ck_giaidoan_trangthai",
+                "(loaigiaidoan = 'Sprint' AND trangthai IN ('ChuaBatDau', 'DangChay', 'DaKetThuc')) OR " +
+                "(loaigiaidoan = 'Milestone' AND trangthai IN ('Mo', 'DaChot'))");
+            table.HasCheckConstraint(
+                "ck_giaidoan_cha",
+                "magiaidoancha IS NULL OR (loaigiaidoan = 'Sprint' AND magiaidoancha <> magiaidoan)");
         });
 
         builder.HasKey(phase => phase.MaGiaiDoan);
@@ -60,6 +67,41 @@ public class GiaiDoanConfiguration : IEntityTypeConfiguration<GiaiDoan>
             .HasColumnType("timestamp with time zone")
             .HasDefaultValueSql("now()")
             .IsRequired();
+
+        builder.Property(phase => phase.MaGiaiDoanCha)
+            .HasColumnName("magiaidoancha");
+
+        builder.Property(phase => phase.TrangThai)
+            .HasColumnName("trangthai")
+            .HasMaxLength(20)
+            .HasDefaultValue(TrangThaiGiaiDoan.ChuaBatDau)
+            .IsRequired();
+
+        builder.Property(phase => phase.DaXoa)
+            .HasColumnName("daxoa")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(phase => phase.NgayXoa)
+            .HasColumnName("ngayxoa")
+            .HasColumnType("timestamp with time zone");
+
+        // Mỗi đề tài chỉ có một sprint đang chạy tại một thời điểm.
+        builder.HasIndex(phase => phase.MaDeTai).HasDatabaseName("IX_giaidoan_madetai");
+
+        // Chỉ mục có tên riêng để không thay thế chỉ mục thường của khóa ngoại madetai.
+        builder.HasIndex(phase => phase.MaDeTai, "uq_giaidoan_sprint_dangchay")
+            .IsUnique()
+            .HasFilter("trangthai = 'DangChay' AND daxoa = FALSE");
+
+        builder.HasIndex(phase => phase.MaGiaiDoanCha)
+            .HasDatabaseName("ix_giaidoan_magiaidoancha");
+
+        builder.HasOne(phase => phase.GiaiDoanCha)
+            .WithMany(phase => phase.GiaiDoansCon)
+            .HasForeignKey(phase => phase.MaGiaiDoanCha)
+            .HasConstraintName("giaidoan_magiaidoancha_fkey")
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(phase => phase.DeTai)
             .WithMany(topic => topic.GiaiDoans)

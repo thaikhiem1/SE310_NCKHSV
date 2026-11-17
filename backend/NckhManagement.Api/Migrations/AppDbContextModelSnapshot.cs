@@ -593,6 +593,12 @@ namespace NckhManagement.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MaGiaiDoan"));
 
+                    b.Property<bool>("DaXoa")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("daxoa");
+
                     b.Property<string>("LoaiGiaiDoan")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -604,6 +610,10 @@ namespace NckhManagement.Api.Migrations
                     b.Property<int>("MaDeTai")
                         .HasColumnType("integer")
                         .HasColumnName("madetai");
+
+                    b.Property<int?>("MaGiaiDoanCha")
+                        .HasColumnType("integer")
+                        .HasColumnName("magiaidoancha");
 
                     b.Property<int>("MaNguoiTao")
                         .HasColumnType("integer")
@@ -623,23 +633,47 @@ namespace NckhManagement.Api.Migrations
                         .HasColumnName("ngaytao")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<DateTimeOffset?>("NgayXoa")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngayxoa");
+
                     b.Property<string>("TenGiaiDoan")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)")
                         .HasColumnName("tengiaidoan");
 
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("ChuaBatDau")
+                        .HasColumnName("trangthai");
+
                     b.HasKey("MaGiaiDoan");
 
-                    b.HasIndex("MaDeTai");
+                    b.HasIndex("MaDeTai")
+                        .HasDatabaseName("IX_giaidoan_madetai");
+
+                    b.HasIndex("MaGiaiDoanCha")
+                        .HasDatabaseName("ix_giaidoan_magiaidoancha");
 
                     b.HasIndex("MaNguoiTao");
 
+                    b.HasIndex(new[] { "MaDeTai" }, "uq_giaidoan_sprint_dangchay")
+                        .IsUnique()
+                        .HasFilter("trangthai = 'DangChay' AND daxoa = FALSE");
+
                     b.ToTable("giaidoan", null, t =>
                         {
+                            t.HasCheckConstraint("ck_giaidoan_cha", "magiaidoancha IS NULL OR (loaigiaidoan = 'Sprint' AND magiaidoancha <> magiaidoan)");
+
                             t.HasCheckConstraint("ck_giaidoan_loaigiaidoan", "loaigiaidoan IN ('Sprint', 'Milestone')");
 
                             t.HasCheckConstraint("ck_giaidoan_thoigian", "ngayketthuc > ngaybatdau");
+
+                            t.HasCheckConstraint("ck_giaidoan_trangthai", "(loaigiaidoan = 'Sprint' AND trangthai IN ('ChuaBatDau', 'DangChay', 'DaKetThuc')) OR (loaigiaidoan = 'Milestone' AND trangthai IN ('Mo', 'DaChot'))");
                         });
                 });
 
@@ -2103,6 +2137,12 @@ namespace NckhManagement.Api.Migrations
                         .IsRequired()
                         .HasConstraintName("giaidoan_madetai_fkey");
 
+                    b.HasOne("NckhManagement.Api.Models.Entities.GiaiDoan", "GiaiDoanCha")
+                        .WithMany("GiaiDoansCon")
+                        .HasForeignKey("MaGiaiDoanCha")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("giaidoan_magiaidoancha_fkey");
+
                     b.HasOne("NckhManagement.Api.Models.Entities.NguoiDung", "NguoiTao")
                         .WithMany("GiaiDoansDaTao")
                         .HasForeignKey("MaNguoiTao")
@@ -2111,6 +2151,8 @@ namespace NckhManagement.Api.Migrations
                         .HasConstraintName("giaidoan_manguoitao_fkey");
 
                     b.Navigation("DeTai");
+
+                    b.Navigation("GiaiDoanCha");
 
                     b.Navigation("NguoiTao");
                 });
@@ -2606,6 +2648,8 @@ namespace NckhManagement.Api.Migrations
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.GiaiDoan", b =>
                 {
                     b.Navigation("CongViecs");
+
+                    b.Navigation("GiaiDoansCon");
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.HoiDong", b =>
