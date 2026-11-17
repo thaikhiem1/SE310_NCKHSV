@@ -12,6 +12,7 @@ import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
 import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
+import OutlineSubmissionPage from '../pages/sinhvien/OutlineSubmissionPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -119,6 +120,7 @@ export default function AppRoutes() {
           '/sinhvien/group-topic/my-group': <GroupManagementPage />,
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
+          '/sinhvien/outline/submission': <OutlineSubmissionPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
         })}
       </Route>

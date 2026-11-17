@@ -1,0 +1,54 @@
+import { api } from './api'
+
+export type OutlineVersion = {
+  maTaiLieu: number
+  phienBan: number
+  tenFile: string
+  kichThuoc: number
+  loaiGoc: string
+  coBanGoc: boolean
+  ngayNop: string
+  nguoiNop: string
+  nopMuon: boolean
+}
+export type OutlineReturn = { buoc: string; ketQua: string; nhanXet: string | null; thoiGian: string }
+export type OutlineView = {
+  tinhHuong: 'NoGroup' | 'NoTopic' | 'Ready'
+  maDeTai: number | null
+  tenDeTai: string | null
+  trangThai: string | null
+  laChuNhiem: boolean
+  coTheNop: boolean
+  lyDoKhongNop: string | null
+  hanNop: string | null
+  traVe: OutlineReturn | null
+  phienBans: OutlineVersion[]
+}
+
+export const OUTLINE_MAX_BYTES = 20 * 1024 * 1024
+
+export const outlineService = {
+  mine: async () => (await api.get<OutlineView>('/outlines/mine')).data,
+  submit: async (topicId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return (await api.post<OutlineView>(`/outlines/topics/${topicId}/submit`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data
+  },
+  /** Tải file qua API (cần token), mở bản PDF ở tab mới hoặc lưu bản gốc về máy. */
+  open: async (version: OutlineVersion, original: boolean) => {
+    const response = await api.get<Blob>(`/outlines/documents/${version.maTaiLieu}/file`, {
+      params: { original },
+      responseType: 'blob',
+    })
+    const url = URL.createObjectURL(response.data)
+    if (original) {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = version.tenFile
+      link.click()
+    } else window.open(url, '_blank', 'noopener')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  },
+}

@@ -81,6 +81,7 @@ const ACTION: Record<string, string> = {
   TaoDeXuat: 'Nhóm tạo đề xuất',
   SuaDeXuat: 'Nhóm sửa đề xuất',
   GuiGVHDDuyet: 'Nhóm nộp đề xuất cho GVHD',
+  NopDeCuong: 'Nhóm nộp đề cương',
   DangKyDeTaiGV: 'Nhóm đăng ký đề tài của giảng viên',
   HuyDangKyDeTai: 'Nhóm hủy đăng ký đề tài',
   GVHDChapNhan: 'GVHD chấp nhận hướng dẫn',
