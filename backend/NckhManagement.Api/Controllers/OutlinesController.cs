@@ -6,7 +6,7 @@ using NckhManagement.Api.Services.Outlines;
 namespace NckhManagement.Api.Controllers;
 
 [Route("api/outlines")]
-public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor, OutlineReviewerService reviewer) : GroupResearchControllerBase
+public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor, OutlineReviewerService reviewer, OutlineFacultyService faculty) : GroupResearchControllerBase
 {
     /// <summary>Đề cương của nhóm hiện tại của sinh viên đăng nhập.</summary>
     [Authorize(Roles = "SinhVien")]
@@ -74,6 +74,18 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
             await using var stream = file?.OpenReadStream();
             return Ok(await reviewer.ReviewAsync(topicId, ketQua, nhanXet, file?.FileName, stream, Actor, Role, ct));
         });
+
+    /// <summary>Khoa: đề cương đã có kết quả GVPB, chờ xác nhận.</summary>
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpGet("faculty/results")]
+    public Task<IActionResult> FacultyResults(CancellationToken ct) =>
+        Run(async () => Ok(await faculty.PendingAsync(Role, ct)));
+
+    /// <summary>Khoa xác nhận kết quả: Đạt chuyển xác nhận thực hiện, Không đạt kết thúc đề tài (bắt buộc lý do).</summary>
+    [Authorize(Roles = "Khoa,Admin")]
+    [HttpPost("topics/{topicId:int}/faculty-confirm")]
+    public Task<IActionResult> FacultyConfirm(int topicId, [FromBody] FacultyConfirmRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await faculty.ConfirmAsync(topicId, request.Dat, request.NhanXet, Actor, Role, ct)));
 
     [HttpGet("documents/{documentId:int}/file")]
     public Task<IActionResult> Download(int documentId, [FromQuery] bool original, CancellationToken ct) => Run(async () =>

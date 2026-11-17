@@ -62,6 +62,21 @@ export type ReviewerPending = {
   soVongToiDa: number
   daNopLai: boolean
 }
+export type FacultyReviewEntry = { soVong: number; ketQua: string; nhanXet: string | null; nguoiPhanBien: string; thoiGian: string }
+export type FacultyOutlineItem = {
+  maDeTai: number
+  tenDeTai: string
+  truongNhom: string
+  gvhd: string
+  gvpb: string | null
+  ketQuaGVPB: string
+  nhanXetGVPB: string | null
+  ngayPhanBien: string
+  soVongDaSua: number
+  soVongToiDa: number
+  bienBans: OutlineVersion[]
+  lichSuPhanBien: FacultyReviewEntry[]
+}
 export type ReviewerResult = 'Dat' | 'YeuCauSua' | 'KhongDat'
 export type ReviewerReviewResult = { maDeTai: number; trangThai: string; biEpKhongDat: boolean }
 
@@ -79,6 +94,9 @@ export const outlineService = {
   assign: async (topicId: number, maGiangVien: number, lyDo: string) => {
     await api.post(`/outlines/topics/${topicId}/assign-reviewer`, { maGiangVien, lyDo })
   },
+  facultyResults: async () => (await api.get<FacultyOutlineItem[]>('/outlines/faculty/results')).data,
+  facultyConfirm: async (topicId: number, dat: boolean, nhanXet: string) =>
+    (await api.post<{ maDeTai: number; trangThai: string }>(`/outlines/topics/${topicId}/faculty-confirm`, { dat, nhanXet })).data,
   reviewerPending: async () => (await api.get<ReviewerPending[]>('/outlines/reviewer/pending')).data,
   reviewerReview: async (topicId: number, ketQua: ReviewerResult, nhanXet: string, bienBan: File | null) => {
     const form = new FormData()
