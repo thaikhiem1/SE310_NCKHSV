@@ -84,7 +84,12 @@ public sealed class OutlineSupervisorService(AppDbContext db, TimeProvider clock
             .OrderByDescending(d => d.PhienBan).Select(d => new { d.MaTaiLieu, d.PhienBan }).FirstOrDefaultAsync(ct)
             ?? throw Problem(409, "Đề tài chưa có đề cương nào được nộp.");
 
-        var transition = OutlinePolicy.SupervisorReview(topic.TrangThai, pass);
+        // Khoa đã phân công GVPB ở vòng trước: sau khi GVHD kiểm tra lại,
+        // chuyển thẳng đến GVPB đang hiệu lực, không tạo phân công trùng.
+        var activeReviewer = pass ? await db.VaiTroGiangViens.AsNoTracking()
+            .Where(v => v.MaDeTai == topicId && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && v.NgayKetThuc == null)
+            .Select(v => (int?)v.MaGiangVien).FirstOrDefaultAsync(ct) : null;
+        var transition = OutlinePolicy.SupervisorReview(topic.TrangThai, pass, activeReviewer is not null);
         var now = clock.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Chỉ đổi khi trạng thái còn là chờ GVHD kiểm tra: hai lần bấm cùng lúc thì chỉ một lần có hiệu lực.
@@ -112,13 +117,13 @@ public sealed class OutlineSupervisorService(AppDbContext db, TimeProvider clock
             }, Json),
             LyDo = pass ? "GVHDDuyetDeCuong" : $"GVHDTraVeDeCuong: {note}", ThoiGian = now
         });
-        await NotifyAsync(topicId, topic.TenDeTai, pass, now, ct);
+        await NotifyAsync(topicId, topic.TenDeTai, pass, activeReviewer, now, ct);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new OutlineReviewResult(topicId, transition.NextStatus);
     }
 
-    private async Task NotifyAsync(int topicId, string topicName, bool pass, DateTimeOffset now, CancellationToken ct)
+    private async Task NotifyAsync(int topicId, string topicName, bool pass, int? reviewerId, DateTimeOffset now, CancellationToken ct)
     {
         var memberIds = await db.NhomSinhViens.AsNoTracking().Where(g => g.MaDeTai == topicId && !g.DaXoa)
             .SelectMany(g => g.ThanhVienNhoms.Where(m => m.TrangThai == TrangThaiThanhVienNhom.DaVao)
@@ -126,11 +131,17 @@ public sealed class OutlineSupervisorService(AppDbContext db, TimeProvider clock
             .Distinct().ToListAsync(ct);
         var title = pass ? "GVHD đã duyệt đề cương" : "GVHD yêu cầu sửa đề cương";
         var content = pass
-            ? $"Đề cương của đề tài \"{topicName}\" đã được GVHD duyệt và chuyển Khoa phân công giảng viên phản biện."
+            ? $"Đề cương của đề tài \"{topicName}\" đã được GVHD duyệt. { (reviewerId is null ? "Chuyển Khoa phân công giảng viên phản biện." : "Chuyển GVPB hiện tại phản biện lại phiên bản mới.") }"
             : $"GVHD yêu cầu sửa đề cương của đề tài \"{topicName}\". Vui lòng xem nhận xét và nộp lại.";
         foreach (var userId in memberIds) Add(userId, title, content, topicId, now);
 
         if (!pass) return;
+        if (reviewerId is { } currentReviewer)
+        {
+            Add(currentReviewer, "Đề cương được nộp lại chờ phản biện",
+                $"GVHD đã duyệt lại đề cương của đề tài \"{topicName}\". Vui lòng phản biện phiên bản mới.", topicId, now);
+            return;
+        }
         var khoaIds = await db.NguoiDungs.AsNoTracking()
             .Where(u => u.VaiTroHeThong == VaiTroHeThong.Khoa && !u.DaKhoa && !u.DaXoa)
             .Select(u => u.MaNguoiDung).ToListAsync(ct);

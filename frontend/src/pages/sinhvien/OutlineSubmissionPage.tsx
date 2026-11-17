@@ -59,9 +59,10 @@ function Stepper({ steps }: { steps: OutlineStep[] }) {
 
 function FileBadge({ kind }: { kind: string }) {
   const isPdf = kind.toLowerCase() === 'pdf'
+  const isLink = kind.toLowerCase() === 'link'
   return (
-    <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${isPdf ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
-      {isPdf ? 'PDF' : 'DOCX'}
+    <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${isLink ? 'bg-cyan-100 text-cyan-800' : isPdf ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
+      {isLink ? 'LINK' : isPdf ? 'PDF' : 'DOCX'}
     </span>
   )
 }
@@ -91,6 +92,9 @@ export default function OutlineSubmissionPage() {
   const [view, setView] = useState<OutlineView | null>(null)
   const [loading, setLoading] = useState(true)
   const [file, setFile] = useState<File | null>(null)
+  const [source, setSource] = useState<'file' | 'link'>('file')
+  const [link, setLink] = useState('')
+
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -118,12 +122,13 @@ export default function OutlineSubmissionPage() {
   }
 
   const submit = async () => {
-    if (!view?.maDeTai || !file) return
+    if (!view?.maDeTai || (source === 'file' && !file) || (source === 'link' && !link.trim())) return
     setBusy(true)
     try {
-      setView(await outlineService.submit(view.maDeTai, file))
-      setFile(null)
-      toast.success('Đã nộp đề cương. Giảng viên hướng dẫn sẽ kiểm tra.')
+      setView(source === 'link' ? await outlineService.submitLink(view.maDeTai, link.trim())
+        : await outlineService.submit(view.maDeTai, file!))
+      setFile(null); setLink('')
+      toast.success('Đã nộp đề cương. Người phụ trách sẽ nhận thông báo kiểm tra.')
     } catch (e) { toast.error(getErrorMessage(e)) }
     finally { setBusy(false) }
   }
@@ -174,7 +179,7 @@ export default function OutlineSubmissionPage() {
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-lg font-bold text-white">!</span>
           <div className="min-w-0">
             <p className="text-lg font-semibold text-amber-900">
-              {returned.buoc === 'GVPBPhanBien' ? 'Giảng viên phản biện' : 'Giảng viên hướng dẫn'} yêu cầu sửa đề cương
+              {returned.buoc === 'KhoaXacNhan' ? 'Khoa' : returned.buoc === 'GVPBPhanBien' ? 'Giảng viên phản biện' : 'Giảng viên hướng dẫn'} yêu cầu sửa đề cương
             </p>
             <blockquote className="mt-2 whitespace-pre-wrap border-l-4 border-amber-400 pl-3 text-base text-amber-950">
               {returned.nhanXet || 'Không có nhận xét kèm theo.'}
@@ -195,7 +200,13 @@ export default function OutlineSubmissionPage() {
             )}
           </div>
 
-          <div
+          <div role="group" aria-label="Hình thức nộp" className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className={source === 'file' ? primary : secondary} disabled={busy}
+              onClick={() => setSource('file')}>Tải PDF/DOCX</button>
+            <button type="button" className={source === 'link' ? primary : secondary} disabled={busy}
+              onClick={() => setSource('link')}>Liên kết Drive/Git</button>
+          </div>
+          {source === 'file' ? <div
             onDragOver={e => { e.preventDefault(); setDragging(true) }}
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
@@ -223,13 +234,19 @@ export default function OutlineSubmissionPage() {
             )}
             <input ref={input} type="file" className="sr-only" tabIndex={-1} aria-label="Chọn file đề cương" accept=".pdf,.docx"
               onChange={e => pick(e.target.files?.[0] ?? null)} />
-          </div>
+          </div> : <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <label htmlFor="outline-link" className="font-medium">Đường dẫn Google Drive, GitHub, GitLab hoặc Bitbucket</label>
+            <input id="outline-link" type="url" value={link} onChange={e => setLink(e.target.value)}
+              placeholder="https://drive.google.com/..." maxLength={1000}
+              className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+            <p className="mt-2 text-sm text-slate-600">Liên kết cần được cấp quyền xem cho GVHD/GVPB/Khoa. Hệ thống chỉ lưu URL và phiên bản, không sao chép nội dung ngoài.</p>
+          </div>}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-500">
               {resubmit ? 'Bản mới sẽ trở thành phiên bản ' + (view.phienBans[0].phienBan + 1) + '; các bản cũ vẫn được lưu.' : 'Chỉ chủ nhiệm nộp đề cương, giảng viên hướng dẫn sẽ nhận thông báo.'}
             </p>
-            <button className={`${primary} min-w-40`} disabled={!file || busy} onClick={() => void submit()}>
+            <button className={`${primary} min-w-40`} disabled={busy || (source === 'file' ? !file : !link.trim())} onClick={() => void submit()}>
               {busy ? 'Đang nộp...' : resubmit ? 'Nộp lại' : 'Nộp đề cương'}
             </button>
           </div>
@@ -257,10 +274,10 @@ export default function OutlineSubmissionPage() {
                     {index === 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-sm text-white">Mới nhất</span>}
                     {version.nopMuon && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-800">Nộp muộn</span>}
                   </p>
-                  <p className="mt-0.5 text-sm text-slate-500">{formatSize(version.kichThuoc)} · {version.nguoiNop} · {formatDate(version.ngayNop)}</p>
+                  <p className="mt-0.5 text-sm text-slate-500">{version.lienKet ? 'Liên kết Drive/Git (không lưu file)' : formatSize(version.kichThuoc)} · {version.nguoiNop} · {formatDate(version.ngayNop)}</p>
                 </div>
                 <div className="flex gap-2">
-                  <button className={secondary} onClick={() => void open(version, false)}>Xem PDF</button>
+                  <button className={secondary} onClick={() => void open(version, false)}>{version.lienKet ? 'Mở liên kết' : 'Xem PDF'}</button>
                   {version.coBanGoc && <button className={secondary} onClick={() => void open(version, true)}>Tải bản gốc</button>}
                 </div>
               </li>

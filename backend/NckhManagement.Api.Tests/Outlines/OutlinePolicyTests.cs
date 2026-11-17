@@ -171,14 +171,57 @@ public sealed class OutlinePolicyTests
         Assert.True(TrangThaiDeTai.IsTerminal(t.NextStatus));
     }
 
+    [Theory]
+    [InlineData("YeuCauSua")]
+    [InlineData("NopLaiMotLan")]
+    public void FacultyCanReturnOutlineForRevision(string outcome)
+    {
+        var transition = OutlinePolicy.FacultyConfirm(TrangThaiDeTai.ChoKhoaXacNhanDeCuong, outcome);
+        Assert.Equal(TrangThaiDeTai.DeCuongCanSua, transition.NextStatus);
+        Assert.Equal(OutlineReturnSource.Khoa, transition.ReturnSource);
+        Assert.False(transition.CountsRound);
+    }
+
+    [Theory]
+    [InlineData("Dat", false)]
+    [InlineData("YeuCauSua", true)]
+    [InlineData("KhongDat", true)]
+    [InlineData("NopLaiMotLan", true)]
+    public void FacultyReasonsAreRequiredForNonPassDecisions(string result, bool required) =>
+        Assert.Equal(required, OutlinePolicy.FacultyNeedsReason(result));
+
+    [Theory]
+    [InlineData("Dat", true)]
+    [InlineData("YeuCauSua", true)]
+    [InlineData("KhongDat", true)]
+    [InlineData("NopLaiMotLan", true)]
+    [InlineData("Unknown", false)]
+    public void FacultyDecisionValueMustBeKnown(string result, bool valid) =>
+        Assert.Equal(valid, OutlinePolicy.IsValidFacultyResult(result));
+
     [Fact]
-    public void FacultyHasNoRevisionOption() =>
-        // Khoa chỉ xác nhận Đạt hoặc Không đạt; không có đường quay về nộp lại từ bước này.
-        Assert.DoesNotContain(TrangThaiDeTai.DeCuongCanSua, new[]
-        {
-            OutlinePolicy.FacultyConfirm(TrangThaiDeTai.ChoKhoaXacNhanDeCuong, true).NextStatus,
-            OutlinePolicy.FacultyConfirm(TrangThaiDeTai.ChoKhoaXacNhanDeCuong, false).NextStatus
-        });
+    public void FacultySpecialResubmitRequiresAnotherSupervisorReview()
+    {
+        var decision = OutlinePolicy.FacultyConfirm(TrangThaiDeTai.ChoKhoaXacNhanDeCuong, "NopLaiMotLan");
+        var submitted = OutlinePolicy.Submit(decision.NextStatus, decision.ReturnSource);
+        Assert.Equal(TrangThaiDeTai.ChoGVHDKiemTra, submitted.NextStatus);
+        Assert.False(submitted.CountsRound);
+    }
+
+    [Fact]
+    public void FacultyRevisionMustStartFromWaitingStatus() =>
+        Assert.Throws<InvalidOperationException>(() =>
+            OutlinePolicy.FacultyConfirm(TrangThaiDeTai.ChoPhanBien, "YeuCauSua"));
+
+    [Fact]
+    public void FacultyUnknownResultIsRejected() =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            OutlinePolicy.FacultyConfirm(TrangThaiDeTai.ChoKhoaXacNhanDeCuong, "KhongXacDinh"));
+
+    [Fact]
+    public void SupervisorReturnsDirectlyToAssignedReviewerAfterFacultyRevision() =>
+        Assert.Equal(TrangThaiDeTai.ChoPhanBien,
+            OutlinePolicy.SupervisorReview(TrangThaiDeTai.ChoGVHDKiemTra, true, hasActiveReviewer: true).NextStatus);
 
     [Theory]
     [InlineData("ChoGVHDKiemTra")]
@@ -196,6 +239,8 @@ public sealed class OutlinePolicyTests
         Assert.False(OutlinePolicy.ReviewerNeedsReason("Dat"));
         Assert.True(OutlinePolicy.FacultyNeedsReason(pass: false));
         Assert.False(OutlinePolicy.FacultyNeedsReason(pass: true));
+        Assert.True(OutlinePolicy.FacultyNeedsReason("YeuCauSua"));
+        Assert.True(OutlinePolicy.FacultyNeedsReason("NopLaiMotLan"));
     }
 
     [Theory]

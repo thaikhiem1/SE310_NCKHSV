@@ -10,9 +10,11 @@ namespace NckhManagement.Api.Services.Outlines;
 
 public sealed record OutlineVersionView(
     int MaTaiLieu, int PhienBan, string TenFile, long KichThuoc, string LoaiGoc, bool CoBanGoc,
-    DateTimeOffset NgayNop, string NguoiNop, bool NopMuon);
+    DateTimeOffset NgayNop, string NguoiNop, bool NopMuon, string? LienKet = null);
 
 public sealed record OutlineReturnView(string Buoc, string KetQua, string? NhanXet, DateTimeOffset ThoiGian);
+
+public sealed record OutlineLinkRequest(string? Url);
 
 /// <param name="TinhHuong">NoGroup, NoTopic, Ready.</param>
 /// <param name="LyDoKhongNop">Lý do người xem không nộp được lúc này (null nếu nộp được).</param>
@@ -65,13 +67,17 @@ public sealed class OutlineSubmissionService(
         var docs = await db.TaiLieus.AsNoTracking()
             .Where(d => d.MaDeTai == topicId && d.LoaiTaiLieu == DocumentType)
             .OrderByDescending(d => d.PhienBan)
-            .Select(d => new { d.MaTaiLieu, d.PhienBan, d.Snapshot, d.NgayNop, d.QuaHan, Nguoi = d.NguoiNop.HoTen })
+            .Select(d => new { d.MaTaiLieu, d.PhienBan, d.KieuNguon, d.DuongDan, d.Snapshot,
+                d.NgayNop, d.QuaHan, Nguoi = d.NguoiNop.HoTen })
             .ToListAsync(ct);
         var versions = docs.Select(d =>
         {
-            var info = ReadSnapshot(d.Snapshot);
-            return new OutlineVersionView(d.MaTaiLieu, d.PhienBan, info?.TenFile ?? $"decuong-v{d.PhienBan}",
-                info?.KichThuoc ?? 0, info?.LoaiGoc ?? "pdf", info?.KhoaGoc is not null, d.NgayNop, d.Nguoi, d.QuaHan);
+            var isLink = d.KieuNguon == KieuNguonTaiLieu.LienKet;
+            var info = isLink ? null : ReadSnapshot(d.Snapshot);
+            return new OutlineVersionView(d.MaTaiLieu, d.PhienBan,
+                isLink ? "Liên kết đề cương" : info?.TenFile ?? $"decuong-v{d.PhienBan}",
+                info?.KichThuoc ?? 0, isLink ? "link" : info?.LoaiGoc ?? "pdf", info?.KhoaGoc is not null,
+                d.NgayNop, d.Nguoi, d.QuaHan, isLink ? d.DuongDan : null);
         }).ToArray();
 
         OutlineReturnView? returned = null;
@@ -82,7 +88,19 @@ public sealed class OutlineSubmissionService(
                 .OrderByDescending(r => r.ThoiGian).Select(r => new { r.BuocDuyet, r.KetQua, r.NhanXet, r.ThoiGian })
                 .FirstOrDefaultAsync(ct);
             if (review is not null)
-                returned = new OutlineReturnView(review.BuocDuyet.ToString(), review.KetQua.ToString(), review.NhanXet, review.ThoiGian);
+            {
+                // GVPB phải phản biện độc lập: không lộ nhận xét GVHD cho GVPB của
+                // phiên bản hiện tại trước khi người này nộp kết quả của chính mình.
+                var isReviewer = role == VaiTroHeThong.GiangVien &&
+                    await db.VaiTroGiangViens.AsNoTracking().AnyAsync(v => v.MaDeTai == topicId &&
+                        v.MaGiangVien == actor && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && v.NgayKetThuc == null, ct);
+                var submitted = !isReviewer || await db.PhanBienTaiLieus.AsNoTracking()
+                    .AnyAsync(r => r.MaTaiLieu == latestId && r.MaNguoiPhanBien == actor &&
+                        r.BuocDuyet == BuocDuyetTaiLieu.GVPBPhanBien, ct);
+                if (review.BuocDuyet != BuocDuyetTaiLieu.GVHDKiemTra ||
+                    OutlinePolicy.CanViewSupervisorComments(isReviewer, submitted))
+                    returned = new OutlineReturnView(review.BuocDuyet.ToString(), review.KetQua.ToString(), review.NhanXet, review.ThoiGian);
+            }
         }
 
         string? reason = null;
@@ -127,7 +145,8 @@ public sealed class OutlineSubmissionService(
             throw Problem(409, "Đề tài không ở bước nộp đề cương.");
 
         var returnedBy = await ReturnedByAsync(topicId, topic.TrangThai, ct);
-        var code = returnedBy == OutlineReturnSource.GVPB ? MilestoneCodes.ReviewOutline : MilestoneCodes.SubmitOutline;
+        var code = returnedBy is OutlineReturnSource.GVPB or OutlineReturnSource.Khoa
+            ? MilestoneCodes.ReviewOutline : MilestoneCodes.SubmitOutline;
         var state = await milestones.CheckAsync(topic.MaDot, code, ct);
         if (MilestoneWindowPolicy.BlockedMessage(state, "nộp đề cương") is { } blocked) throw Problem(409, blocked);
 
@@ -168,6 +187,12 @@ public sealed class OutlineSubmissionService(
 
         var now = clock.GetUtcNow();
         var transition = OutlinePolicy.Submit(topic.TrangThai, returnedBy);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Serialize submissions for the same topic; a second tab cannot create a duplicate version.
+        var lockedTopic = (await db.DeTais.FromSql($"SELECT * FROM detai WHERE madetai = {topicId} FOR UPDATE")
+            .AsNoTracking().ToListAsync(ct)).FirstOrDefault();
+        if (lockedTopic is null || lockedTopic.TrangThai != topic.TrangThai || lockedTopic.DaHuy)
+            throw Problem(409, "Đề cương vừa được nộp hoặc trạng thái đã thay đổi. Vui lòng tải lại.");
         var oldStatus = topic.TrangThai;
         db.TaiLieus.Add(new TaiLieu
         {
@@ -204,6 +229,65 @@ public sealed class OutlineSubmissionService(
         });
         await NotifyReviewerAsync(topicId, topic.TenDeTai, transition.NextStatus, now, ct);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return await BuildViewAsync(topicId, actor, role, ct);
+    }
+
+    /// <summary>Nộp liên kết Drive/Git như một phiên bản riêng; không sao lưu nội dung của dịch vụ ngoài.</summary>
+    public async Task<OutlineView> SubmitLinkAsync(int topicId, string? rawUrl, int actor,
+        VaiTroHeThong role, CancellationToken ct)
+    {
+        if (role != VaiTroHeThong.SinhVien) throw Problem(403, "Chỉ chủ nhiệm nộp đề cương.");
+        var url = OutlineLinkPolicy.Validate(rawUrl, out var error) ?? throw Problem(422, error!);
+        var topic = await db.DeTais.AsNoTracking().Where(t => t.MaDeTai == topicId)
+            .Select(t => new { t.MaDot, t.TrangThai, t.TenDeTai, t.DaHuy }).FirstOrDefaultAsync(ct)
+            ?? throw Problem(404, "Không tìm thấy đề tài.");
+        if (await LeaderIdAsync(topicId, ct) != actor) throw Problem(403, "Chỉ chủ nhiệm nộp đề cương.");
+        if (topic.DaHuy || !OutlinePolicy.CanSubmit(topic.TrangThai))
+            throw Problem(409, "Đề tài không ở bước nộp đề cương.");
+        var returnedBy = await ReturnedByAsync(topicId, topic.TrangThai, ct);
+        var milestoneCode = returnedBy is OutlineReturnSource.GVPB or OutlineReturnSource.Khoa
+            ? MilestoneCodes.ReviewOutline : MilestoneCodes.SubmitOutline;
+        var state = await milestones.CheckAsync(topic.MaDot, milestoneCode, ct);
+        if (MilestoneWindowPolicy.BlockedMessage(state, "nộp đề cương") is { } blocked)
+            throw Problem(409, blocked);
+
+        var now = clock.GetUtcNow();
+        var transition = OutlinePolicy.Submit(topic.TrangThai, returnedBy);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var lockedTopic = (await db.DeTais.FromSql($"SELECT * FROM detai WHERE madetai = {topicId} FOR UPDATE")
+            .ToListAsync(ct)).FirstOrDefault() ?? throw Problem(404, "Không tìm thấy đề tài.");
+        if (lockedTopic.TrangThai != topic.TrangThai || lockedTopic.DaHuy)
+            throw Problem(409, "Đề cương vừa được nộp hoặc trạng thái đã thay đổi. Vui lòng tải lại.");
+
+        var previous = await db.TaiLieus.AsNoTracking().Where(d => d.MaDeTai == topicId && d.LoaiTaiLieu == DocumentType)
+            .OrderByDescending(d => d.PhienBan).Select(d => new { d.MaTaiLieu, d.PhienBan }).FirstOrDefaultAsync(ct);
+        var nextVersion = (previous?.PhienBan ?? 0) + 1;
+        db.TaiLieus.Add(new TaiLieu
+        {
+            MaDeTai = topicId, MaNguoiNop = actor, LoaiTaiLieu = DocumentType,
+            KieuNguon = KieuNguonTaiLieu.LienKet, DuongDan = url, PhienBan = nextVersion,
+            TrangThai = "DaNop", QuaHan = MilestoneWindowPolicy.IsLate(state),
+            NgayNop = now, MaTaiLieuThayThe = previous?.MaTaiLieu,
+            Snapshot = JsonSerializer.Serialize(new { url, loai = "DriveGit", nguoiNop = actor, thoiGian = now }, Json)
+        });
+        lockedTopic.TrangThai = transition.NextStatus;
+        lockedTopic.NgayCapNhat = now;
+        db.NhatKyHeThongs.Add(new NhatKyHeThong
+        {
+            MaNguoiDung = actor, MaDeTai = topicId, HanhDong = HanhDongNhatKy.Update,
+            LoaiThucThe = "DeTai", MaThucThe = topicId,
+            GiaTriCu = JsonSerializer.Serialize(new { trangThai = topic.TrangThai }, Json),
+            GiaTriMoi = JsonSerializer.Serialize(new
+            {
+                eventCode = "NopLienKetDeCuong",
+                payload = new { phienBan = nextVersion, lienKet = url, trangThai = transition.NextStatus }
+            }, Json),
+            LyDo = "NopLienKetDeCuong", ThoiGian = now
+        });
+        await NotifyReviewerAsync(topicId, topic.TenDeTai, transition.NextStatus, now, ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await BuildViewAsync(topicId, actor, role, ct);
     }
 
@@ -214,9 +298,11 @@ public sealed class OutlineSubmissionService(
     {
         var doc = await db.TaiLieus.AsNoTracking()
             .Where(d => d.MaTaiLieu == documentId && (d.LoaiTaiLieu == DocumentType || d.LoaiTaiLieu == OutlineReviewerService.MinutesType))
-            .Select(d => new { d.MaDeTai, d.Snapshot, d.PhienBan }).FirstOrDefaultAsync(ct)
+            .Select(d => new { d.MaDeTai, d.KieuNguon, d.Snapshot, d.PhienBan }).FirstOrDefaultAsync(ct)
             ?? throw Problem(404, "Không tìm thấy tài liệu.");
         await EnsureCanViewAsync(doc.MaDeTai, actor, role, ct);
+        if (doc.KieuNguon == KieuNguonTaiLieu.LienKet)
+            throw Problem(422, "Đề cương dạng liên kết: mở URL từ danh sách phiên bản, không có file để tải.");
         var info = ReadSnapshot(doc.Snapshot) ?? throw Problem(404, "Tài liệu không có file.");
         var key = original ? info.KhoaGoc : info.KhoaPdf;
         if (key is null) throw Problem(404, "Không có bản gốc của tài liệu này.");
@@ -244,11 +330,16 @@ public sealed class OutlineSubmissionService(
         var latestStep = await db.PhanBienTaiLieus.AsNoTracking()
             .Where(r => r.TaiLieu.MaDeTai == topicId && r.TaiLieu.LoaiTaiLieu == DocumentType)
             .OrderByDescending(r => r.ThoiGian).Select(r => (BuocDuyetTaiLieu?)r.BuocDuyet).FirstOrDefaultAsync(ct);
-        return latestStep == BuocDuyetTaiLieu.GVPBPhanBien ? OutlineReturnSource.GVPB : OutlineReturnSource.GVHD;
+        return latestStep switch
+        {
+            BuocDuyetTaiLieu.GVPBPhanBien => OutlineReturnSource.GVPB,
+            BuocDuyetTaiLieu.KhoaXacNhan => OutlineReturnSource.Khoa,
+            _ => OutlineReturnSource.GVHD
+        };
     }
 
     private async Task<string> MilestoneForAsync(int topicId, string status, CancellationToken ct) =>
-        await ReturnedByAsync(topicId, status, ct) == OutlineReturnSource.GVPB
+        await ReturnedByAsync(topicId, status, ct) is OutlineReturnSource.GVPB or OutlineReturnSource.Khoa
             ? MilestoneCodes.ReviewOutline : MilestoneCodes.SubmitOutline;
 
     private async Task EnsureCanViewAsync(int topicId, int actor, VaiTroHeThong role, CancellationToken ct)

@@ -104,7 +104,7 @@ public sealed class OutlineReviewerService(
 
     public async Task AssignAsync(int topicId, int reviewerId, string? reason, int actor, VaiTroHeThong role, CancellationToken ct)
     {
-        RequireFaculty(role);
+        if (role != VaiTroHeThong.Khoa) throw Problem(403, "Chỉ Khoa được phân công giảng viên phản biện.");
         var topic = await db.DeTais.AsNoTracking().Where(t => t.MaDeTai == topicId)
             .Select(t => new { t.MaDeTai, t.TenDeTai, t.TrangThai, t.DaHuy }).FirstOrDefaultAsync(ct)
             ?? throw Problem(404, "Không tìm thấy đề tài.");
@@ -114,23 +114,28 @@ public sealed class OutlineReviewerService(
         var supervisorId = await db.VaiTroGiangViens.AsNoTracking()
             .Where(v => v.MaDeTai == topicId && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
             .Select(v => v.MaGiangVien).FirstOrDefaultAsync(ct);
+        if (supervisorId <= 0) throw Problem(409, "Đề tài chưa có GVHD đang hiệu lực.");
         if (!OutlinePolicy.ReviewerIsValid(supervisorId, reviewerId))
             throw Problem(422, "Giảng viên phản biện không được là giảng viên hướng dẫn của đề tài.");
         if (!await db.NguoiDungs.AnyAsync(u => u.MaNguoiDung == reviewerId && u.VaiTroHeThong == VaiTroHeThong.GiangVien &&
                 !u.DaKhoa && !u.DaXoa, ct))
             throw Problem(422, "Giảng viên được chọn không hợp lệ hoặc đã bị khóa.");
 
+        var now = clock.GetUtcNow();
+        var transition = OutlinePolicy.AssignReviewer(topic.TrangThai);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Khóa dòng đề tài để phân công và thay GVPB có cùng trạng thái vẫn tuần tự.
+        var lockedTopic = (await db.DeTais.FromSql($"SELECT * FROM detai WHERE madetai = {topicId} FOR UPDATE")
+            .AsNoTracking().ToListAsync(ct)).FirstOrDefault()
+            ?? throw Problem(404, "Không tìm thấy đề tài.");
+        if (lockedTopic.DaHuy || lockedTopic.TrangThai != topic.TrangThai)
+            throw Problem(409, "Đề tài vừa được thay đổi. Vui lòng tải lại.");
         var current = await db.VaiTroGiangViens.AsNoTracking()
             .Where(v => v.MaDeTai == topicId && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && v.NgayKetThuc == null)
             .Select(v => (int?)v.MaGiangVien).FirstOrDefaultAsync(ct);
         if (current == reviewerId) throw Problem(409, "Giảng viên này đang là GVPB của đề tài.");
         var changing = current is not null;
         if (changing && string.IsNullOrWhiteSpace(reason)) throw Problem(422, "Cần nhập lý do khi đổi GVPB.");
-
-        var now = clock.GetUtcNow();
-        var transition = OutlinePolicy.AssignReviewer(topic.TrangThai);
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        // Chỉ đổi khi trạng thái vẫn như lúc đọc: hai người cùng phân công thì chỉ một lần có hiệu lực.
         var updated = await db.DeTais.Where(t => t.MaDeTai == topicId && t.TrangThai == topic.TrangThai)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TrangThai, transition.NextStatus).SetProperty(t => t.NgayCapNhat, now), ct);
         if (updated != 1) throw Problem(409, "Đề tài vừa được xử lý ở nơi khác. Vui lòng tải lại.");
@@ -247,6 +252,9 @@ public sealed class OutlineReviewerService(
         var roundsUsed = OutlinePolicy.CountRevisionRounds(history.Select(r => ("GVPBPhanBien", r.ToString())));
 
         var transition = OutlinePolicy.ReviewerReview(topic.TrangThai, result!, roundsUsed, maxRounds);
+        // Khi vượt số vòng, kết luận cuối cùng là Không đạt: cũng phải có biên bản như các kết luận cuối khác.
+        if (transition.ForcedFail && minutes is null)
+            throw Problem(422, "Đã vượt số vòng sửa: kết quả sẽ là Không đạt, cần nộp biên bản phản biện.");
         var now = clock.GetUtcNow();
         var recorded = transition.ForcedFail ? KetQuaPhanBienTaiLieu.KhongDat
             : Enum.Parse<KetQuaPhanBienTaiLieu>(result!);

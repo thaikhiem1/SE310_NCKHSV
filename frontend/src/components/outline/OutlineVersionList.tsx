@@ -9,9 +9,10 @@ export const formatFileSize = (bytes: number) => bytes >= 1024 * 1024
 
 export function FileBadge({ kind }: { kind: string }) {
   const isPdf = kind.toLowerCase() === 'pdf'
+  const isLink = kind.toLowerCase() === 'link'
   return (
-    <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${isPdf ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
-      {isPdf ? 'PDF' : 'DOCX'}
+    <span aria-hidden className={`flex size-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${isLink ? 'bg-cyan-100 text-cyan-800' : isPdf ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`}>
+      {isLink ? 'LINK' : isPdf ? 'PDF' : 'DOCX'}
     </span>
   )
 }
@@ -33,10 +34,10 @@ export default function OutlineVersionList({ versions, latestLabel }: { versions
               {index === 0 && <span className="rounded-full bg-primary px-2 py-0.5 text-sm text-white">{latestLabel}</span>}
               {version.nopMuon && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-sm text-amber-800">Nộp muộn</span>}
             </p>
-            <p className="text-sm text-slate-500">{formatFileSize(version.kichThuoc)} · {version.nguoiNop} · {formatDate(version.ngayNop)}</p>
+            <p className="text-sm text-slate-500">{version.lienKet ? 'Liên kết Drive/Git (không lưu file)' : formatFileSize(version.kichThuoc)} · {version.nguoiNop} · {formatDate(version.ngayNop)}</p>
           </div>
           <div className="flex gap-2">
-            <button className={secondary} onClick={() => void open(version, false)}>Xem PDF</button>
+            <button className={secondary} onClick={() => void open(version, false)}>{version.lienKet ? 'Mở liên kết' : 'Xem PDF'}</button>
             {version.coBanGoc && <button className={secondary} onClick={() => void open(version, true)}>Tải bản gốc</button>}
           </div>
         </li>

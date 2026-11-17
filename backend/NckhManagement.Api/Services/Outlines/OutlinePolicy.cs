@@ -6,7 +6,8 @@ namespace NckhManagement.Api.Services.Outlines;
 public enum OutlineReturnSource
 {
     GVHD,
-    GVPB
+    GVPB,
+    Khoa
 }
 
 /// <summary>Kết quả của một chuyển trạng thái đề cương.</summary>
@@ -32,6 +33,11 @@ public static class OutlinePolicy
     public const string ResultPass = "Dat";
     public const string ResultRevise = "YeuCauSua";
     public const string ResultFail = "KhongDat";
+    public const string ResultResubmitOnce = "NopLaiMotLan";
+
+    public static bool IsValidFacultyResult(string? result) =>
+        result is ResultPass or ResultRevise or ResultFail or ResultResubmitOnce;
+
 
     /// <summary>Đề tài đang ở trạng thái cho phép nhóm nộp (hoặc nộp lại) đề cương.</summary>
     public static bool CanSubmit(string? status) =>
@@ -50,12 +56,12 @@ public static class OutlinePolicy
     }
 
     /// <summary>GVHD kiểm tra: đạt thì chuyển Khoa phân công GVPB; chưa đạt thì trả về, không tính vào vòng phản biện.</summary>
-    public static OutlineTransition SupervisorReview(string? status, bool pass)
+    public static OutlineTransition SupervisorReview(string? status, bool pass, bool hasActiveReviewer = false)
     {
         if (status != TrangThaiDeTai.ChoGVHDKiemTra)
             throw new InvalidOperationException($"GVHD chỉ kiểm tra khi đề tài ở trạng thái chờ GVHD kiểm tra (hiện tại: {status}).");
         return pass
-            ? new OutlineTransition(TrangThaiDeTai.ChoPhanCongGVPB)
+            ? new OutlineTransition(hasActiveReviewer ? TrangThaiDeTai.ChoPhanBien : TrangThaiDeTai.ChoPhanCongGVPB)
             : new OutlineTransition(TrangThaiDeTai.DeCuongCanSua, ReturnSource: OutlineReturnSource.GVHD);
     }
 
@@ -104,13 +110,24 @@ public static class OutlinePolicy
     public static int CountRevisionRounds(IEnumerable<(string Step, string Result)> reviews) =>
         reviews.Count(r => r.Step == "GVPBPhanBien" && r.Result == ResultRevise);
 
-    /// <summary>Khoa chỉ xác nhận kết quả: Đạt chuyển xác nhận thực hiện; Không đạt kết thúc đề tài.</summary>
-    public static OutlineTransition FacultyConfirm(string? status, bool pass)
+    /// <summary>Khoa xác nhận Đạt, yêu cầu sửa, Không đạt hoặc cho nộp mới một lần sau Không đạt.</summary>
+    public static OutlineTransition FacultyConfirm(string? status, string result)
     {
         if (status != TrangThaiDeTai.ChoKhoaXacNhanDeCuong)
             throw new InvalidOperationException($"Khoa chỉ xác nhận khi đề tài ở trạng thái chờ Khoa xác nhận đề cương (hiện tại: {status}).");
-        return new OutlineTransition(pass ? TrangThaiDeTai.ChoXacNhanThucHien : TrangThaiDeTai.DeCuongKhongDat);
+        return result switch
+        {
+            ResultPass => new OutlineTransition(TrangThaiDeTai.ChoXacNhanThucHien),
+            ResultRevise or ResultResubmitOnce => new OutlineTransition(TrangThaiDeTai.DeCuongCanSua,
+                ReturnSource: OutlineReturnSource.Khoa),
+            ResultFail => new OutlineTransition(TrangThaiDeTai.DeCuongKhongDat),
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Kết quả xác nhận đề cương không hợp lệ.")
+        };
     }
+
+    // Tương thích mã gọi cũ (Đạt/Không đạt) trong các use case đã tích hợp.
+    public static OutlineTransition FacultyConfirm(string? status, bool pass) =>
+        FacultyConfirm(status, pass ? ResultPass : ResultFail);
 
     /// <summary>Chỉ xác nhận thực hiện khi đề cương đã đạt và đề tài đang chờ xác nhận.</summary>
     public static bool CanConfirmExecution(string? status) => status == TrangThaiDeTai.ChoXacNhanThucHien;
@@ -128,6 +145,7 @@ public static class OutlinePolicy
     public static bool SupervisorNeedsReason(bool pass) => !pass;
     public static bool ReviewerNeedsReason(string result) => result is ResultRevise or ResultFail;
     public static bool FacultyNeedsReason(bool pass) => !pass;
+    public static bool FacultyNeedsReason(string result) => result != ResultPass;
 
     // ----- Quyền xem (theo vai trò nghiệp vụ của đề tài) -----
 

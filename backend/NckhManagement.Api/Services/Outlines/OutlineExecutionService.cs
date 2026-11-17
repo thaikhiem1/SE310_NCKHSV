@@ -205,7 +205,7 @@ public sealed class OutlineExecutionService(AppDbContext db, IMilestoneProvider 
 
     public async Task<ExecutionRemindResult> RemindAsync(int topicId, int actor, VaiTroHeThong role, CancellationToken ct)
     {
-        RequireFaculty(role);
+        if (role != VaiTroHeThong.Khoa) throw Problem(403, "Chỉ Khoa được nhắc xác nhận thực hiện.");
         var topic = await db.DeTais.AsNoTracking().Where(t => t.MaDeTai == topicId)
             .Select(t => new { t.TenDeTai, t.TrangThai, t.DaHuy, t.NgayCNDTXacNhan, t.NgayGVHDXacNhanThucHien }).FirstOrDefaultAsync(ct)
             ?? throw Problem(404, "Không tìm thấy đề tài.");
