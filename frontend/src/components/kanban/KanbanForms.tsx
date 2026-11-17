@@ -19,10 +19,12 @@ function ErrorLine({ message }: { message: string }) {
 }
 
 /** Tạo hoặc sửa milestone (không có ô milestone cha) hoặc sprint (có ô chọn milestone cha, có thể để trống: sprint lẻ). */
-export function PhaseDialog({ open, kind, initial, milestones, onClose, onSubmit }: {
+export function PhaseDialog({ open, kind, initial, defaultParent = null, milestones, onClose, onSubmit }: {
   open: boolean
   kind: 'milestone' | 'sprint'
   initial: KanbanMilestone | KanbanSprint | null
+  /** Milestone cha chọn sẵn khi tạo sprint từ một milestone. */
+  defaultParent?: number | null
   milestones: KanbanMilestone[]
   onClose: () => void
   onSubmit: (input: SprintInput) => Promise<void>
@@ -30,7 +32,8 @@ export function PhaseDialog({ open, kind, initial, milestones, onClose, onSubmit
   const [name, setName] = useState(initial?.ten ?? '')
   const [start, setStart] = useState(localInputValue(initial?.ngayBatDau ?? null))
   const [end, setEnd] = useState(localInputValue(initial?.ngayKetThuc ?? null))
-  const [parent, setParent] = useState<string>(initial && 'maMilestone' in initial && initial.maMilestone ? String(initial.maMilestone) : '')
+  const [parent, setParent] = useState<string>(initial && 'maMilestone' in initial && initial.maMilestone ? String(initial.maMilestone)
+    : !initial && defaultParent ? String(defaultParent) : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
