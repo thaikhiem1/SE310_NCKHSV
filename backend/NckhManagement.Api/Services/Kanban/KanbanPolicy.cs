@@ -146,6 +146,10 @@ public static class KanbanPolicy
         return KanbanCheck.Ok;
     }
 
+    /// <summary>Sửa nội dung task: nhóm trưởng sửa mọi task, thành viên chỉ sửa task của mình.</summary>
+    public static bool CanEditTask(KanbanRole role, bool isMine) =>
+        role == KanbanRole.Leader || (role == KanbanRole.Member && isMine);
+
     /// <summary>Xóa mềm task: nhóm trưởng hoặc người tạo (thành viên), không xóa task đã hoàn thành.</summary>
     public static KanbanCheck CanDeleteTask(KanbanRole role, bool isCreator, string status)
     {

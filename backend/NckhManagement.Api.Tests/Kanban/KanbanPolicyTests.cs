@@ -153,6 +153,15 @@ public sealed class KanbanPolicyTests
         Assert.False(KanbanPolicy.CheckMove(KanbanRole.None, true, "CanLam", "DangLam", false, null).Allowed);
     }
 
+    [Fact]
+    public void LeaderEditsAnyTaskMemberOnlyOwn()
+    {
+        Assert.True(KanbanPolicy.CanEditTask(KanbanRole.Leader, false));
+        Assert.True(KanbanPolicy.CanEditTask(KanbanRole.Member, true));
+        Assert.False(KanbanPolicy.CanEditTask(KanbanRole.Member, false));
+        Assert.False(KanbanPolicy.CanEditTask(KanbanRole.Supervisor, true));
+    }
+
     [Theory]
     [InlineData(KanbanRole.Leader, false, "DangLam", true)]
     [InlineData(KanbanRole.Member, true, "CanLam", true)]
