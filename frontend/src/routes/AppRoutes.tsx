@@ -19,6 +19,8 @@ import OutlineAssignmentPage from '../pages/groupResearch/OutlineAssignmentPage'
 import OutlineResultPage from '../pages/groupResearch/OutlineResultPage'
 import ExecutionConfirmationPage from '../pages/groupResearch/ExecutionConfirmationPage'
 import ExecutionTrackingPage from '../pages/groupResearch/ExecutionTrackingPage'
+import KanbanPage from '../pages/sinhvien/KanbanPage'
+import TeamProgressPage from '../pages/giangvien/TeamProgressPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -115,6 +117,7 @@ export default function AppRoutes() {
           '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
           '/giangvien/supervisor/execution-confirmation': <ExecutionConfirmationPage audience="giangvien" />,
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
+          '/giangvien/supervisor/progress': <TeamProgressPage />,
         })}
       </Route>
 
@@ -134,6 +137,7 @@ export default function AppRoutes() {
           '/sinhvien/group-topic/proposals': <TopicProposalPage />,
           '/sinhvien/outline/submission': <OutlineSubmissionPage />,
           '/sinhvien/outline/execution-confirmation': <ExecutionConfirmationPage audience="sinhvien" />,
+          '/sinhvien/kanban': <KanbanPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
         })}
       </Route>
