@@ -11,6 +11,8 @@ import {
   notificationService,
 } from '../../services/notificationService'
 import { useNotificationSession } from '../../hooks/useNotificationSession'
+import { Link } from 'react-router-dom'
+import { notificationTarget } from '../../utils/notificationDisplay'
 import {
   BellIcon,
   NotificationDialog,
@@ -52,6 +54,27 @@ export default function NotificationsPage() {
     }, 300)
     return () => clearTimeout(timer)
   }, [search])
+
+  // Mở thông báo là đọc luôn: hiện ngay là đã đọc, gửi máy chủ ở nền, lỗi thì báo và tải lại.
+  const openItem = useCallback(
+    (item: NotificationItem) => {
+      setDetail(item.daDoc ? item : { ...item, daDoc: true })
+      if (item.daDoc) return
+      notificationService
+        .read(item.maThongBao)
+        .then(() => {
+          void refreshUnread().catch(() => {})
+          setRevision((x) => x + 1)
+        })
+        .catch((e) => {
+          setError(notificationError(e))
+          setDetail((current) =>
+            current?.maThongBao === item.maThongBao ? { ...current, daDoc: false } : current,
+          )
+        })
+    },
+    [refreshUnread],
+  )
 
   const handleRead = useCallback(
     async (item?: NotificationItem) => {
@@ -178,7 +201,7 @@ export default function NotificationsPage() {
               <button
                 key={item.maThongBao}
                 className={`nf-notification ${!item.daDoc ? 'nf-unread' : ''}`}
-                onClick={() => setDetail(item)}
+                onClick={() => openItem(item)}
               >
                 <span className="nf-item-icon">
                   <BellIcon />
@@ -262,14 +285,14 @@ export default function NotificationsPage() {
             <button className="nf-btn" onClick={() => setDetail(null)}>
               Đóng
             </button>
-            {!detail.daDoc && (
-              <button
+            {notificationTarget(detail) && (
+              <Link
                 className="nf-btn nf-primary"
-                disabled={busy}
-                onClick={() => void handleRead(detail)}
+                to={notificationTarget(detail)!}
+                onClick={() => setDetail(null)}
               >
-                {busy ? 'Đang cập nhật…' : 'Đánh dấu đã đọc'}
-              </button>
+                Mở nội dung liên quan
+              </Link>
             )}
           </div>
         </NotificationDialog>
