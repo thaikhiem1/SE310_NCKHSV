@@ -4,5 +4,6 @@ public enum BuocDuyetTaiLieu
 {
     GVHDKiemTra,
     GVPBPhanBien,
-    KhoaXacNhan
+    KhoaXacNhan,
+    GVHDDuyetGiuaKy
 }

@@ -20,6 +20,8 @@ import OutlineResultPage from '../pages/groupResearch/OutlineResultPage'
 import ExecutionConfirmationPage from '../pages/groupResearch/ExecutionConfirmationPage'
 import ExecutionTrackingPage from '../pages/groupResearch/ExecutionTrackingPage'
 import KanbanPage from '../pages/sinhvien/KanbanPage'
+import MidtermReportPage from '../pages/sinhvien/MidtermReportPage'
+import MidtermApprovalPage from '../pages/giangvien/MidtermApprovalPage'
 import KanbanProgressPage from '../pages/groupResearch/KanbanProgressPage'
 import TeamProgressPage from '../pages/giangvien/TeamProgressPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
@@ -120,6 +122,7 @@ export default function AppRoutes() {
           '/giangvien/supervisor/execution-confirmation': <ExecutionConfirmationPage audience="giangvien" />,
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
           '/giangvien/supervisor/progress': <TeamProgressPage />,
+          '/giangvien/supervisor/midterm-approval': <MidtermApprovalPage />,
         })}
       </Route>
 
@@ -140,6 +143,7 @@ export default function AppRoutes() {
           '/sinhvien/outline/submission': <OutlineSubmissionPage />,
           '/sinhvien/outline/execution-confirmation': <ExecutionConfirmationPage audience="sinhvien" />,
           '/sinhvien/kanban': <KanbanPage />,
+          '/sinhvien/reports/midterm-report': <MidtermReportPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
         })}
       </Route>
