@@ -50,7 +50,7 @@ export default function Login() {
     <main className="grid min-h-dvh bg-page text-ink md:grid-cols-[45%_55%]">
       <section className="flex min-h-56 flex-col justify-center bg-primary-dark px-8 py-12 text-white sm:px-12 md:min-h-dvh md:px-16">
         <h1 className="text-3xl font-bold uppercase leading-tight lg:text-4xl">
-          Quản lý đe tài nghiên cứu khoa học sinh viên
+          Quản lý đề tài nghiên cứu khoa học sinh viên
         </h1>
         <p className="mt-4 text-lg text-white/80">
           Một cổng truy cập cho mọi vai trò học thuật
