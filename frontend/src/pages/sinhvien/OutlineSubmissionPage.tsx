@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import TopicStatusBadge from '../../components/topics/TopicStatusBadge'
 import { OUTLINE_MAX_BYTES, outlineService, type OutlineVersion, type OutlineView } from '../../services/outlineService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
+import { toast } from '../../utils/toast'
 import { formatDate, panel, primary, secondary } from '../groupResearch/shared'
 
 const formatSize = (bytes: number) => bytes >= 1024 * 1024
@@ -21,47 +22,43 @@ function validateFile(file: File): string | null {
 export default function OutlineSubmissionPage() {
   const [view, setView] = useState<OutlineView | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
-    try { setView(await outlineService.mine()); setError('') }
-    catch (e) { setError(getErrorMessage(e)) }
+    try { setView(await outlineService.mine()) }
+    catch (e) { toast.error(getErrorMessage(e)) }
     finally { setLoading(false) }
   }, [])
   useEffect(() => { void load() }, [load])
 
   const pick = (selected: File | null) => {
-    setNotice('')
     if (!selected) { setFile(null); return }
     const problem = validateFile(selected)
-    if (problem) { setError(problem); setFile(null); if (input.current) input.current.value = ''; return }
-    setError('')
+    if (problem) { toast.warning(problem); setFile(null); if (input.current) input.current.value = ''; return }
     setFile(selected)
   }
 
   const submit = async () => {
     if (!view?.maDeTai || !file) return
-    setBusy(true); setError(''); setNotice('')
+    setBusy(true)
     try {
       setView(await outlineService.submit(view.maDeTai, file))
       setFile(null)
       if (input.current) input.current.value = ''
-      setNotice('Đã nộp đề cương. Giảng viên hướng dẫn sẽ kiểm tra.')
-    } catch (e) { setError(getErrorMessage(e)) }
+      toast.success('Đã nộp đề cương. Giảng viên hướng dẫn sẽ kiểm tra.')
+    } catch (e) { toast.error(getErrorMessage(e)) }
     finally { setBusy(false) }
   }
 
   const open = async (version: OutlineVersion, original: boolean) => {
-    try { await outlineService.open(version, original) } catch (e) { setError(getErrorMessage(e)) }
+    try { await outlineService.open(version, original) } catch (e) { toast.error(getErrorMessage(e)) }
   }
 
   if (loading) return <p className="text-base text-slate-600">Đang tải...</p>
-  if (!view) return <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-700">{error || 'Không tải được dữ liệu.'}</div>
+  if (!view) return <div className={panel}>Không tải được dữ liệu. <button className="text-primary underline" onClick={() => void load()}>Thử lại</button></div>
 
   if (view.tinhHuong === 'NoGroup') return (
     <div className={panel}>Bạn chưa có nhóm. <Link className="text-primary underline" to="/sinhvien/group-topic/my-group">Tạo hoặc tham gia nhóm</Link> để bắt đầu.</div>
@@ -83,9 +80,6 @@ export default function OutlineSubmissionPage() {
         </div>
         {view.maDeTai && <Link className="mt-3 inline-block text-primary underline" to={`/topics/${view.maDeTai}`}>Xem tiến trình đề tài</Link>}
       </div>
-
-      {error && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-700">{error}</div>}
-      {notice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800">{notice}</div>}
 
       {returned && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-5">
