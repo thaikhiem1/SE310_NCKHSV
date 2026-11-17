@@ -171,25 +171,36 @@ public sealed class OutlineSubmissionService(
         var oldStatus = topic.TrangThai;
         db.TaiLieus.Add(new TaiLieu
         {
-            MaDeTai = topicId, MaNguoiNop = actor, LoaiTaiLieu = DocumentType, KieuNguon = KieuNguonTaiLieu.Tep,
-            DuongDan = pdfKey, PhienBan = nextVersion, TrangThai = "DaNop",
+            MaDeTai = topicId,
+            MaNguoiNop = actor,
+            LoaiTaiLieu = DocumentType,
+            KieuNguon = KieuNguonTaiLieu.Tep,
+            DuongDan = pdfKey,
+            PhienBan = nextVersion,
+            TrangThai = "DaNop",
             QuaHan = MilestoneWindowPolicy.IsLate(state),
             Snapshot = JsonSerializer.Serialize(new FileInfoSnapshot(safeName, bytes.Length,
                 kind == OutlineFileKind.Pdf ? "pdf" : "docx", originalKey, pdfKey), Json),
-            NgayNop = now, MaTaiLieuThayThe = previous
+            NgayNop = now,
+            MaTaiLieuThayThe = previous
         });
         topic.TrangThai = transition.NextStatus;
         topic.NgayCapNhat = now;
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
-            MaNguoiDung = actor, MaDeTai = topicId, HanhDong = HanhDongNhatKy.Update, LoaiThucThe = "DeTai",
-            MaThucThe = topicId, GiaTriCu = JsonSerializer.Serialize(new { trangThai = oldStatus }, Json),
+            MaNguoiDung = actor,
+            MaDeTai = topicId,
+            HanhDong = HanhDongNhatKy.Update,
+            LoaiThucThe = "DeTai",
+            MaThucThe = topicId,
+            GiaTriCu = JsonSerializer.Serialize(new { trangThai = oldStatus }, Json),
             GiaTriMoi = JsonSerializer.Serialize(new
             {
                 eventCode = "NopDeCuong",
                 payload = new { phienBan = nextVersion, tenFile = safeName, trangThai = transition.NextStatus }
             }, Json),
-            LyDo = "NopDeCuong", ThoiGian = now
+            LyDo = "NopDeCuong",
+            ThoiGian = now
         });
         await NotifyReviewerAsync(topicId, topic.TenDeTai, transition.NextStatus, now, ct);
         await db.SaveChangesAsync(ct);
@@ -266,11 +277,17 @@ public sealed class OutlineSubmissionService(
         if (recipient is null) return;
         db.ThongBaos.Add(new ThongBao
         {
-            MaNguoiDung = recipient.Value, LoaiThongBao = "NghiepVuNghienCuu", KenhGui = KenhGuiThongBao.TrongHeThong,
+            MaNguoiDung = recipient.Value,
+            LoaiThongBao = "NghiepVuNghienCuu",
+            KenhGui = KenhGuiThongBao.TrongHeThong,
             TieuDe = "Đề cương mới được nộp",
             NoiDung = $"Nhóm đã nộp đề cương cho đề tài \"{topicName}\". Vui lòng kiểm tra.",
-            LoaiDoiTuong = "DeTai", MaDoiTuong = topicId, TrangThaiGui = TrangThaiGuiThongBao.DaGui,
-            DaDoc = false, NgayGui = now, NgayTao = now
+            LoaiDoiTuong = "DeTai",
+            MaDoiTuong = topicId,
+            TrangThaiGui = TrangThaiGuiThongBao.DaGui,
+            DaDoc = false,
+            NgayGui = now,
+            NgayTao = now
         });
     }
 }

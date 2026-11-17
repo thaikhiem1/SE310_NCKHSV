@@ -53,7 +53,9 @@ public sealed class OutlineReviewerService(
             .Where(t => !t.DaHuy && (t.TrangThai == TrangThaiDeTai.ChoPhanCongGVPB || t.TrangThai == TrangThaiDeTai.ChoPhanBien))
             .Select(t => new
             {
-                t.MaDeTai, t.TenDeTai, t.TrangThai,
+                t.MaDeTai,
+                t.TenDeTai,
+                t.TrangThai,
                 Gvhd = t.VaiTroGiangViens.Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
                     .Select(v => new { v.MaGiangVien, v.GiangVien.HoTen, v.GiangVien.MaSo }).FirstOrDefault(),
                 Gvpb = t.VaiTroGiangViens.Where(v => v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && v.NgayKetThuc == null)
@@ -90,7 +92,9 @@ public sealed class OutlineReviewerService(
             .Where(u => u.VaiTroHeThong == VaiTroHeThong.GiangVien && !u.DaKhoa && !u.DaXoa && u.MaNguoiDung != supervisorId)
             .Select(u => new
             {
-                u.MaNguoiDung, u.MaSo, u.HoTen,
+                u.MaNguoiDung,
+                u.MaSo,
+                u.HoTen,
                 Active = db.VaiTroGiangViens.Count(v => v.MaGiangVien == u.MaNguoiDung &&
                     v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && v.NgayKetThuc == null)
             })
@@ -136,19 +140,28 @@ public sealed class OutlineReviewerService(
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.NgayKetThuc, now).SetProperty(v => v.LyDoThayDoi, reason), ct);
         db.VaiTroGiangViens.Add(new VaiTroGiangVien
         {
-            MaDeTai = topicId, MaGiangVien = reviewerId, LoaiVaiTro = LoaiVaiTroGiangVien.GVPB,
-            GiaiDoanPhanCong = GiaiDoanPhanCong.PhanBienDeCuong, MaNguoiPhanCong = actor, NgayPhanCong = now
+            MaDeTai = topicId,
+            MaGiangVien = reviewerId,
+            LoaiVaiTro = LoaiVaiTroGiangVien.GVPB,
+            GiaiDoanPhanCong = GiaiDoanPhanCong.PhanBienDeCuong,
+            MaNguoiPhanCong = actor,
+            NgayPhanCong = now
         });
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
-            MaNguoiDung = actor, MaDeTai = topicId, HanhDong = HanhDongNhatKy.Update, LoaiThucThe = "DeTai", MaThucThe = topicId,
+            MaNguoiDung = actor,
+            MaDeTai = topicId,
+            HanhDong = HanhDongNhatKy.Update,
+            LoaiThucThe = "DeTai",
+            MaThucThe = topicId,
             GiaTriCu = JsonSerializer.Serialize(new { trangThai = topic.TrangThai, gvpb = current }, Json),
             GiaTriMoi = JsonSerializer.Serialize(new
             {
                 eventCode = changing ? "DoiGVPB" : "PhanCongGVPB",
                 payload = new { gvpb = reviewerId, trangThai = transition.NextStatus }
             }, Json),
-            LyDo = changing ? $"DoiGVPB: {reason}" : "PhanCongGVPB", ThoiGian = now
+            LyDo = changing ? $"DoiGVPB: {reason}" : "PhanCongGVPB",
+            ThoiGian = now
         });
         Add(reviewerId, "Bạn được phân công phản biện đề cương",
             $"Bạn được phân công phản biện đề cương của đề tài \"{topic.TenDeTai}\". Vui lòng xem và gửi kết quả.", topicId, now);
@@ -250,20 +263,29 @@ public sealed class OutlineReviewerService(
         if (saved is not null) db.TaiLieus.Add(saved);
         db.PhanBienTaiLieus.Add(new PhanBienTaiLieu
         {
-            MaTaiLieu = latest.MaTaiLieu, MaNguoiPhanBien = actor, BuocDuyet = BuocDuyetTaiLieu.GVPBPhanBien,
-            SoVong = roundsUsed + 1, KetQua = recorded, NhanXet = recordedNote, ThoiGian = now
+            MaTaiLieu = latest.MaTaiLieu,
+            MaNguoiPhanBien = actor,
+            BuocDuyet = BuocDuyetTaiLieu.GVPBPhanBien,
+            SoVong = roundsUsed + 1,
+            KetQua = recorded,
+            NhanXet = recordedNote,
+            ThoiGian = now
         });
         db.NhatKyHeThongs.Add(new NhatKyHeThong
         {
-            MaNguoiDung = actor, MaDeTai = topicId, HanhDong = recorded == KetQuaPhanBienTaiLieu.Dat ? HanhDongNhatKy.Approve : HanhDongNhatKy.Reject,
-            LoaiThucThe = "DeTai", MaThucThe = topicId,
+            MaNguoiDung = actor,
+            MaDeTai = topicId,
+            HanhDong = recorded == KetQuaPhanBienTaiLieu.Dat ? HanhDongNhatKy.Approve : HanhDongNhatKy.Reject,
+            LoaiThucThe = "DeTai",
+            MaThucThe = topicId,
             GiaTriCu = JsonSerializer.Serialize(new { trangThai = topic.TrangThai }, Json),
             GiaTriMoi = JsonSerializer.Serialize(new
             {
                 eventCode = "GVPBPhanBienDeCuong",
                 payload = new { ketQua = recorded.ToString(), phienBan = latest.PhienBan, coBienBan = saved is not null, trangThai = transition.NextStatus, epKhongDat = transition.ForcedFail }
             }, Json),
-            LyDo = $"GVPBPhanBienDeCuong: {recorded}", ThoiGian = now
+            LyDo = $"GVPBPhanBienDeCuong: {recorded}",
+            ThoiGian = now
         });
         await NotifyReviewAsync(topicId, topic.TenDeTai, transition, recorded, now, ct);
         await db.SaveChangesAsync(ct);
@@ -305,8 +327,14 @@ public sealed class OutlineReviewerService(
 
         return new TaiLieu
         {
-            MaDeTai = topicId, MaNguoiNop = actor, LoaiTaiLieu = MinutesType, KieuNguon = KieuNguonTaiLieu.Tep,
-            DuongDan = pdfKey, PhienBan = version, TrangThai = "DaNop", NgayNop = now,
+            MaDeTai = topicId,
+            MaNguoiNop = actor,
+            LoaiTaiLieu = MinutesType,
+            KieuNguon = KieuNguonTaiLieu.Tep,
+            DuongDan = pdfKey,
+            PhienBan = version,
+            TrangThai = "DaNop",
+            NgayNop = now,
             Snapshot = JsonSerializer.Serialize(new MinutesSnapshot(safeName, bytes.Length,
                 kind == OutlineFileKind.Pdf ? "pdf" : "docx", originalKey, pdfKey, outlineVersion), Json)
         };
@@ -334,8 +362,16 @@ public sealed class OutlineReviewerService(
     private void Add(int userId, string title, string content, int topicId, DateTimeOffset now) =>
         db.ThongBaos.Add(new ThongBao
         {
-            MaNguoiDung = userId, LoaiThongBao = "NghiepVuNghienCuu", KenhGui = KenhGuiThongBao.TrongHeThong,
-            TieuDe = title, NoiDung = content, LoaiDoiTuong = "DeTai", MaDoiTuong = topicId,
-            TrangThaiGui = TrangThaiGuiThongBao.DaGui, DaDoc = false, NgayGui = now, NgayTao = now
+            MaNguoiDung = userId,
+            LoaiThongBao = "NghiepVuNghienCuu",
+            KenhGui = KenhGuiThongBao.TrongHeThong,
+            TieuDe = title,
+            NoiDung = content,
+            LoaiDoiTuong = "DeTai",
+            MaDoiTuong = topicId,
+            TrangThaiGui = TrangThaiGuiThongBao.DaGui,
+            DaDoc = false,
+            NgayGui = now,
+            NgayTao = now
         });
 }
