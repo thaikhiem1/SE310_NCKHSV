@@ -31,7 +31,7 @@ public sealed class MilestoneProvider(AppDbContext db, TimeProvider clock) : IMi
     public async Task<MilestoneInfo?> GetAsync(int periodId, string milestoneCode, CancellationToken ct) =>
         await db.MocThoiGians.AsNoTracking()
             .Where(x => x.MaDot == periodId && x.LoaiMoc == milestoneCode)
-            .Select(x => new MilestoneInfo(x.ThoiGianBatDau, x.HanChot, true))
+            .Select(x => new MilestoneInfo(x.ThoiGianBatDau, x.HanChot, x.BatBuoc))
             .FirstOrDefaultAsync(ct);
 
     public async Task<MilestoneWindowState> CheckAsync(int periodId, string milestoneCode, CancellationToken ct)
