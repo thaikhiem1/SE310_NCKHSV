@@ -54,6 +54,7 @@ builder.Services.AddHttpClient<NckhManagement.Api.Services.Files.IDocumentConver
     http.BaseAddress = new Uri(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<NckhManagement.Api.Services.Files.DocumentConverterOptions>>().Value.Url))
     .ConfigureHttpClient(http => http.Timeout = TimeSpan.FromSeconds(120));
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineSubmissionService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineSupervisorService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);

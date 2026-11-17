@@ -13,6 +13,7 @@ import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
 import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
 import OutlineSubmissionPage from '../pages/sinhvien/OutlineSubmissionPage'
+import OutlineCheckPage from '../pages/giangvien/OutlineCheckPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
@@ -103,6 +104,7 @@ export default function AppRoutes() {
         {menuRoutes('/giangvien', gvNavItems, {
           '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
           '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
+          '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
         })}
       </Route>
 

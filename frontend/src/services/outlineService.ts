@@ -25,10 +25,27 @@ export type OutlineView = {
   phienBans: OutlineVersion[]
 }
 
+export type OutlinePending = {
+  maDeTai: number
+  tenDeTai: string
+  truongNhom: string
+  thanhVien: string[]
+  phienBan: number
+  ngayNop: string
+  nopMuon: boolean
+  lanNopLai: number
+}
+export type OutlineReviewResult = { maDeTai: number; trangThai: string }
+
 export const OUTLINE_MAX_BYTES = 20 * 1024 * 1024
+export const OUTLINE_MAX_COMMENT = 4000
 
 export const outlineService = {
   mine: async () => (await api.get<OutlineView>('/outlines/mine')).data,
+  view: async (topicId: number) => (await api.get<OutlineView>(`/outlines/topics/${topicId}`)).data,
+  pending: async () => (await api.get<OutlinePending[]>('/outlines/supervisor/pending')).data,
+  supervisorReview: async (topicId: number, dat: boolean, nhanXet: string) =>
+    (await api.post<OutlineReviewResult>(`/outlines/topics/${topicId}/supervisor-review`, { dat, nhanXet })).data,
   submit: async (topicId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)

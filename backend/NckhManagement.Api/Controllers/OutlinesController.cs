@@ -6,7 +6,7 @@ using NckhManagement.Api.Services.Outlines;
 namespace NckhManagement.Api.Controllers;
 
 [Route("api/outlines")]
-public sealed class OutlinesController(OutlineSubmissionService service) : GroupResearchControllerBase
+public sealed class OutlinesController(OutlineSubmissionService service, OutlineSupervisorService supervisor) : GroupResearchControllerBase
 {
     /// <summary>Đề cương của nhóm hiện tại của sinh viên đăng nhập.</summary>
     [Authorize(Roles = "SinhVien")]
@@ -26,6 +26,18 @@ public sealed class OutlinesController(OutlineSubmissionService service) : Group
         await using var stream = file.OpenReadStream();
         return Ok(await service.SubmitAsync(topicId, file.FileName, stream, Actor, Role, ct));
     });
+
+    /// <summary>Đề tài đang chờ GVHD đăng nhập kiểm tra đề cương.</summary>
+    [Authorize(Roles = "GiangVien")]
+    [HttpGet("supervisor/pending")]
+    public Task<IActionResult> Pending(CancellationToken ct) =>
+        Run(async () => Ok(await supervisor.PendingAsync(Actor, Role, ct)));
+
+    /// <summary>GVHD kiểm tra đề cương: đạt chuyển Khoa phân công GVPB, chưa đạt trả về nhóm (bắt buộc nhận xét).</summary>
+    [Authorize(Roles = "GiangVien")]
+    [HttpPost("topics/{topicId:int}/supervisor-review")]
+    public Task<IActionResult> SupervisorReview(int topicId, [FromBody] OutlineReviewRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await supervisor.ReviewAsync(topicId, request.Dat, request.NhanXet, Actor, Role, ct)));
 
     [HttpGet("documents/{documentId:int}/file")]
     public Task<IActionResult> Download(int documentId, [FromQuery] bool original, CancellationToken ct) => Run(async () =>
