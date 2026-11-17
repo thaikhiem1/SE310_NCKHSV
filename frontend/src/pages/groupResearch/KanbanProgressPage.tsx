@@ -4,6 +4,7 @@ import { formatDate, panel, primary, secondary } from './shared'
 import {
   kanbanService, type KanbanProgressFilters, type KanbanProgressItem, type KanbanProgressPage, type KanbanProgressQuery,
 } from '../../services/kanbanService'
+import { MIDTERM_STATUS } from '../../services/midtermService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
 
@@ -134,15 +135,15 @@ export default function KanbanProgressPage() {
       </section>
 
       <section aria-label="Danh sách nhóm" className="overflow-x-auto rounded-2xl border border-slate-300 bg-white shadow-sm" aria-busy={loading}>
-        <table className="w-full min-w-[60rem] text-left text-base">
+        <table className="w-full min-w-[68rem] text-left text-base">
           <thead className="bg-slate-100 text-sm text-slate-700">
             <tr>
               <th className="p-3">Đề tài</th><th className="p-3">Chủ nhiệm / GVHD</th><th className="w-56 p-3">Tiến độ</th>
-              <th className="p-3 text-center">Chờ duyệt</th><th className="p-3 text-center">Quá hạn</th><th className="p-3">Sprint đang chạy</th><th className="p-3">Milestone gần nhất</th>
+              <th className="p-3 text-center">Chờ duyệt</th><th className="p-3 text-center">Quá hạn</th><th className="p-3">Sprint đang chạy</th><th className="p-3">Milestone gần nhất</th><th className="p-3">Giữa kỳ</th>
             </tr>
           </thead>
           <tbody>
-            {loading && !data && [1, 2, 3].map(i => <tr key={i}><td colSpan={7} className="p-3"><div className="h-10 animate-pulse rounded-lg bg-slate-200" /></td></tr>)}
+            {loading && !data && [1, 2, 3].map(i => <tr key={i}><td colSpan={8} className="p-3"><div className="h-10 animate-pulse rounded-lg bg-slate-200" /></td></tr>)}
             {data?.items.map(item => (
               <tr key={item.maDeTai} className="cursor-pointer border-t border-slate-200 align-top hover:bg-slate-50" onClick={() => setSelected(item)}>
                 <td className="p-3">
@@ -162,10 +163,11 @@ export default function KanbanProgressPage() {
                 <td className="p-3 text-sm">{item.milestoneGanNhat
                   ? <><span className="block font-medium">🚩 {item.milestoneGanNhat}</span><span className="block text-xs text-slate-500">{formatDate(item.hanMilestone)}</span><DueText iso={item.hanMilestone} /></>
                   : <span className="text-slate-400">Chưa có</span>}</td>
+                <td className="p-3 text-sm"><span className={`rounded-full px-2.5 py-0.5 font-medium ${MIDTERM_STATUS[item.giuaKy].chip}`}>{MIDTERM_STATUS[item.giuaKy].label}</span></td>
               </tr>
             ))}
             {data && data.items.length === 0 && (
-              <tr><td colSpan={7} className="p-8 text-center text-base text-slate-500">
+              <tr><td colSpan={8} className="p-8 text-center text-base text-slate-500">
                 {data.tongHop.soNhom === 0 ? 'Chưa có đề tài nào đang thực hiện.' : 'Không có nhóm nào khớp bộ lọc.'}
               </td></tr>
             )}

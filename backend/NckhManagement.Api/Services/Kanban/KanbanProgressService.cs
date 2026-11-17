@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Services.Midterm;
 using NckhManagement.Api.Services.Registrations;
 
 namespace NckhManagement.Api.Services.Kanban;
@@ -28,7 +29,8 @@ public sealed class KanbanProgressQuery
 public sealed record KanbanProgressItem(
     int MaDeTai, string TenDeTai, int MaDot, string TenDot, string TruongNhom, int SoThanhVien, string GVHD,
     int TongTask, int TaskXong, int ChoDuyet, int QuaHan, int TienDo,
-    string? SprintDangChay, DateTimeOffset? HanSprint, string? MilestoneGanNhat, DateTimeOffset? HanMilestone);
+    string? SprintDangChay, DateTimeOffset? HanSprint, string? MilestoneGanNhat, DateTimeOffset? HanMilestone,
+    string GiuaKy);
 
 public sealed record KanbanProgressSummary(int SoNhom, int NhomQuaHan, int NhomChuaCoSprint, int TongTaskQuaHan);
 
@@ -55,8 +57,9 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
     private sealed record TopicRow(
         int MaDeTai, string TenDeTai, int MaDot, string TenDot, string TruongNhom, int SoThanhVien, int MaGVHD, string GVHD);
 
+    /// <param name="Midterm">Trạng thái báo cáo giữa kỳ theo từng đề tài (ChuaNop, ChoDuyet, CanSua, DaDuyet, KhongYeuCau).</param>
     private sealed record Loaded(
-        List<TopicRow> Topics, List<GiaiDoan> Phases, List<TaskRow> Tasks);
+        List<TopicRow> Topics, List<GiaiDoan> Phases, List<TaskRow> Tasks, Dictionary<int, string> Midterm);
 
     private sealed record TaskRow(
         int MaCongViec, int MaGiaiDoan, string TieuDe, TrangThaiCongViec TrangThai, string? NguoiNhan,
@@ -110,7 +113,30 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
             }).ToListAsync(ct);
         var tasks = taskRows.Select(c => new TaskRow(c.MaCongViec, c.MaGiaiDoan, c.TieuDe, c.TrangThai, c.NguoiNhan,
             c.HanChot, c.NguoiTao, c.NgayTao, c.SoBinhLuan)).ToList();
-        return new Loaded(topics, phases, tasks);
+        var midterm = await LoadMidtermAsync(topics, ids, ct);
+        return new Loaded(topics, phases, tasks, midterm);
+    }
+
+    /// <summary>Trạng thái giữa kỳ của từng đề tài: dựa trên bản nộp mới nhất và kết quả duyệt của GVHD.</summary>
+    private async Task<Dictionary<int, string>> LoadMidtermAsync(List<TopicRow> topics, List<int> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0) return [];
+        var rounds = topics.Select(t => t.MaDot).Distinct().ToList();
+        var enabled = (await db.CauHinhDots.AsNoTracking().Where(c => rounds.Contains(c.MaDot))
+            .Select(c => new { c.MaDot, c.BatBaoCaoGiuaKy }).ToListAsync(ct)).ToDictionary(c => c.MaDot, c => c.BatBaoCaoGiuaKy);
+        var docs = await db.TaiLieus.AsNoTracking().Where(d => ids.Contains(d.MaDeTai) && d.LoaiTaiLieu == MidtermPolicy.DocumentType)
+            .Select(d => new { d.MaDeTai, d.MaTaiLieu, d.PhienBan }).ToListAsync(ct);
+        var reviews = await db.PhanBienTaiLieus.AsNoTracking()
+            .Where(r => ids.Contains(r.TaiLieu.MaDeTai) && r.TaiLieu.LoaiTaiLieu == MidtermPolicy.DocumentType &&
+                r.BuocDuyet == BuocDuyetTaiLieu.GVHDDuyetGiuaKy)
+            .Select(r => new { r.MaTaiLieu, r.KetQua, r.ThoiGian }).ToListAsync(ct);
+        return topics.ToDictionary(t => t.MaDeTai, t =>
+        {
+            var latest = docs.Where(d => d.MaDeTai == t.MaDeTai).OrderByDescending(d => d.PhienBan).FirstOrDefault();
+            if (latest is null) return enabled.GetValueOrDefault(t.MaDot) ? MidtermPolicy.NotSubmitted : MidtermPolicy.NotRequired;
+            var review = reviews.Where(r => r.MaTaiLieu == latest.MaTaiLieu).OrderByDescending(r => r.ThoiGian).FirstOrDefault();
+            return MidtermPolicy.Status(true, review is not null, review?.KetQua.ToString());
+        });
     }
 
     private KanbanProgressItem[] BuildItems(Loaded data)
@@ -129,7 +155,7 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
             return new KanbanProgressItem(t.MaDeTai, t.TenDeTai, t.MaDot, t.TenDot, t.TruongNhom, t.SoThanhVien, t.GVHD,
                 tasks.Count, done, tasks.Count(x => x.TrangThai == TrangThaiCongViec.ChoDuyet), overdue,
                 KanbanPolicy.Progress(done, tasks.Count), running?.TenGiaiDoan, running?.NgayKetThuc,
-                milestone?.TenGiaiDoan, milestone?.NgayKetThuc);
+                milestone?.TenGiaiDoan, milestone?.NgayKetThuc, data.Midterm.GetValueOrDefault(t.MaDeTai, MidtermPolicy.NotRequired));
         }).ToArray();
     }
 
@@ -242,7 +268,7 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
     private static void WriteOverview(IXLWorksheet sheet, List<KanbanProgressItem> items)
     {
         Header(sheet, "Mã đề tài", "Tên đề tài", "Đợt", "Chủ nhiệm", "GVHD", "Số thành viên", "Tổng task", "Task xong",
-            "Chờ duyệt", "Quá hạn", "Tiến độ", "Sprint đang chạy", "Hạn sprint", "Milestone gần nhất", "Hạn milestone");
+            "Chờ duyệt", "Quá hạn", "Tiến độ", "Sprint đang chạy", "Hạn sprint", "Milestone gần nhất", "Hạn milestone", "Báo cáo giữa kỳ");
         for (var i = 0; i < items.Count; i++)
         {
             var item = items[i];
@@ -263,11 +289,19 @@ public sealed class KanbanProgressService(AppDbContext db, TimeProvider clock)
             SetDate(sheet.Cell(r, 13), item.HanSprint);
             sheet.Cell(r, 14).Value = item.MilestoneGanNhat ?? "";
             SetDate(sheet.Cell(r, 15), item.HanMilestone);
+            sheet.Cell(r, 16).Value = MidtermLabel(item.GiuaKy);
+            if (item.GiuaKy == MidtermPolicy.NeedsRevision) sheet.Cell(r, 16).Style.Fill.BackgroundColor = WarnFill;
             if (item.QuaHan > 0) sheet.Cell(r, 10).Style.Fill.BackgroundColor = OverdueFill;
             if (item.SprintDangChay is null) sheet.Cell(r, 12).Style.Fill.BackgroundColor = WarnFill;
         }
-        Finish(sheet, 15, items.Count);
+        Finish(sheet, 16, items.Count);
     }
+
+    private static string MidtermLabel(string status) => status switch
+    {
+        MidtermPolicy.NotSubmitted => "Chưa nộp", MidtermPolicy.Pending => "Chờ duyệt", MidtermPolicy.NeedsRevision => "Cần sửa",
+        MidtermPolicy.Approved => "Đã duyệt", _ => "Không yêu cầu"
+    };
 
     private static string SprintStatus(string status) => status switch
     {

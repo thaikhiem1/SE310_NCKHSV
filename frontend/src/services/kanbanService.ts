@@ -53,6 +53,7 @@ export type KanbanProgressItem = {
   maDeTai: number; tenDeTai: string; maDot: number; tenDot: string; truongNhom: string; soThanhVien: number; gvhd: string
   tongTask: number; taskXong: number; choDuyet: number; quaHan: number; tienDo: number
   sprintDangChay: string | null; hanSprint: string | null; milestoneGanNhat: string | null; hanMilestone: string | null
+  giuaKy: 'ChuaNop' | 'ChoDuyet' | 'CanSua' | 'DaDuyet' | 'KhongYeuCau'
 }
 export type KanbanProgressQuery = {
   maDot?: number; maGiangVien?: number; maDeTai?: number; tuKhoa?: string
