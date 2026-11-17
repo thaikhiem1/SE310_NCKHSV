@@ -17,5 +17,27 @@ services:
       timeout: 5s
       retries: 10
 
+  minio:
+    image: minio/minio:latest
+    container_name: nckh-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${Storage__AccessKey}
+      MINIO_ROOT_PASSWORD: ${Storage__SecretKey}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - nckh_miniodata:/data
+
+  converter:
+    image: gotenberg/gotenberg:8
+    container_name: nckh-converter
+    restart: unless-stopped
+    ports:
+      - "${CONVERTER_PORT:-3000}:3000"
+
 volumes:
   nckh_pgdata:
+  nckh_miniodata:
