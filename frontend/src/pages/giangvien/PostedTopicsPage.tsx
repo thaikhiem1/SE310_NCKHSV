@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Pagination from '../../components/common/Pagination'
 import TopicDetailPanel from '../../components/topics/TopicDetailPanel'
@@ -90,7 +91,7 @@ export default function PostedTopicsPage() {
   }
 
   const handleCancelTopic = async (item: TopicListItem) => {
-    if (!window.confirm(`Hủy đề tài "${item.tenDeTai}"? Thao tác này không thể hoàn tác.`)) return
+    if (!await toast.confirm(`Hủy đề tài "${item.tenDeTai}"? Thao tác này không thể hoàn tác.`, { danger: true, confirmLabel: 'Hủy đề tài', cancelLabel: 'Giữ lại' })) return
     setActionError(null)
     try {
       await topicService.cancel(item.maDeTai)

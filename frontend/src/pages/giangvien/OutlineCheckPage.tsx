@@ -55,7 +55,7 @@ export default function OutlineCheckPage() {
     const question = pass
       ? 'Xác nhận đề cương đạt và chuyển Khoa phân công giảng viên phản biện?'
       : 'Trả đề cương về cho nhóm sửa và nộp lại?'
-    if (!window.confirm(question)) return
+    if (!await toast.confirm(question, { danger: !pass, confirmLabel: pass ? 'Xác nhận Đạt' : 'Trả về nhóm' })) return
     setBusy(true)
     try {
       await outlineService.supervisorReview(selected.maDeTai, pass, comment.trim())

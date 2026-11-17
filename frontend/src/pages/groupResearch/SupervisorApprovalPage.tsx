@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { groupResearchService, type Proposal, type Group, type Capacity, type HistoryItem } from '../../services/groupResearchService'
@@ -80,7 +81,7 @@ export default function SupervisorApprovalPage() {
   const decide = async (accepted: boolean) => {
     if (!selected) return
     if (!accepted && !reason.trim()) { setError('Từ chối phải ghi lý do.'); return }
-    if (!window.confirm(accepted ? 'Xác nhận chấp nhận hướng dẫn và chuyển đề tài sang Khoa duyệt?' : 'Từ chối đề xuất này?')) return
+    if (!await toast.confirm(accepted ? 'Xác nhận chấp nhận hướng dẫn và chuyển đề tài sang Khoa duyệt?' : 'Từ chối đề xuất này?', { danger: !accepted, confirmLabel: accepted ? 'Chấp nhận' : 'Từ chối' })) return
     setWorking(true); setError(''); setNotice('')
     try {
       await groupResearchService.decideSupervisor(selected.maDeTai, accepted, reason)

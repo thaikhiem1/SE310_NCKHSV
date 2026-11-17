@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { registrationService } from '../../services/registrationService'
@@ -66,13 +67,13 @@ export default function RegistrationListPage() {
   }
 
   const deleteItem = async (item: Registration) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa đợt “${item.tenDot}”?`)) return
+    if (!await toast.confirm(`Bạn có chắc muốn xóa đợt “${item.tenDot}”?`, { danger: true, confirmLabel: 'Xóa đợt' })) return
     setError(''); setMessage('')
     try { await registrationService.delete(item.maDot); setMessage('Đã xóa đợt thành công.'); await load() }
     catch (e) { setError(errorMessage(e)) }
   }
   const closeItem = async (item: Registration) => {
-    if (!window.confirm(`Xác nhận kết thúc đợt “${item.tenDot}”? Hệ thống sẽ kiểm tra điều kiện nghiệm thu và lưu trữ.`)) return
+    if (!await toast.confirm(`Xác nhận kết thúc đợt “${item.tenDot}”? Hệ thống sẽ kiểm tra điều kiện nghiệm thu và lưu trữ.`)) return
     setError(''); setMessage('')
     try { await registrationService.close(item.maDot); setMessage('Đợt đã kết thúc.'); await load() }
     catch (e) { setError(errorMessage(e)) }

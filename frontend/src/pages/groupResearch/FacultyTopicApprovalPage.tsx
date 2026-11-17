@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   groupResearchService,
@@ -156,7 +157,7 @@ export default function FacultyTopicApprovalPage() {
         : ketQua === 'YeuCauSua'
           ? `Xác nhận yêu cầu nhóm/GVHD chỉnh sửa đề tài ${selected.maDeTaiHienThi}?`
           : `Xác nhận từ chối đề tài ${selected.maDeTaiHienThi}? Đề tài sẽ kết thúc ở trạng thái Bị từ chối và lưu trữ kèm nhãn.`
-    if (!window.confirm(confirmText)) return
+    if (!await toast.confirm(confirmText, { danger: ketQua !== 'Duyet' && ketQua !== 'YeuCauSua' })) return
 
     setWorking(true)
     setError('')
@@ -188,7 +189,7 @@ export default function FacultyTopicApprovalPage() {
   const batchApprove = async () => {
     if (checkedIds.length === 0) return
     if (
-      !window.confirm(
+      !await toast.confirm(
         `Xác nhận phê duyệt hàng loạt ${checkedIds.length} đề tài đã chọn? Mỗi đề tài sẽ được xử lý độc lập và trả kết quả chi tiết.`,
       )
     )

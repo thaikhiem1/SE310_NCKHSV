@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import DuplicateCheckPanel from '../../components/duplicateCheck/DuplicateCheckPanel'
@@ -93,8 +94,8 @@ export default function TopicProposalPage() {
     finally { setWorking(false) }
   }
 
-  const releaseTopic = (topicId: number) => {
-    if (!window.confirm('Nhóm sẽ rời khỏi đề tài này để chọn hướng khác. Đề tài vẫn được lưu để xem lịch sử. Tiếp tục?')) return
+  const releaseTopic = async (topicId: number) => {
+    if (!await toast.confirm('Nhóm sẽ rời khỏi đề tài này để chọn hướng khác. Đề tài vẫn được lưu để xem lịch sử. Tiếp tục?', { danger: true, confirmLabel: 'Rời đề tài', cancelLabel: 'Ở lại' })) return
     void run(() => groupResearchService.releaseTopic(topicId),
       'Đã bỏ đề tài. Nhóm có thể đăng ký đề tài của giảng viên hoặc tạo đề xuất mới.')
   }

@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState } from 'react'
 import { useAuthSession } from '../../hooks/useAuthSession'
 import { groupResearchService, type Group, type PostedTopic } from '../../services/groupResearchService'
@@ -25,7 +26,7 @@ export default function PostedTopicsPage() {
   }, [roundId, user?.userId])
   useEffect(() => { void load() }, [load])
   const register = async (topicId: number) => {
-    if (!groupId || !window.confirm('Gửi đăng ký đề tài này cho GVHD xét duyệt?')) return
+    if (!groupId || !await toast.confirm('Gửi đăng ký đề tài này cho GVHD xét duyệt?')) return
     setBusy(true); setNotice(''); setError('')
     try {
       await groupResearchService.registerPosted(topicId, groupId)

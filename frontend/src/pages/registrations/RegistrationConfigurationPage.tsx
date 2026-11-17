@@ -1,3 +1,4 @@
+import { toast } from '../../utils/toast'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { registrationService } from '../../services/registrationService'
@@ -145,7 +146,7 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
       setValidation(result)
       if (!result.hopLe) { setError('Có cấu hình chưa hợp lệ. Vui lòng sửa các lỗi bên dưới.'); return }
       if (!activate) { setMessage('Cấu hình hợp lệ. Có thể kích hoạt đợt.'); return }
-      if (!window.confirm('Khóa cấu hình và kích hoạt đợt? Sau thao tác này không thể sửa trực tiếp.')) return
+      if (!await toast.confirm('Khóa cấu hình và kích hoạt đợt? Sau thao tác này không thể sửa trực tiếp.')) return
       await registrationService.activate(registrationId)
       setMessage('Đợt đã được kích hoạt và cấu hình đã khóa.')
       await reload()
