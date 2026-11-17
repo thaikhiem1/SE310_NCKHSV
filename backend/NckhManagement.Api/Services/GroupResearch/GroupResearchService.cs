@@ -390,8 +390,6 @@ public sealed class GroupResearchService(
             var studentIds = await db.ThanhVienNhoms.Where(x => x.MaNhom == group.MaNhom &&
                 x.TrangThai == TrangThaiThanhVienNhom.DaVao)
                 .Select(x => x.MaSinhVien).Distinct().ToListAsync(ct);
-            // A group leader counts once even when older group data has no member row for them.
-            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
             var joined = studentIds.Count;
             if (joined >= rules.SoTVToiDa) throw Problem(409, "Nhóm đã đủ số thành viên.");
             invite.TrangThai = TrangThaiThanhVienNhom.DaVao;
@@ -906,8 +904,6 @@ public sealed class GroupResearchService(
             var studentIds = await db.ThanhVienNhoms.Where(x => x.MaNhom == group.MaNhom &&
                 x.TrangThai == TrangThaiThanhVienNhom.DaVao)
                 .Select(x => x.MaSinhVien).Distinct().ToListAsync(ct);
-            // A group leader counts once even when older group data has no member row for them.
-            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
             var (_, rules) = await RulesAsync(topic.MaDot, ct);
             if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
                 throw Problem(409, "Số thành viên nhóm không còn hợp lệ.");
@@ -1176,7 +1172,6 @@ public sealed class GroupResearchService(
                 .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
                 .Select(x => x.MaSinhVien).Distinct()
                 .ToListAsync(ct);
-            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
             if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
                 throw Problem(409, $"Nhóm của đề tài #{topicId} không đủ hoặc vượt số lượng thành viên quy định ({rules.SoTVToiThieu}-{rules.SoTVToiDa}).");
             foreach (var studentId in studentIds)

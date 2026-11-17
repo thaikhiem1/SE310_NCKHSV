@@ -288,7 +288,6 @@ public sealed class TopicApprovalService(
                 .Where(x => x.MaNhom == group.MaNhom && x.TrangThai == TrangThaiThanhVienNhom.DaVao)
                 .Select(x => x.MaSinhVien).Distinct()
                 .ToListAsync(ct);
-            if (!studentIds.Contains(group.MaTruongNhom)) studentIds.Add(group.MaTruongNhom);
 
             if (!GroupResearchPolicy.MembersValid(studentIds.Count, rules.SoTVToiThieu, rules.SoTVToiDa))
                 throw Problem(409, $"Nhóm #{group.MaNhom} có {studentIds.Count} thành viên (quy định từ {rules.SoTVToiThieu} đến {rules.SoTVToiDa}).");
