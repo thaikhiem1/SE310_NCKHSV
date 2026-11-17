@@ -80,12 +80,17 @@ public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
         var supervisorId = await db.VaiTroGiangViens.AsNoTracking()
             .Where(v => v.MaDeTai == topicId && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null)
             .Select(v => v.MaGiangVien).FirstOrDefaultAsync(ct);
-        return await db.NguoiDungs.AsNoTracking()
+        // Sắp xếp trên kiểu ẩn danh rồi mới đổi sang record, vì EF không dịch được sắp xếp theo thuộc tính của record dựng trong truy vấn.
+        var rows = await db.NguoiDungs.AsNoTracking()
             .Where(u => u.VaiTroHeThong == VaiTroHeThong.GiangVien && !u.DaKhoa && !u.DaXoa && u.MaNguoiDung != supervisorId)
-            .Select(u => new ReviewerCandidate(u.MaNguoiDung, u.MaSo, u.HoTen,
-                db.VaiTroGiangViens.Count(v => v.MaGiangVien == u.MaNguoiDung && v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB &&
-                    v.NgayKetThuc == null)))
-            .OrderBy(c => c.DangPhanBien).ThenBy(c => c.MaSo).ToArrayAsync(ct);
+            .Select(u => new
+            {
+                u.MaNguoiDung, u.MaSo, u.HoTen,
+                Active = db.VaiTroGiangViens.Count(v => v.MaGiangVien == u.MaNguoiDung &&
+                    v.LoaiVaiTro == LoaiVaiTroGiangVien.GVPB && v.NgayKetThuc == null)
+            })
+            .OrderBy(x => x.Active).ThenBy(x => x.MaSo).ToListAsync(ct);
+        return rows.Select(x => new ReviewerCandidate(x.MaNguoiDung, x.MaSo, x.HoTen, x.Active)).ToArray();
     }
 
     public async Task AssignAsync(int topicId, int reviewerId, string? reason, int actor, VaiTroHeThong role, CancellationToken ct)
