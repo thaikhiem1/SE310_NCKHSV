@@ -59,6 +59,7 @@ builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineReviewerS
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineFacultyService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineExecutionService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanProgressService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);

@@ -63,7 +63,7 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
 
     private static void Require(KanbanCheck check)
     {
-        if (!check.Allowed) throw Problem(409, check.Error ?? "Thao tác không hợp lệ.");
+        if (!check.Allowed) throw Problem(check.Status, check.Error ?? "Thao tác không hợp lệ.");
     }
 
     private static void RequireRole(bool allowed, string message)

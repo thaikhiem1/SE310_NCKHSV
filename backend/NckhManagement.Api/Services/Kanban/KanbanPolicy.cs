@@ -14,11 +14,19 @@ public enum KanbanRole
     Supervisor
 }
 
-/// <summary>Kết quả kiểm tra một thao tác: <c>Error</c> là thông báo cho người dùng nếu bị từ chối.</summary>
-public sealed record KanbanCheck(bool Allowed, string? Error = null)
+/// <summary>
+/// Kết quả kiểm tra một thao tác: <c>Error</c> là thông báo cho người dùng nếu bị từ chối,
+/// <c>Status</c> là mã HTTP tương ứng (409 sai trạng thái, 403 không có quyền, 422 thiếu dữ liệu).
+/// </summary>
+public sealed record KanbanCheck(bool Allowed, string? Error = null, int Status = 409)
 {
     public static readonly KanbanCheck Ok = new(true);
+    /// <summary>Từ chối vì trạng thái hiện tại không cho phép (409).</summary>
     public static KanbanCheck Deny(string error) => new(false, error);
+    /// <summary>Từ chối vì người thực hiện không có quyền (403).</summary>
+    public static KanbanCheck Forbid(string error) => new(false, error, 403);
+    /// <summary>Từ chối vì thiếu hoặc sai dữ liệu đầu vào (422).</summary>
+    public static KanbanCheck Invalid(string error) => new(false, error, 422);
 }
 
 /// <summary>
@@ -127,20 +135,20 @@ public static class KanbanPolicy
     public static KanbanCheck CheckMove(
         KanbanRole role, bool isMine, string from, string to, bool allowSkip, string? reason)
     {
-        if (role == KanbanRole.None) return KanbanCheck.Deny("Bạn không có quyền với bảng này.");
+        if (role == KanbanRole.None) return KanbanCheck.Forbid("Bạn không có quyền với bảng này.");
         if (from == to) return KanbanCheck.Deny("Task đã ở cột này.");
 
         if (role == KanbanRole.Supervisor)
         {
             if (from == TaskReview && to == TaskDone) return KanbanCheck.Ok;
             if (from == TaskReview && to == TaskDoing)
-                return string.IsNullOrWhiteSpace(reason) ? KanbanCheck.Deny("Cần nhập lý do khi trả task về.") : KanbanCheck.Ok;
-            return KanbanCheck.Deny("Giảng viên hướng dẫn chỉ duyệt hoặc trả về các task đang chờ duyệt.");
+                return string.IsNullOrWhiteSpace(reason) ? KanbanCheck.Invalid("Cần nhập lý do khi trả task về.") : KanbanCheck.Ok;
+            return KanbanCheck.Forbid("Giảng viên hướng dẫn chỉ duyệt hoặc trả về các task đang chờ duyệt.");
         }
 
-        if (to == TaskDone) return KanbanCheck.Deny("Chỉ giảng viên hướng dẫn mới đưa task sang Hoàn thành.");
+        if (to == TaskDone) return KanbanCheck.Forbid("Chỉ giảng viên hướng dẫn mới đưa task sang Hoàn thành.");
         if (from == TaskDone) return KanbanCheck.Deny("Task đã hoàn thành, không thể chuyển lại.");
-        if (role == KanbanRole.Member && !isMine) return KanbanCheck.Deny("Bạn chỉ chuyển được task của mình.");
+        if (role == KanbanRole.Member && !isMine) return KanbanCheck.Forbid("Bạn chỉ chuyển được task của mình.");
         if (!allowSkip && Math.Abs(Array.IndexOf(StudentColumns, to) - Array.IndexOf(StudentColumns, from)) > 1)
             return KanbanCheck.Deny("Chỉ chuyển sang cột liền kề.");
         return KanbanCheck.Ok;
@@ -155,7 +163,7 @@ public static class KanbanPolicy
     {
         if (status == TaskDone) return KanbanCheck.Deny("Task đã hoàn thành, không thể xóa.");
         if (role == KanbanRole.Leader || (role == KanbanRole.Member && isCreator)) return KanbanCheck.Ok;
-        return KanbanCheck.Deny("Chỉ nhóm trưởng hoặc người tạo task mới xóa được.");
+        return KanbanCheck.Forbid("Chỉ nhóm trưởng hoặc người tạo task mới xóa được.");
     }
 
     /// <summary>Tiến độ phần trăm: số task hoàn thành trên tổng số task (0 nếu chưa có task).</summary>

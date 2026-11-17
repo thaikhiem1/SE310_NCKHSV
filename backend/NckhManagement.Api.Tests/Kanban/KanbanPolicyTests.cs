@@ -171,6 +171,20 @@ public sealed class KanbanPolicyTests
     public void TaskDeletionRules(KanbanRole role, bool creator, string status, bool expected) =>
         Assert.Equal(expected, KanbanPolicy.CanDeleteTask(role, creator, status).Allowed);
 
+    [Fact]
+    public void PermissionDenialsAreForbiddenAndStateDenialsAreConflicts()
+    {
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Member, false, "CanLam", "DangLam", false, null).Status);
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Leader, true, "ChoDuyet", "HoanThanh", false, null).Status);
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.None, true, "CanLam", "DangLam", false, null).Status);
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Supervisor, false, "CanLam", "DangLam", false, null).Status);
+        Assert.Equal(422, KanbanPolicy.CheckMove(KanbanRole.Supervisor, false, "ChoDuyet", "DangLam", false, " ").Status);
+        Assert.Equal(409, KanbanPolicy.CheckMove(KanbanRole.Leader, true, "CanLam", "ChoDuyet", false, null).Status);
+        Assert.Equal(409, KanbanPolicy.CheckMove(KanbanRole.Leader, true, "HoanThanh", "DangLam", false, null).Status);
+        Assert.Equal(403, KanbanPolicy.CanDeleteTask(KanbanRole.Member, false, "CanLam").Status);
+        Assert.Equal(409, KanbanPolicy.CanDeleteTask(KanbanRole.Leader, false, "HoanThanh").Status);
+    }
+
     [Theory]
     [InlineData(0, 0, 0)]
     [InlineData(3, 4, 75)]
