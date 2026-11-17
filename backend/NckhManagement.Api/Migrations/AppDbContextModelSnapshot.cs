@@ -1317,7 +1317,7 @@ namespace NckhManagement.Api.Migrations
 
                     b.ToTable("phanbientailieu", null, t =>
                         {
-                            t.HasCheckConstraint("ck_phanbientailieu_buocduyet", "buocduyet IN ('GVHDKiemTra', 'GVPBPhanBien', 'KhoaXacNhan')");
+                            t.HasCheckConstraint("ck_phanbientailieu_buocduyet", "buocduyet IN ('GVHDKiemTra', 'GVPBPhanBien', 'KhoaXacNhan', 'GVHDDuyetGiuaKy')");
 
                             t.HasCheckConstraint("ck_phanbientailieu_ketqua", "ketqua IN ('Dat', 'YeuCauSua', 'KhongDat', 'Duyet', 'TuChoi')");
 

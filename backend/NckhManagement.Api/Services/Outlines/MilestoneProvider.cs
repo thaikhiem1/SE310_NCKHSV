@@ -11,6 +11,7 @@ public static class MilestoneCodes
     public const string SubmitOutline = "NopDeCuong";
     public const string ReviewOutline = "PhanBienDeCuong";
     public const string ConfirmExecution = "XacNhanThucHien";
+    public const string MidtermReport = "BaoCaoGiuaKy";
 }
 
 public interface IMilestoneProvider
