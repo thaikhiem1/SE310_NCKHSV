@@ -21,7 +21,8 @@ public sealed record OutlineView(
     string? LyDoKhongNop, DateTimeOffset? HanNop, OutlineReturnView? TraVe, OutlineVersionView[] PhienBans);
 
 public sealed class OutlineSubmissionService(
-    AppDbContext db, IFileStorage storage, IDocumentConverter converter, IMilestoneProvider milestones, TimeProvider clock)
+    AppDbContext db, IFileStorage storage, IDocumentConverter converter, IMilestoneProvider milestones, TimeProvider clock,
+    ILogger<OutlineSubmissionService> logger)
 {
     private const string DocumentType = "DeCuong";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -153,8 +154,9 @@ public sealed class OutlineSubmissionService(
             {
                 pdf = await converter.DocxToPdfAsync(new MemoryStream(bytes), safeName, ct);
             }
-            catch (DocumentConversionException)
+            catch (DocumentConversionException conversionError)
             {
+                logger.LogWarning(conversionError, "Chuyển DOCX sang PDF thất bại cho đề tài {TopicId}", topicId);
                 throw Problem(422, "Không chuyển được file sang PDF. Vui lòng nộp lại hoặc nộp bản PDF.");
             }
             originalKey = prefix + ".docx";
