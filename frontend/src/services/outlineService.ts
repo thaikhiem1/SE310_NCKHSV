@@ -80,8 +80,15 @@ export const outlineService = {
     await api.post(`/outlines/topics/${topicId}/assign-reviewer`, { maGiangVien, lyDo })
   },
   reviewerPending: async () => (await api.get<ReviewerPending[]>('/outlines/reviewer/pending')).data,
-  reviewerReview: async (topicId: number, ketQua: ReviewerResult, nhanXet: string) =>
-    (await api.post<ReviewerReviewResult>(`/outlines/topics/${topicId}/reviewer-review`, { ketQua, nhanXet })).data,
+  reviewerReview: async (topicId: number, ketQua: ReviewerResult, nhanXet: string, bienBan: File | null) => {
+    const form = new FormData()
+    form.append('ketQua', ketQua)
+    form.append('nhanXet', nhanXet)
+    if (bienBan) form.append('file', bienBan)
+    return (await api.post<ReviewerReviewResult>(`/outlines/topics/${topicId}/reviewer-review`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })).data
+  },
   submit: async (topicId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)

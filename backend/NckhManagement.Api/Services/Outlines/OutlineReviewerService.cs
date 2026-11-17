@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Services.Files;
 using NckhManagement.Api.Services.Registrations;
 
 namespace NckhManagement.Api.Services.Outlines;
@@ -26,9 +27,13 @@ public sealed record ReviewerReviewRequest(string KetQua, string? NhanXet);
 public sealed record ReviewerReviewResult(int MaDeTai, string TrangThai, bool BiEpKhongDat);
 
 /// <summary>Khoa phân công (hoặc đổi) GVPB cho đề cương, và GVPB phản biện đề cương.</summary>
-public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
+public sealed class OutlineReviewerService(
+    AppDbContext db, IFileStorage storage, IDocumentConverter converter, TimeProvider clock, ILogger<OutlineReviewerService> logger)
 {
     private const string DocumentType = "DeCuong";
+    /// <summary>Loại tài liệu của biên bản phản biện do GVPB nộp (lưu cùng bảng tailieu với đề cương).</summary>
+    public const string MinutesType = "BienBanPhanBien";
+    private sealed record MinutesSnapshot(string TenFile, long KichThuoc, string LoaiGoc, string? KhoaGoc, string KhoaPdf, int PhienBanDeCuong);
     public const int MaxCommentLength = 4000;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static RegistrationProblem Problem(int status, string message) => new(status, message);
@@ -197,7 +202,7 @@ public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
     }
 
     public async Task<ReviewerReviewResult> ReviewAsync(
-        int topicId, string? result, string? comment, int actor, VaiTroHeThong role, CancellationToken ct)
+        int topicId, string? result, string? comment, string? minutesName, Stream? minutes, int actor, VaiTroHeThong role, CancellationToken ct)
     {
         if (role != VaiTroHeThong.GiangVien) throw Problem(403, "Chỉ giảng viên phản biện gửi kết quả.");
         if (!OutlinePolicy.IsValidReviewerResult(result)) throw Problem(422, "Kết quả phản biện không hợp lệ.");
@@ -214,6 +219,9 @@ public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
         if (OutlinePolicy.ReviewerNeedsReason(result!) && string.IsNullOrWhiteSpace(note))
             throw Problem(422, "Cần nhập nhận xét khi yêu cầu sửa hoặc đánh giá không đạt.");
         if (note is { Length: > MaxCommentLength }) throw Problem(422, $"Nhận xét không quá {MaxCommentLength} ký tự.");
+
+        // Đạt hoặc Không đạt chuyển Khoa xác nhận nên bắt buộc có biên bản; Yêu cầu sửa thì biên bản không bắt buộc.
+        if (minutes is null && result != "YeuCauSua") throw Problem(422, "Cần nộp biên bản phản biện (PDF hoặc DOCX).");
 
         var latest = await db.TaiLieus.AsNoTracking().Where(d => d.MaDeTai == topicId && d.LoaiTaiLieu == DocumentType)
             .OrderByDescending(d => d.PhienBan).Select(d => new { d.MaTaiLieu, d.PhienBan }).FirstOrDefaultAsync(ct)
@@ -233,10 +241,13 @@ public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
             ? $"{note}\n\n[Hệ thống] Đã vượt số vòng sửa tối đa ({maxRounds}) nên kết quả được ghi là Không đạt."
             : note;
 
+        var saved = minutes is null ? null : await StoreMinutesAsync(topicId, latest.PhienBan, minutesName, minutes, actor, now, ct);
+
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var updated = await db.DeTais.Where(t => t.MaDeTai == topicId && t.TrangThai == TrangThaiDeTai.ChoPhanBien)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TrangThai, transition.NextStatus).SetProperty(t => t.NgayCapNhat, now), ct);
         if (updated != 1) throw Problem(409, "Đề tài vừa được xử lý ở nơi khác. Vui lòng tải lại.");
+        if (saved is not null) db.TaiLieus.Add(saved);
         db.PhanBienTaiLieus.Add(new PhanBienTaiLieu
         {
             MaTaiLieu = latest.MaTaiLieu, MaNguoiPhanBien = actor, BuocDuyet = BuocDuyetTaiLieu.GVPBPhanBien,
@@ -250,7 +261,7 @@ public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
             GiaTriMoi = JsonSerializer.Serialize(new
             {
                 eventCode = "GVPBPhanBienDeCuong",
-                payload = new { ketQua = recorded.ToString(), phienBan = latest.PhienBan, trangThai = transition.NextStatus, epKhongDat = transition.ForcedFail }
+                payload = new { ketQua = recorded.ToString(), phienBan = latest.PhienBan, coBienBan = saved is not null, trangThai = transition.NextStatus, epKhongDat = transition.ForcedFail }
             }, Json),
             LyDo = $"GVPBPhanBienDeCuong: {recorded}", ThoiGian = now
         });
@@ -258,6 +269,47 @@ public sealed class OutlineReviewerService(AppDbContext db, TimeProvider clock)
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new ReviewerReviewResult(topicId, transition.NextStatus, transition.ForcedFail);
+    }
+
+    /// <summary>Kiểm tra, chuyển sang PDF nếu cần và lưu file biên bản; trả về dòng tailieu (chưa SaveChanges).</summary>
+    private async Task<TaiLieu> StoreMinutesAsync(
+        int topicId, int outlineVersion, string? fileName, Stream upload, int actor, DateTimeOffset now, CancellationToken ct)
+    {
+        var buffer = new MemoryStream();
+        await upload.CopyToAsync(buffer, ct);
+        var bytes = buffer.ToArray();
+        var kind = OutlineFilePolicy.Validate(fileName, bytes.Length, bytes.AsSpan(0, Math.Min(8, bytes.Length)), out var error)
+            ?? throw Problem(422, error!);
+        var safeName = OutlineFilePolicy.SafeName(fileName);
+        var version = (await db.TaiLieus.Where(d => d.MaDeTai == topicId && d.LoaiTaiLieu == MinutesType)
+            .MaxAsync(d => (int?)d.PhienBan, ct) ?? 0) + 1;
+
+        var prefix = $"bienban-phanbien/{topicId}/v{version}/{Guid.NewGuid():N}";
+        byte[] pdf;
+        string? originalKey = null;
+        if (kind == OutlineFileKind.Pdf) pdf = bytes;
+        else
+        {
+            try { pdf = await converter.DocxToPdfAsync(new MemoryStream(bytes), safeName, ct); }
+            catch (DocumentConversionException conversionError)
+            {
+                logger.LogWarning(conversionError, "Chuyển biên bản DOCX sang PDF thất bại cho đề tài {TopicId}", topicId);
+                throw Problem(422, "Không chuyển được file sang PDF. Vui lòng nộp lại hoặc nộp bản PDF.");
+            }
+            originalKey = prefix + ".docx";
+            await storage.PutAsync(originalKey, new MemoryStream(bytes),
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ct);
+        }
+        var pdfKey = prefix + ".pdf";
+        await storage.PutAsync(pdfKey, new MemoryStream(pdf), "application/pdf", ct);
+
+        return new TaiLieu
+        {
+            MaDeTai = topicId, MaNguoiNop = actor, LoaiTaiLieu = MinutesType, KieuNguon = KieuNguonTaiLieu.Tep,
+            DuongDan = pdfKey, PhienBan = version, TrangThai = "DaNop", NgayNop = now,
+            Snapshot = JsonSerializer.Serialize(new MinutesSnapshot(safeName, bytes.Length,
+                kind == OutlineFileKind.Pdf ? "pdf" : "docx", originalKey, pdfKey, outlineVersion), Json)
+        };
     }
 
     private async Task NotifyReviewAsync(

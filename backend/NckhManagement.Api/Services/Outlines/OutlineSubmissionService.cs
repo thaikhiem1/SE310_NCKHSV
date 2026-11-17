@@ -202,7 +202,7 @@ public sealed class OutlineSubmissionService(
         int documentId, bool original, int actor, VaiTroHeThong role, CancellationToken ct)
     {
         var doc = await db.TaiLieus.AsNoTracking()
-            .Where(d => d.MaTaiLieu == documentId && d.LoaiTaiLieu == DocumentType)
+            .Where(d => d.MaTaiLieu == documentId && (d.LoaiTaiLieu == DocumentType || d.LoaiTaiLieu == OutlineReviewerService.MinutesType))
             .Select(d => new { d.MaDeTai, d.Snapshot, d.PhienBan }).FirstOrDefaultAsync(ct)
             ?? throw Problem(404, "Không tìm thấy tài liệu.");
         await EnsureCanViewAsync(doc.MaDeTai, actor, role, ct);

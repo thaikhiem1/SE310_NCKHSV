@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import OutlineVersionList from '../../components/outline/OutlineVersionList'
+import OutlineVersionList, { FileBadge, formatFileSize } from '../../components/outline/OutlineVersionList'
 import {
   OUTLINE_MAX_COMMENT, outlineService, type OutlineView, type ReviewerPending, type ReviewerResult,
 } from '../../services/outlineService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
-import { formatDate, panel, primary, danger, warning } from '../groupResearch/shared'
+import { formatDate, panel, primary, secondary, danger, warning } from '../groupResearch/shared'
 
 const OPTIONS: { value: ReviewerResult; title: string; hint: string; box: string }[] = [
   { value: 'Dat', title: 'Đạt', hint: 'Chuyển Khoa xác nhận kết quả.', box: 'border-emerald-600 bg-emerald-50' },
@@ -23,6 +23,8 @@ export default function OutlineReviewPage() {
   const [result, setResult] = useState<ReviewerResult | null>(null)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
+  const [minutes, setMinutes] = useState<File | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   const load = useCallback(async () => {
     try { setItems(await outlineService.reviewerPending()) }
@@ -31,7 +33,7 @@ export default function OutlineReviewPage() {
   useEffect(() => { void load() }, [load])
 
   const choose = async (item: ReviewerPending) => {
-    setSelected(item); setDetail(null); setResult(null); setComment('')
+    setSelected(item); setDetail(null); setResult(null); setComment(''); setMinutes(null)
     setDetailLoading(true)
     try { setDetail(await outlineService.view(item.maDeTai)) }
     catch (e) { toast.error(getErrorMessage(e)) }
@@ -39,11 +41,21 @@ export default function OutlineReviewPage() {
   }
 
   const needsComment = result === 'YeuCauSua' || result === 'KhongDat'
+  // Đạt và Không đạt chuyển Khoa xác nhận nên bắt buộc có biên bản; Yêu cầu sửa thì không.
+  const needsMinutes = result === 'Dat' || result === 'KhongDat'
+
+  const pickMinutes = (file: File | undefined) => {
+    if (!file) return
+    if (!/\.(pdf|docx)$/i.test(file.name)) { toast.warning('Chỉ nhận file PDF hoặc DOCX.'); return }
+    if (file.size > 20 * 1024 * 1024) { toast.warning('File vượt quá 20 MB.'); return }
+    setMinutes(file)
+  }
   // Yêu cầu sửa khi đã dùng hết số vòng: hệ thống sẽ ghi Không đạt.
   const overLimit = !!selected && result === 'YeuCauSua' && selected.soVongDaSua + 1 > selected.soVongToiDa
 
   const submit = async () => {
     if (!selected || !result) return
+    if (needsMinutes && !minutes) { toast.warning('Cần nộp biên bản phản biện (PDF hoặc DOCX).'); return }
     if (needsComment && !comment.trim()) { toast.warning('Cần nhập nhận xét khi yêu cầu sửa hoặc đánh giá không đạt.'); return }
     const label = OPTIONS.find(o => o.value === result)!.title
     const question = overLimit
@@ -52,11 +64,11 @@ export default function OutlineReviewPage() {
     if (!await toast.confirm(question, { danger: result !== 'Dat', confirmLabel: `Gửi: ${label}` })) return
     setBusy(true)
     try {
-      const response = await outlineService.reviewerReview(selected.maDeTai, result, comment.trim())
+      const response = await outlineService.reviewerReview(selected.maDeTai, result, comment.trim(), minutes)
       toast.success(response.biEpKhongDat
         ? 'Đã gửi. Vì vượt số vòng sửa nên kết quả được ghi là Không đạt, chờ Khoa xác nhận.'
         : result === 'YeuCauSua' ? 'Đã trả đề cương về cho nhóm sửa.' : 'Đã gửi kết quả phản biện, chờ Khoa xác nhận.')
-      setSelected(null); setDetail(null); setResult(null); setComment('')
+      setSelected(null); setDetail(null); setResult(null); setComment(''); setMinutes(null)
       await load()
     } catch (e) { toast.error(getErrorMessage(e)) }
     finally { setBusy(false) }
@@ -135,9 +147,33 @@ export default function OutlineReviewPage() {
                     className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     placeholder={needsComment ? 'Nêu rõ lý do và những điểm cần sửa...' : 'Ghi chú thêm cho Khoa (nếu có)...'} />
                   <p className="mt-1 text-right text-sm text-slate-500">{comment.length}/{OUTLINE_MAX_COMMENT}</p>
+                  <div className="mt-4">
+                    <p className="text-base font-medium">
+                      Biên bản phản biện {needsMinutes ? <span className="text-rose-600">(bắt buộc)</span> : <span className="text-slate-500">(không bắt buộc)</span>}
+                    </p>
+                    <input ref={fileInput} type="file" hidden accept=".pdf,.docx" aria-label="Chọn file biên bản phản biện"
+                      onChange={e => { pickMinutes(e.target.files?.[0]); e.target.value = '' }} />
+                    {minutes ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3">
+                        <FileBadge kind={minutes.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'docx'} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{minutes.name}</p>
+                          <p className="text-sm text-slate-500">{formatFileSize(minutes.size)}</p>
+                        </div>
+                        <button type="button" className={secondary} onClick={() => fileInput.current?.click()}>Chọn file khác</button>
+                        <button type="button" className={secondary} onClick={() => setMinutes(null)}>Bỏ</button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => fileInput.current?.click()}
+                        className="mt-2 w-full rounded-xl border-2 border-dashed border-slate-300 p-5 text-center text-base text-slate-600 hover:bg-slate-50">
+                        Chọn file biên bản (PDF hoặc DOCX, tối đa 20 MB)
+                      </button>
+                    )}
+                    <p className="mt-1 text-sm text-slate-500">Khoa sẽ xem biên bản này khi xác nhận kết quả. File DOCX được chuyển sang PDF để xem.</p>
+                  </div>
                   <div className="mt-3 flex justify-end">
                     <button className={result === 'Dat' ? primary : result === 'YeuCauSua' && !overLimit ? warning : danger}
-                      disabled={busy || (needsComment && !comment.trim())} onClick={() => void submit()}>
+                      disabled={busy || (needsComment && !comment.trim()) || (needsMinutes && !minutes)} onClick={() => void submit()}>
                       {busy ? 'Đang gửi...' : 'Gửi kết quả'}
                     </button>
                   </div>

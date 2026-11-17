@@ -66,8 +66,14 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
 
     [Authorize(Roles = "GiangVien")]
     [HttpPost("topics/{topicId:int}/reviewer-review")]
-    public Task<IActionResult> ReviewerReview(int topicId, [FromBody] ReviewerReviewRequest request, CancellationToken ct) =>
-        Run(async () => Ok(await reviewer.ReviewAsync(topicId, request.KetQua, request.NhanXet, Actor, Role, ct)));
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(OutlineFilePolicy.MaxBytes + 1024 * 1024)]
+    public Task<IActionResult> ReviewerReview(int topicId, [FromForm] string? ketQua, [FromForm] string? nhanXet, IFormFile? file, CancellationToken ct) =>
+        Run(async () =>
+        {
+            await using var stream = file?.OpenReadStream();
+            return Ok(await reviewer.ReviewAsync(topicId, ketQua, nhanXet, file?.FileName, stream, Actor, Role, ct));
+        });
 
     [HttpGet("documents/{documentId:int}/file")]
     public Task<IActionResult> Download(int documentId, [FromQuery] bool original, CancellationToken ct) => Run(async () =>
