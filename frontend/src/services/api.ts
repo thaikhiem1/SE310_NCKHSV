@@ -30,6 +30,8 @@ api.interceptors.response.use(
       }
     }
     // Mất kết nối máy chủ hoặc cơ sở dữ liệu: báo một lần dùng chung (cùng khóa nên không chồng thông báo).
+    // Yêu cầu bị hủy chủ động (đổi bộ lọc, rời trang, StrictMode chạy hai lần) không phải mất kết nối.
+    if (axios.isCancel(error)) return Promise.reject(error)
     if (axios.isAxiosError(error) && (!error.response || error.response.status === 503)) {
       toast.error(
         error.response ? 'Hệ thống tạm thời không truy cập được dữ liệu. Vui lòng thử lại sau.' : 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng và thử lại.',
