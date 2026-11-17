@@ -64,11 +64,16 @@ public static class RegistrationWizardValidator
             }
             if (m.LoaiMoc == "BaoCaoGiuaKy" && draft.Module?.BatBaoCaoGiuaKy == false)
                 Add("mocThoiGian", "Đang tắt module giữa kỳ nên không được cấu hình mốc giữa kỳ.");
-            if (m.HanChot is null) Add($"mocThoiGian.{m.LoaiMoc}.hanChot", "Hạn chót là bắt buộc.");
-            else if (m.HanChot < starts || m.HanChot > ends)
+            if (m.LoaiMoc == "BaoCaoGiuaKy" && draft.Module?.BatBaoCaoGiuaKy == true && !m.BatBuoc)
+                Add("mocThoiGian.BaoCaoGiuaKy.batBuoc", "Báo cáo giữa kỳ phải bắt buộc khi module được bật.");
+            // Unchecked milestones can be left unscheduled. Only the registration period
+            // always requires a deadline. Optional deadlines, when present, must still be valid.
+            if (m.HanChot is null && m.BatBuoc)
+                Add($"mocThoiGian.{m.LoaiMoc}.hanChot", "Mốc bắt buộc phải có hạn chót.");
+            else if (m.HanChot is { } deadline && (deadline < starts || deadline > ends))
                 Add($"mocThoiGian.{m.LoaiMoc}.hanChot", "Hạn chót phải nằm trong vòng đời đợt.");
-            if (m.ThoiGianBatDau is { } open && (open < starts || open >= m.HanChot))
-                Add($"mocThoiGian.{m.LoaiMoc}.thoiGianBatDau", "Ngày mở phải nằm trong đợt và trước hạn chót.");
+            if (m.ThoiGianBatDau is { } open && (open < starts || m.HanChot is null || open >= m.HanChot.Value))
+                Add($"mocThoiGian.{m.LoaiMoc}.thoiGianBatDau", "Ngày mở cần có hạn chót và phải nằm trong đợt, trước hạn chót.");
             if (m.LoaiMoc == "DangKyDeTai" && m.ThoiGianBatDau is null)
                 Add("mocThoiGian.DangKyDeTai.thoiGianBatDau", "Mốc đăng ký phải có thời điểm mở.");
             if (!m.BatBuoc && m.LoaiMoc == "DangKyDeTai")
@@ -138,11 +143,10 @@ public static class RegistrationWizardValidator
             }
         }
         var docs = draft.Module?.DanhMucHoSoBatBuoc;
-        if (docs is null || docs.Count == 0 ||
-            docs.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 30 ||
+        if (docs is null || docs.Any(x => string.IsNullOrWhiteSpace(x) || x.Length > 30 ||
                 x.Any(ch => !char.IsLetterOrDigit(ch) && ch != '_')) ||
             docs.Distinct(StringComparer.OrdinalIgnoreCase).Count() != docs.Count)
-            Add("module.danhMucHoSoBatBuoc", "Danh mục mã hồ sơ bắt buộc phải không rỗng, không trùng và đúng định dạng.");
+            Add("module.danhMucHoSoBatBuoc", "Danh mục có thể rỗng, nhưng nếu khai báo mã thì phải hợp lệ và không trùng.");
 
         return Result();
         RegistrationValidationResult Result() => new(errors.Count == 0, errors.ToDictionary(x => x.Key, x => x.Value.ToArray()));

@@ -66,10 +66,11 @@ Navigation: một-một với đợt đăng ký.
 `MaDeTai: int` (PK, identity by default), `MaDot: int`,
 `TenDeTai: string` (300), `MoTa: string?` (`TEXT`), `MucTieu: string?` (`TEXT`),
 `NguonDeXuat: NguonDeXuat` (chuỗi tối đa 20), `MaNguoiTao: int`,
-`TrangThai: string` (40), `KhoaNhomVaGVHD: bool`, `KhoaTenDeTai: bool`,
+`TrangThai: string` (40; vòng đời đề tài, GV đăng mới là `GVDang`), `KhoaNhomVaGVHD: bool`, `KhoaTenDeTai: bool`,
 `NgayCNDTXacNhan: DateTimeOffset?`, `NgayGVHDXacNhan: DateTimeOffset?`,
 `DiemTong: decimal? (5,2)`, `XepLoai: string?` (20),
 `NgayCongBo: DateTimeOffset?`, `DaLuuTru: bool`, `NgayLuuTru: DateTimeOffset?`,
+`DaHuy: bool`, `NgayHuy: DateTimeOffset?` (ràng buộc `DaHuy = (NgayHuy IS NOT NULL)`),
 `NgayTao: DateTimeOffset`, `NgayCapNhat: DateTimeOffset`.
 
 Navigation: đợt đăng ký, người tạo; lịch bảo vệ, nhật ký, vai trò giảng viên,

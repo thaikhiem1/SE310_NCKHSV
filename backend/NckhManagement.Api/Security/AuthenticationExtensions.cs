@@ -57,10 +57,17 @@ public static class AuthenticationExtensions
         services.AddAuthentication(options => options.DefaultScheme = SchemeName)
             .AddPolicyScheme(SchemeName, SchemeName, options =>
                 options.ForwardDefaultSelector = context =>
-                    context.Request.Headers.Authorization.ToString()
-                        .StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                        ? JwtBearerDefaults.AuthenticationScheme
-                        : LocalAdminAuthenticationHandler.AuthenticationSchemeName)
+                {
+                    // Never treat missing Bearer credentials as Admin for unrelated modules.
+                    // The local adapter exists solely for the UC04 Registration test workflow.
+                    if (context.Request.Headers.Authorization.ToString()
+                        .StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                        return JwtBearerDefaults.AuthenticationScheme;
+
+                    return context.Request.Path.StartsWithSegments("/api/registrations")
+                        ? LocalAdminAuthenticationHandler.AuthenticationSchemeName
+                        : JwtBearerDefaults.AuthenticationScheme;
+                })
             .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, _ => { })
             // Local-only development adapter; it returns NoResult outside Development.
             .AddScheme<AuthenticationSchemeOptions, LocalAdminAuthenticationHandler>(

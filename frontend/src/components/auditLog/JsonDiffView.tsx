@@ -23,7 +23,7 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
       <h4 className="border-b border-gray-200 bg-page px-4 py-2.5 text-base font-semibold">
         {title}
       </h4>
-      <div className="max-h-96 overflow-auto p-3 font-mono text-sm leading-relaxed">
+      <div className="max-h-96 overflow-auto p-3 text-sm leading-relaxed">
         {children}
       </div>
     </section>

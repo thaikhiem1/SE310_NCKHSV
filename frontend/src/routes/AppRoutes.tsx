@@ -10,16 +10,28 @@ import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
+import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
+import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
 import RegistrationConfigurationSelectionPage from '../pages/registrations/RegistrationConfigurationSelectionPage'
+import KhoaRegistrationConfigurationSelectionPage from '../pages/registrations/KhoaRegistrationConfigurationSelectionPage'
 import { VaiTroHeThong } from '../types/auth'
 import { menuRoutes } from './menuRoutes'
 import { adminNotificationRoutes, sharedAccountRoutes } from './notificationRoutes'
 import { PATHS } from './paths'
+import GroupManagementPage from '../pages/groupResearch/GroupManagementPage'
+import GroupInvitationsPage from '../pages/groupResearch/GroupInvitationsPage'
+import SupervisorApprovalPage from '../pages/groupResearch/SupervisorApprovalPage'
+import FacultyTopicApprovalPage from '../pages/groupResearch/FacultyTopicApprovalPage'
+import FacultyExceptionApprovalPage from '../pages/groupResearch/FacultyExceptionApprovalPage'
+import StudentExceptionRequestsPage from '../pages/groupResearch/StudentExceptionRequestsPage'
+import TopicProposalPage from '../pages/groupResearch/TopicProposalPage'
+import TopicDetailPage from '../pages/groupResearch/TopicDetailPage'
+import GroupMonitoringPage from '../pages/groupResearch/GroupMonitoringPage'
 import ProtectedRoute from './ProtectedRoute'
 import { GuestRoute, RootRedirect } from './RouteRedirects'
 
@@ -46,6 +58,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="audit-logs" replace />} />
         {menuRoutes('/admin', adminNavItems, {
           '/admin/audit-logs': <AuditLogPage />,
+          '/admin/groups-overview': <GroupMonitoringPage />,
           '/admin/rounds': <RegistrationListPage />,
           '/admin/round-config': <RegistrationConfigurationSelectionPage />,
           '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
@@ -68,8 +81,13 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/khoa', khoaNavItems, {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
+          '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
+          '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
           '/khoa/audit-logs': <AuditLogPage />,
+          '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
+          '/khoa/groups-overview': <GroupMonitoringPage />,
         })}
+        <Route path="round-config/view/:id" element={<RegistrationConfigurationPage viewOnly />} />
       </Route>
 
       <Route
@@ -81,7 +99,10 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="dashboard" replace />} />
-        {menuRoutes('/giangvien', gvNavItems)}
+        {menuRoutes('/giangvien', gvNavItems, {
+          '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
+          '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
+        })}
       </Route>
 
       <Route
@@ -93,7 +114,13 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<Navigate to="dashboard" replace />} />
-        {menuRoutes('/sinhvien', svNavItems)}
+        {menuRoutes('/sinhvien', svNavItems, {
+          '/sinhvien/group-topic/topics': <TopicCataloguePage />,
+          '/sinhvien/group-topic/my-group': <GroupManagementPage />,
+          '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
+          '/sinhvien/group-topic/proposals': <TopicProposalPage />,
+          '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
+        })}
       </Route>
 
       {/* Trang dùng chung cho mọi vai trò: chỉ cần đăng nhập, khung theo vai trò hiện tại. */}
@@ -105,6 +132,7 @@ export default function AppRoutes() {
         }
       >
         {sharedAccountRoutes}
+        <Route path="/topics/:topicId" element={<TopicDetailPage />} />
         <Route path={PATHS.forbidden} element={<ForbiddenPage />} />
       </Route>
 

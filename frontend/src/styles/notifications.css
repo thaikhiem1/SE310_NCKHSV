@@ -356,7 +356,7 @@
   box-shadow: 0 20px 70px #12294b33;
   background: white;
   margin: auto;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 16px;
 }
 .nf-dialog::backdrop {
@@ -502,7 +502,7 @@
   max-width: 600px;
   padding: 50px 30px;
   margin: 70px auto;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 .nf-access h1 {
   font-size: 24px;

@@ -8,9 +8,14 @@ using NckhManagement.Api.Helpers;
 using NckhManagement.Api.Services;
 using NckhManagement.Api.Services.AuditLogs;
 using NckhManagement.Api.Services.ConfigChangeRequests;
+using NckhManagement.Api.Services.DuplicateChecks;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Security;
 using NckhManagement.Api.Services.Notifications;
+using NckhManagement.Api.Services.TopicRegistrations;
+using NckhManagement.Api.Services.GroupResearch;
+using NckhManagement.Api.Services.TopicApprovals;
+using NckhManagement.Api.Services.TopicExceptions;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 // Resolve .env regardless of whether `dotnet run --project ...` is invoked from
@@ -35,8 +40,17 @@ builder.Services.AddNotificationFeature();
 builder.Services.AddOpenApi();
 builder.Services.AddNckhAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddScoped<RegistrationService>();
+builder.Services.AddScoped<GroupResearchService>();
+builder.Services.AddScoped<TopicApprovalService>();
+builder.Services.AddScoped<TopicExceptionService>();
+builder.Services.AddScoped<IAcademicEligibilityAdapter, AcademicEligibilityAdapter>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<NckhManagement.Api.Services.Topics.TopicService>();
+builder.Services.AddScoped<StudentGroupEligibilityService>();
+builder.Services.AddScoped<TopicRegistrationService>();
+builder.Services.AddScoped<StudentTopicProposalService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
@@ -55,6 +69,10 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod()));
 
 builder.Services.AddScoped<AuditLogService>();
+
+builder.Services.Configure<DuplicateCheckOptions>(
+    builder.Configuration.GetSection(DuplicateCheckOptions.SectionName));
+builder.Services.AddScoped<IDuplicateCheckService, DuplicateCheckService>();
 
 var app = builder.Build();
 
