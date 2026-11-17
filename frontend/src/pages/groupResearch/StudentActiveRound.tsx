@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { groupResearchService, type RoundChoice } from '../../services/groupResearchService'
+import RegistrationDeadline from '../../components/common/RegistrationDeadline'
 import { formatDate, panel, secondary, problem } from './shared'
 
 type ActiveRoundState = {
@@ -52,6 +53,7 @@ export function StudentActiveRoundProvider({ children }: { children: ReactNode }
           <p className="text-sm text-pending">Đợt nghiên cứu đang kích hoạt</p>
           <p className="font-semibold">{round.tenDot}</p>
           <p className="text-sm text-pending">Thời gian đợt: {formatDate(round.ngayBatDau)} – {formatDate(round.ngayKetThuc)}</p>
+          <RegistrationDeadline mo={round.dangKyMo} han={round.dangKyHan} />
           {outsideDates && <p className="text-sm text-amber-700">Đợt đã kích hoạt nhưng hiện nằm ngoài thời gian hoạt động. Chưa thể đăng ký đề tài.</p>}
         </div> : <p role="status" className="text-sm text-pending">Hiện không có đợt nghiên cứu nào đang kích hoạt. Bạn chưa thể tạo nhóm hoặc gửi đề xuất mới.</p>}
       </section>

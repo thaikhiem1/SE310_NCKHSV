@@ -181,7 +181,9 @@ public sealed class GroupResearchService(
     public Task<RoundChoice[]> AllRoundsAsync(CancellationToken ct) =>
         db.DotDangKys.AsNoTracking().Where(x => !x.DaXoa && x.CauHinhDot != null)
             .OrderByDescending(x => x.NgayBatDau)
-            .Select(x => new RoundChoice(x.MaDot, x.TenDot, x.NgayBatDau, x.NgayKetThuc))
+            .Select(x => new RoundChoice(x.MaDot, x.TenDot, x.NgayBatDau, x.NgayKetThuc,
+                db.MocThoiGians.Where(m => m.MaDot == x.MaDot && m.LoaiMoc == "DangKyDeTai").Select(m => m.ThoiGianBatDau).FirstOrDefault(),
+                db.MocThoiGians.Where(m => m.MaDot == x.MaDot && m.LoaiMoc == "DangKyDeTai").Select(m => m.HanChot).FirstOrDefault()))
             .ToArrayAsync(ct);
 
     public Task<RoundChoice[]> ActiveRoundsAsync(CancellationToken ct) =>
@@ -189,7 +191,9 @@ public sealed class GroupResearchService(
         // Eligibility for creating groups/submitting topics is checked separately by EnsureRegistrationWindowAsync.
         db.DotDangKys.AsNoTracking().Where(x => !x.DaXoa && x.TrangThai == TrangThaiDotDangKy.DaKichHoat)
             .OrderByDescending(x => x.NgayBatDau)
-            .Select(x => new RoundChoice(x.MaDot, x.TenDot, x.NgayBatDau, x.NgayKetThuc))
+            .Select(x => new RoundChoice(x.MaDot, x.TenDot, x.NgayBatDau, x.NgayKetThuc,
+                db.MocThoiGians.Where(m => m.MaDot == x.MaDot && m.LoaiMoc == "DangKyDeTai").Select(m => m.ThoiGianBatDau).FirstOrDefault(),
+                db.MocThoiGians.Where(m => m.MaDot == x.MaDot && m.LoaiMoc == "DangKyDeTai").Select(m => m.HanChot).FirstOrDefault()))
             .ToArrayAsync(ct);
 
     public async Task<GroupView[]> GroupsAsync(int actor, VaiTroHeThong role, int? roundId, CancellationToken ct)

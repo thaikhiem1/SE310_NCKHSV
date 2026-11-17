@@ -46,7 +46,11 @@ public sealed record StudentEligibilityResult(int MaSinhVien, bool HopLe, int? S
     int TinChiYeuCau, string NguonHocVu, string[] Loi);
 public sealed record GroupMemberView(int MaThanhVien, int MaSinhVien, string HoTen,
     string MaSo, string TrangThai, DateTimeOffset NgayMoi, DateTimeOffset? NgayThamGia);
-public sealed record RoundChoice(int MaDot, string TenDot, DateTimeOffset NgayBatDau, DateTimeOffset NgayKetThuc);
+/// <param name="DangKyMo">Thời điểm mở mốc đăng ký đề tài (null nếu đợt chưa có mốc).</param>
+/// <param name="DangKyHan">Hạn chót mốc đăng ký đề tài.</param>
+public sealed record RoundChoice(
+    int MaDot, string TenDot, DateTimeOffset NgayBatDau, DateTimeOffset NgayKetThuc,
+    DateTimeOffset? DangKyMo = null, DateTimeOffset? DangKyHan = null);
 public sealed record GroupView(int MaNhom, int MaDot, string TenDot, int MaTruongNhom,
     string TenTruongNhom, int? MaDeTai, bool DaXoa, int SoThanhVien, int ToiThieu,
     int ToiDa, GroupMemberView[] ThanhVien);

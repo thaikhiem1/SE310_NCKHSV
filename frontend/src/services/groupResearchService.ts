@@ -1,6 +1,6 @@
 import { api } from './api'
 
-export type RoundChoice = { maDot: number; tenDot: string; ngayBatDau: string; ngayKetThuc: string }
+export type RoundChoice = { maDot: number; tenDot: string; ngayBatDau: string; ngayKetThuc: string; dangKyMo?: string | null; dangKyHan?: string | null }
 export type GroupMember = { maThanhVien: number; maSinhVien: number; hoTen: string; maSo: string; trangThai: string; ngayMoi: string; ngayThamGia: string | null }
 export type Group = { maNhom: number; maDot: number; tenDot: string; maTruongNhom: number; tenTruongNhom: string; maDeTai: number | null; daXoa: boolean; soThanhVien: number; toiThieu: number; toiDa: number; thanhVien: GroupMember[] }
 export type Invitation = { maThanhVien: number; maNhom: number; maDot: number; tenDot: string; nguoiMoi: string; ngayMoi: string; trangThai: string }

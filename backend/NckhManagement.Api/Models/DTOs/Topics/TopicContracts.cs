@@ -24,7 +24,8 @@ public sealed record TopicCatalogueQuery(
 
 public sealed record TopicSupervisor(int Ma, string HoTen);
 
-public sealed record TopicPeriodOption(int MaDot, string TenDot, bool DangKichHoat);
+public sealed record TopicPeriodOption(
+    int MaDot, string TenDot, bool DangKichHoat, DateTimeOffset? DangKyMo = null, DateTimeOffset? DangKyHan = null);
 
 public sealed record TopicListItem(
     int MaDeTai, int MaDot, string TenDeTai, TopicSupervisor? GiangVien,

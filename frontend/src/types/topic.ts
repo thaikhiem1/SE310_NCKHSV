@@ -27,7 +27,7 @@ export type TopicPage = {
   totalPages: number
 }
 
-export type TopicPeriodOption = { maDot: number; tenDot: string; dangKichHoat: boolean }
+export type TopicPeriodOption = { maDot: number; tenDot: string; dangKichHoat: boolean; dangKyMo?: string | null; dangKyHan?: string | null }
 
 /** `giaiTrinh` chỉ cần khi đề tài trùng lặp ở mức cảnh báo với đề tài khác. */
 export type TopicPayload = { tenDeTai: string; moTa: string; mucTieu: string; giaiTrinh?: string }

@@ -246,7 +246,9 @@ public sealed class TopicService(AppDbContext db, TimeProvider clock, IDuplicate
         await db.DotDangKys.AsNoTracking()
             .Where(p => !p.DaXoa && p.TrangThai != TrangThaiDotDangKy.Nhap)
             .OrderByDescending(p => p.NgayBatDau)
-            .Select(p => new TopicPeriodOption(p.MaDot, p.TenDot, p.TrangThai == TrangThaiDotDangKy.DaKichHoat))
+            .Select(p => new TopicPeriodOption(p.MaDot, p.TenDot, p.TrangThai == TrangThaiDotDangKy.DaKichHoat,
+                db.MocThoiGians.Where(m => m.MaDot == p.MaDot && m.LoaiMoc == MilestoneCode).Select(m => m.ThoiGianBatDau).FirstOrDefault(),
+                db.MocThoiGians.Where(m => m.MaDot == p.MaDot && m.LoaiMoc == MilestoneCode).Select(m => m.HanChot).FirstOrDefault()))
             .ToListAsync(ct);
 
     private IQueryable<DeTai> Catalogue() => db.DeTais.AsNoTracking()
