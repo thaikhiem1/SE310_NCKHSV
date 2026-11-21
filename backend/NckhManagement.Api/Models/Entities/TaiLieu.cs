@@ -23,4 +23,7 @@ public class TaiLieu
     public TaiLieu? TaiLieuThayThe { get; set; }
     public ICollection<TaiLieu> TaiLieusThayThe { get; set; } = new List<TaiLieu>();
     public ICollection<PhanBienTaiLieu> PhanBienTaiLieus { get; set; } = new List<PhanBienTaiLieu>();
+    public ICollection<ChiTietHoSoLuuTru> ChiTietHoSoLuuTrus { get; set; } = new List<ChiTietHoSoLuuTru>();
+    public ICollection<SanPhamDauRa> SanPhamDauRas { get; set; } = new List<SanPhamDauRa>();
+    public ICollection<ChungNhan> ChungNhans { get; set; } = new List<ChungNhan>();
 }

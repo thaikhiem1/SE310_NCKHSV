@@ -19,4 +19,5 @@ public class NghiemThu
     public DeTai DeTai { get; set; } = null!;
     public NguoiDung? NguoiDanhGia { get; set; }
     public TaiLieu? BienBan { get; set; }
+    public ICollection<ChungNhan> ChungNhans { get; set; } = new List<ChungNhan>();
 }

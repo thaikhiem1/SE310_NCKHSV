@@ -31,6 +31,12 @@ public class DeTai
     public DotDangKy DotDangKy { get; set; } = null!;
     public NguoiDung NguoiTao { get; set; } = null!;
     public ICollection<LichBaoVe> LichBaoVes { get; set; } = new List<LichBaoVe>();
+    public ICollection<DiemDanhGia> DiemDanhGias { get; set; } = new List<DiemDanhGia>();
+    public ICollection<TongHopDiem> TongHopDiems { get; set; } = new List<TongHopDiem>();
+    public ICollection<HoSoLuuTru> HoSoLuuTrus { get; set; } = new List<HoSoLuuTru>();
+    public ICollection<SanPhamDauRa> SanPhamDauRas { get; set; } = new List<SanPhamDauRa>();
+    public ICollection<ChungNhan> ChungNhans { get; set; } = new List<ChungNhan>();
+    public ICollection<PhucKhao> PhucKhaos { get; set; } = new List<PhucKhao>();
     public ICollection<NhatKyHeThong> NhatKyHeThongs { get; set; } = new List<NhatKyHeThong>();
     public ICollection<VaiTroGiangVien> VaiTroGiangViens { get; set; } = new List<VaiTroGiangVien>();
     public ICollection<PhienBanDeTai> PhienBanDeTais { get; set; } = new List<PhienBanDeTai>();

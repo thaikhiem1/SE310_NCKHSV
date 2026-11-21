@@ -2,8 +2,9 @@
 
 Tài liệu này được tổng hợp từ các lớp trong `Models/Entities`, enum trong
 `Models/Enums`, các lớp `IEntityTypeConfiguration` và `AppDbContext`.
-Hiện `AppDbContext` đăng ký **23 entity/table**. Tài liệu mô tả EF Core model
-hiện tại, không khẳng định migration đã được tạo hoặc database đã được cập nhật.
+Hiện `AppDbContext` đăng ký **35 entity/table**. Tài liệu hiện chưa liệt kê đầy
+đủ tất cả entity. Tài liệu mô tả EF Core model hiện tại, không khẳng định
+migration đã được tạo hoặc database đã được cập nhật.
 
 ## Quy ước đọc
 
@@ -39,7 +40,7 @@ hiện tại, không khẳng định migration đã được tạo hoặc databa
 `NgayKichHoat: DateTimeOffset?`, `ThuTuKichHoat: int?` (unique),
 `DaXoa: bool`, `DuLieuWizardNhap: string?` (`JSONB`).
 
-Navigation: người tạo; danh sách mốc thời gian, rubric, đề tài, hội đồng,
+Navigation: người tạo; danh sách mốc thời gian, lịch rảnh giảng viên, rubric, đề tài, hội đồng,
 nhóm, đợt cấm phát sinh và đợt bắt đầu; cấu hình đợt tùy chọn.
 
 #### `CauHinhDot` → `cauhinhdot`
@@ -128,6 +129,14 @@ Navigation: đề tài, giảng viên được phân công và người phân c�
 
 Navigation: đợt đăng ký và danh sách thông báo gắn với mốc.
 
+#### `LichRanhGiangVien` → `lichranhgiangvien`
+
+`MaLichRanh: int` (PK, identity by default), `MaGiangVien: int`, `MaDot: int`,
+`BatDau: DateTimeOffset`, `KetThuc: DateTimeOffset`, `GhiChu: string?` (250).
+
+Constraint: `KetThuc` phải sau `BatDau`; index `(MaGiangVien, MaDot)`.
+Navigation: giảng viên và đợt đăng ký.
+
 #### `TieuChiRubric` → `tieuchirubric`
 
 `MaTieuChi: int` (PK, identity always), `MaDot: int`,
@@ -148,6 +157,101 @@ Navigation: đợt đăng ký.
 `MaNguoiChotDiem: int?`, `NgayChotDiem: DateTimeOffset?`.
 
 Navigation: hội đồng, đề tài, người xác nhận chỉnh sửa và người chốt điểm.
+
+#### `DiemDanhGia` → `diemdanhgia`
+
+`MaDiem: int` (PK, identity by default), `MaDeTai: int`, `MaNguoiCham: int`,
+`MaLich: int?`, `LoaiDiem: string` (20), `DiemSo: decimal(5,2)`,
+`DiemLiet: bool` (mặc định false), `LyDoDiemLiet: string?` (`TEXT`),
+`NhanXet: string?` (`TEXT`), `ThoiGianNhap: DateTimeOffset` (mặc định `now()`),
+`ThoiGianChot: DateTimeOffset?`.
+
+Constraint: loại điểm thuộc `DiemGVHD`, `DiemGVPB`, `DiemHoiDong`; điểm từ 0–10;
+điểm hội đồng phải gắn lịch bảo vệ, các loại điểm khác không gắn lịch; điểm liệt
+phải có lý do. Partial unique indexes giới hạn một điểm GVHD/GVPB mỗi đề tài
+và một điểm hội đồng mỗi người chấm/lịch bảo vệ.
+
+Navigation: đề tài, người chấm và lịch bảo vệ tùy chọn.
+
+#### `ChiTietDiem` → `chitietdiem`
+
+`MaDiem: int`, `MaTieuChi: int`, `Diem: decimal(5,2)`,
+`NhanXet: string?` (`TEXT`). Khóa chính ghép `(MaDiem, MaTieuChi)`.
+
+Constraint: `Diem` nằm trong khoảng 0–10.
+
+Navigation: điểm đánh giá và tiêu chí rubric.
+
+#### `TongHopDiem` → `tonghopdiem`
+
+`MaTongHop: int` (PK, identity by default), `MaDeTai: int`, `LanBaoVe: int`
+(mặc định 1), `DiemGVHD: decimal(5,2)?`, `DiemGVPB: decimal(5,2)?`,
+`DiemHoiDong: decimal(5,2)?`, `DiemTong: decimal(5,2)?`,
+`XepLoai: string?` (20), `KetLuanHD: string?` (20),
+`KetQuaCuoi: string?` (10), `TrangThai: string` (15, mặc định `Nhap`),
+`MaNguoiCongBo: int?`, `NgayTinh: DateTimeOffset?`,
+`NgayCongBo: DateTimeOffset?`.
+
+Constraint: lần bảo vệ từ 1, mọi điểm đều từ 0–10, kết luận hội đồng thuộc
+`Dat`/`DatCoChinhSua`/`KhongDat`, kết quả cuối thuộc `Dat`/`KhongDat`, trạng thái
+thuộc `Nhap`/`DaTinh`/`DaCongBo`/`DaDieuChinh`. Cặp `(MaDeTai, LanBaoVe)` là unique.
+
+Navigation: đề tài và người công bố điểm tùy chọn.
+
+#### `HoSoLuuTru` → `hosoluutru`
+
+`MaHoSo: int` (PK, identity by default), `MaDeTai: int`, `LanNop: int`
+(mặc định 1), `TrangThai: string` (25, mặc định `ChoNop`), `HanNop: DateTimeOffset`,
+`SoLanGiaHan: int` (mặc định 0), `HanNopMoi: DateTimeOffset?`,
+`MaNguoiXacNhanGVHD: int?`, `NgayXacNhanGVHD: DateTimeOffset?`,
+`MaNguoiKiemTraKhoa: int?`, `NgayKiemTraKhoa: DateTimeOffset?`,
+`TomTatKetQua: string?` (`TEXT`), `GhiChu: string?` (`TEXT`),
+`NgayTao: DateTimeOffset` (mặc định `now()`).
+
+Cặp `(MaDeTai, LanNop)` là unique. Trạng thái thuộc `ChoNop`, `DaNop`,
+`CanBoSung`, `DaXacNhanGVHD`, `DaKiemTra`, `QuaHan`, `HoanTat`.
+
+#### `ChiTietHoSoLuuTru` → `chitiethosoluutru`
+
+Khóa chính ghép `(MaHoSo, MaTaiLieu)`, `LoaiHoSo: string` (30),
+`BatBuoc: bool` (mặc định true), `TrangThaiKiemTra: string` (20,
+mặc định `ChoKiemTra`) và `GhiChu: string?` (`TEXT`).
+
+Navigation: hồ sơ lưu trữ và tài liệu.
+
+#### `SanPhamDauRa` → `sanphamdaura`
+
+`MaSanPham: int` (PK, identity by default), `MaDeTai: int`,
+`TenSanPham: string` (250), `LoaiSanPham: string` (30),
+`MoTa: string?` (`TEXT`), `MaTaiLieu: int?`,
+`NgayKhaiBao: DateTimeOffset` (mặc định `now()`).
+
+Navigation: đề tài và tài liệu tùy chọn.
+
+#### `ChungNhan` → `chungnhan`
+
+`MaChungNhan: int` (PK, identity by default), `MaDeTai: int`,
+`SoHieu: string` (50, unique), `MaNghiemThu: int`, `MaTaiLieu: int?`,
+`NgayCap: DateTimeOffset` (mặc định `now()`), `MaNguoiCap: int`,
+`TrangThai: string` (20, mặc định `DaCap`).
+
+Trạng thái thuộc `DaCap`, `ThuHoi`, `CapLai`; partial unique
+`MaDeTai` áp dụng cho trạng thái `DaCap` hoặc `CapLai`.
+
+#### `PhucKhao` → `phuckhao`
+
+`MaPhucKhao: int` (PK, identity by default), `MaDeTai: int`, `MaDiem: int?`,
+`MaTongHop: int?`, `MaNguoiGui: int`, `LyDo: string` (`TEXT`),
+`MinhChung: string?` (1000), `TrangThai: string` (20, mặc định `ChoXuLy`),
+`MaNguoiDuocChuyen: int?`, `PhanHoi: string?` (`TEXT`),
+`KetQua: string?` (20), `MaNguoiXuLy: int?`, `NgayGui: DateTimeOffset`
+(mặc định `now()`), `NgayXuLy: DateTimeOffset?`, `DiemCu: decimal(5,2)`,
+`DiemMoi: decimal(5,2)?`.
+
+Ít nhất một trong `MaDiem` hoặc `MaTongHop` phải có giá trị. Khi `KetQua` là
+`DieuChinh`, `DiemMoi` là bắt buộc. Kết quả thuộc `GiuNguyen` hoặc `DieuChinh`.
+Navigation: đề tài, điểm đánh giá/điểm tổng hợp tùy chọn, người gửi, người được
+chuyển và người xử lý.
 
 #### `PhienBanDeTai` → `phienbandetai`
 

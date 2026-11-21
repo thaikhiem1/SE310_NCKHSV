@@ -10,4 +10,5 @@ public class TieuChiRubric
     public int ThuTu { get; set; }
 
     public DotDangKy DotDangKy { get; set; } = null!;
+    public ICollection<ChiTietDiem> ChiTietDiems { get; set; } = new List<ChiTietDiem>();
 }

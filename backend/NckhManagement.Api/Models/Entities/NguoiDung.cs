@@ -44,4 +44,13 @@ public class NguoiDung
     public ICollection<YeuCau> YeuCausDaGui { get; set; } = new List<YeuCau>();
     public ICollection<YeuCau> YeuCausDaDuyet { get; set; } = new List<YeuCau>();
     public ICollection<LichSuCauHinhDot> LichSuCauHinhDots { get; set; } = new List<LichSuCauHinhDot>();
+    public ICollection<LichRanhGiangVien> LichRanhGiangViens { get; set; } = new List<LichRanhGiangVien>();
+    public ICollection<DiemDanhGia> DiemDanhGiasDaCham { get; set; } = new List<DiemDanhGia>();
+    public ICollection<TongHopDiem> TongHopDiemsDaCongBo { get; set; } = new List<TongHopDiem>();
+    public ICollection<HoSoLuuTru> HoSoLuuTrusDaXacNhanGVHD { get; set; } = new List<HoSoLuuTru>();
+    public ICollection<HoSoLuuTru> HoSoLuuTrusDaKiemTraKhoa { get; set; } = new List<HoSoLuuTru>();
+    public ICollection<ChungNhan> ChungNhansDaCap { get; set; } = new List<ChungNhan>();
+    public ICollection<PhucKhao> PhucKhaosDaGui { get; set; } = new List<PhucKhao>();
+    public ICollection<PhucKhao> PhucKhaosDuocChuyenDen { get; set; } = new List<PhucKhao>();
+    public ICollection<PhucKhao> PhucKhaosDaXuLy { get; set; } = new List<PhucKhao>();
 }
