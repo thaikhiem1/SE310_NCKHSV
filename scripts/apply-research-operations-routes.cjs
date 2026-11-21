@@ -21,7 +21,6 @@ const imports = [
 
 const mappings = [
   ['admin', '/admin/archive', '<ArchiveLookupPage />'],
-  ['khoa', '/khoa/progress/progress-midterm', '<FacultyProgressPage mode="progress" />'],
   ['khoa', '/khoa/progress/defense-eligibility', '<FacultyProgressPage mode="eligibility" />'],
   ['khoa', '/khoa/defense/council-formation', '<FacultyDefensePage mode="committees" />'],
   ['khoa', '/khoa/defense/scheduling', '<FacultyDefensePage mode="scheduling" />'],

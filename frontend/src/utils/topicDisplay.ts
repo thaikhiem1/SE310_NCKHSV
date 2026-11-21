@@ -18,6 +18,9 @@ const STATUS: Record<string, StatusInfo> = {
   ChoKhoaXacNhanDeCuong: { label: 'Chờ Khoa xác nhận đề cương', short: 'Khoa xác nhận', hint: 'Đã có kết quả phản biện, chờ Khoa xác nhận.', tone: 'warning' },
   ChoXacNhanThucHien: { label: 'Đề cương đạt, chờ xác nhận thực hiện', short: 'Chờ xác nhận', hint: 'Đề cương đạt, chờ chủ nhiệm và GVHD xác nhận thực hiện.', tone: 'success' },
   DangThucHien: { label: 'Đang thực hiện', short: 'Đang thực hiện', hint: 'Đề tài đang được thực hiện.', tone: 'success' },
+  DuDieuKienBaoVe: { label: 'Đủ điều kiện bảo vệ', short: 'Đủ điều kiện BV', hint: 'Khoa đã xác nhận đề tài đủ điều kiện, chờ xếp lịch và bảo vệ.', tone: 'info' },
+  HoanTat: { label: 'Hoàn tất', short: 'Hoàn tất', hint: 'Đề tài đã bảo vệ, nghiệm thu và hoàn tất.', tone: 'success' },
+  LuuTru: { label: 'Đã lưu trữ', short: 'Đã lưu trữ', hint: 'Hồ sơ đề tài đã được lưu trữ.', tone: 'neutral' },
   DeCuongKhongDat: { label: 'Đề cương không đạt', short: 'Không đạt', hint: 'Đề cương không đạt, đề tài kết thúc.', tone: 'danger' },
   BiTuChoi: { label: 'Bị từ chối', short: 'Từ chối', hint: 'Đề tài không được chấp nhận.', tone: 'danger' },
   Rut: { label: 'Đã rút', short: 'Đã rút', hint: 'Đề tài đã được rút sau khi Khoa chấp thuận.', tone: 'danger' },
@@ -163,6 +166,15 @@ export function buildStages(status: string, opts: { passedSupervisor: boolean; l
     case 'DangThucHien':
       current = 4
       break
+    case 'DuDieuKienBaoVe':
+      // Khoa đã xác nhận đủ điều kiện: đề tài đang ở giai đoạn Bảo vệ.
+      current = 5
+      break
+    case 'HoanTat':
+    case 'LuuTru':
+      // Đã bảo vệ, nghiệm thu và lưu trữ: mọi giai đoạn đã xong.
+      current = STAGES.length
+      break
     case 'DeCuongKhongDat':
       failedAt = 3
       break
@@ -200,6 +212,9 @@ export function nextAction(status: string, supervisorName?: string): string {
     case 'ChoKhoaXacNhanDeCuong': return 'Chờ Khoa xác nhận kết quả đề cương.'
     case 'ChoXacNhanThucHien': return 'Chờ chủ nhiệm và GVHD lần lượt xác nhận thực hiện đề tài.'
     case 'DangThucHien': return 'Đề tài đang được thực hiện.'
+    case 'DuDieuKienBaoVe': return 'Đề tài đủ điều kiện bảo vệ. Chờ Khoa xếp lịch và Hội đồng chấm.'
+    case 'HoanTat': return 'Đề tài đã hoàn tất. Hồ sơ sẽ được lưu trữ.'
+    case 'LuuTru': return 'Đề tài đã hoàn tất và được lưu trữ. Không còn bước tiếp theo.'
     case 'DeCuongKhongDat': return 'Đề cương không đạt, đề tài kết thúc. Nhóm trưởng chọn đề tài khác để tiếp tục.'
     case 'BiTuChoi': return 'Đề tài không được chấp nhận. Nhóm trưởng chọn đề tài khác để tiếp tục.'
     case 'Rut': return 'Đề tài đã được rút. Không còn bước tiếp theo.'
