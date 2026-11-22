@@ -25,4 +25,5 @@ public class LichBaoVe
     public NguoiDung? NguoiXacNhanChinhSua { get; set; }
     public NguoiDung? NguoiChotDiem { get; set; }
     public ICollection<YeuCau> YeuCaus { get; set; } = new List<YeuCau>();
+    public ICollection<DiemDanhGia> DiemDanhGias { get; set; } = new List<DiemDanhGia>();
 }

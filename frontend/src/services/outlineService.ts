@@ -10,6 +10,7 @@ export type OutlineVersion = {
   ngayNop: string
   nguoiNop: string
   nopMuon: boolean
+  lienKet?: string | null
 }
 export type OutlineReturn = { buoc: string; ketQua: string; nhanXet: string | null; thoiGian: string }
 export type OutlineView = {
@@ -76,6 +77,7 @@ export type FacultyOutlineItem = {
   soVongToiDa: number
   bienBans: OutlineVersion[]
   lichSuPhanBien: FacultyReviewEntry[]
+  daChoNopLaiMotLan: boolean
 }
 export type ExecutionItem = {
   maDeTai: number
@@ -93,6 +95,7 @@ export type ExecutionItem = {
   trangThai: string
 }
 export type ReviewerResult = 'Dat' | 'YeuCauSua' | 'KhongDat'
+export type FacultyDecision = ReviewerResult | 'NopLaiMotLan'
 export type ReviewerReviewResult = { maDeTai: number; trangThai: string; biEpKhongDat: boolean }
 
 export const OUTLINE_MAX_BYTES = 20 * 1024 * 1024
@@ -110,8 +113,8 @@ export const outlineService = {
     await api.post(`/outlines/topics/${topicId}/assign-reviewer`, { maGiangVien, lyDo })
   },
   facultyResults: async () => (await api.get<FacultyOutlineItem[]>('/outlines/faculty/results')).data,
-  facultyConfirm: async (topicId: number, dat: boolean, nhanXet: string) =>
-    (await api.post<{ maDeTai: number; trangThai: string }>(`/outlines/topics/${topicId}/faculty-confirm`, { dat, nhanXet })).data,
+  facultyConfirm: async (topicId: number, ketQua: FacultyDecision, nhanXet: string) =>
+    (await api.post<{ maDeTai: number; trangThai: string }>(`/outlines/topics/${topicId}/faculty-confirm`, { ketQua, nhanXet })).data,
   executionMine: async () => (await api.get<ExecutionItem[]>('/outlines/execution/mine')).data,
   executionSupervisor: async () => (await api.get<ExecutionItem[]>('/outlines/execution/supervisor')).data,
   facultyExecutions: async () => (await api.get<ExecutionItem[]>('/outlines/faculty/executions')).data,
@@ -129,6 +132,8 @@ export const outlineService = {
       headers: { 'Content-Type': 'multipart/form-data' },
     })).data
   },
+  submitLink: async (topicId: number, url: string) =>
+    (await api.post<OutlineView>(`/outlines/topics/${topicId}/submit-link`, { url })).data,
   submit: async (topicId: number, file: File) => {
     const form = new FormData()
     form.append('file', file)
@@ -138,6 +143,15 @@ export const outlineService = {
   },
   /** Tải file qua API (cần token), mở bản PDF ở tab mới hoặc lưu bản gốc về máy. */
   open: async (version: OutlineVersion, original: boolean) => {
+    if (version.lienKet) {
+      if (original) throw new Error('Liên kết bên ngoài không có file gốc lưu trên hệ thống.')
+      const external = new URL(version.lienKet)
+      if (external.protocol !== 'https:' || !['drive.google.com', 'docs.google.com', 'github.com', 'www.github.com',
+        'gitlab.com', 'www.gitlab.com', 'bitbucket.org', 'www.bitbucket.org'].includes(external.hostname))
+        throw new Error('Liên kết đề cương không hợp lệ.')
+      window.open(external.href, '_blank', 'noopener,noreferrer')
+      return
+    }
     const response = await api.get<Blob>(`/outlines/documents/${version.maTaiLieu}/file`, {
       params: { original },
       responseType: 'blob',

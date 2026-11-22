@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import OutlineVersionList from '../../components/outline/OutlineVersionList'
-import { OUTLINE_MAX_COMMENT, outlineService, type FacultyOutlineItem, type OutlineView } from '../../services/outlineService'
+import { OUTLINE_MAX_COMMENT, outlineService, type FacultyDecision, type FacultyOutlineItem, type OutlineView } from '../../services/outlineService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
 import { formatDate, panel, primary, danger } from './shared'
@@ -10,13 +10,13 @@ const RESULT_LABEL: Record<string, string> = { Dat: 'Đạt', YeuCauSua: 'Yêu c
 const resultBadge = (value: string) =>
   value === 'Dat' ? 'bg-emerald-100 text-emerald-800' : value === 'YeuCauSua' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
 
-/** K05: Khoa xem biên bản và nhận xét của GVPB rồi xác nhận kết quả đề cương (Đạt hoặc Không đạt). */
+/** K05: Khoa xác nhận Đạt / yêu cầu sửa / Không đạt, có một lần nộp mới sau Không đạt. */
 export default function OutlineResultPage() {
   const [items, setItems] = useState<FacultyOutlineItem[] | null>(null)
   const [selected, setSelected] = useState<FacultyOutlineItem | null>(null)
   const [detail, setDetail] = useState<OutlineView | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
-  const [decision, setDecision] = useState<boolean | null>(null)
+  const [decision, setDecision] = useState<FacultyDecision | null>(null)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -35,20 +35,27 @@ export default function OutlineResultPage() {
   }
 
   // Khoa quyết định cuối, nhưng khi Không đạt hoặc khác kết quả GVPB thì phải nêu lý do.
-  const differs = !!selected && decision !== null && decision !== (selected.ketQuaGVPB === 'Dat')
-  const needsReason = decision === false || differs
+  const differs = !!selected && (decision === 'Dat' || decision === 'KhongDat') &&
+    (decision === 'Dat') !== (selected.ketQuaGVPB === 'Dat')
+  const needsReason = decision !== null && (decision !== 'Dat' || differs)
 
   const submit = async () => {
     if (!selected || decision === null) return
     if (needsReason && !comment.trim()) { toast.warning('Cần nhập lý do.'); return }
-    const question = decision
-      ? 'Xác nhận đề cương ĐẠT? Đề tài sẽ chuyển sang bước chờ chủ nhiệm và GVHD xác nhận thực hiện.'
-      : 'Xác nhận đề cương KHÔNG ĐẠT? Đề tài sẽ kết thúc, phân công GVHD và GVPB bị kết thúc, không thể hoàn tác.'
-    if (!await toast.confirm(question, { danger: !decision, confirmLabel: decision ? 'Xác nhận Đạt' : 'Xác nhận Không đạt' })) return
+    const questions: Record<FacultyDecision, string> = {
+      Dat: 'Xác nhận đề cương ĐẠT? Chủ nhiệm và GVHD sẽ xác nhận thực hiện.',
+      YeuCauSua: 'Yêu cầu nhóm sửa và nộp lại đề cương? Quyết định và lý do sẽ được lưu lịch sử.',
+      KhongDat: 'Xác nhận KHÔNG ĐẠT? Đề tài kết thúc, phân công GVHD và GVPB chấm dứt.',
+      NopLaiMotLan: 'Cho phép nhóm nộp đề cương mới MỘT LẦN sau Không đạt? Chỉ được cấp quyền này một lần.'
+    }
+    if (!await toast.confirm(questions[decision], {
+      danger: decision === 'KhongDat', confirmLabel: 'Xác nhận quyết định',
+    })) return
     setBusy(true)
     try {
       await outlineService.facultyConfirm(selected.maDeTai, decision, comment.trim())
-      toast.success(decision ? 'Đã xác nhận đề cương đạt.' : 'Đã xác nhận đề cương không đạt. Đề tài kết thúc.')
+      toast.success(decision === 'Dat' ? 'Đã xác nhận đề cương đạt.' : decision === 'KhongDat'
+        ? 'Đã xác nhận không đạt, đề tài kết thúc.' : 'Đã trả đề cương về nhóm để nộp lại.')
       setSelected(null); setDetail(null); setDecision(null); setComment('')
       await load()
     } catch (e) { toast.error(getErrorMessage(e)) }
@@ -129,17 +136,26 @@ export default function OutlineResultPage() {
             <div className={panel}>
               <h3 className="text-lg font-semibold">Xác nhận của Khoa</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kết quả xác nhận">
-                <button type="button" role="radio" aria-checked={decision === true} onClick={() => setDecision(true)}
-                  className={`rounded-xl border-2 p-4 text-left ${decision === true ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 hover:bg-slate-50'}`}>
-                  <p className="font-semibold">Đạt</p>
-                  <p className="mt-1 text-sm text-slate-600">Chuyển sang bước chủ nhiệm và GVHD xác nhận thực hiện.</p>
-                </button>
-                <button type="button" role="radio" aria-checked={decision === false} onClick={() => setDecision(false)}
-                  className={`rounded-xl border-2 p-4 text-left ${decision === false ? 'border-rose-600 bg-rose-50' : 'border-slate-200 hover:bg-slate-50'}`}>
-                  <p className="font-semibold">Không đạt</p>
-                  <p className="mt-1 text-sm text-slate-600">Đề tài kết thúc, phân công GVHD và GVPB bị kết thúc.</p>
-                </button>
+                {([
+                  { value: 'Dat', title: 'Đạt', hint: 'Chuyển sang xác nhận thực hiện.', active: 'border-emerald-600 bg-emerald-50' },
+                  { value: 'YeuCauSua', title: 'Yêu cầu chỉnh sửa', hint: 'Nhóm nộp phiên bản mới; lưu lịch sử nhận xét.', active: 'border-amber-500 bg-amber-50' },
+                  { value: 'KhongDat', title: 'Không đạt', hint: 'Đề tài kết thúc; không phát sinh lệnh cấm.', active: 'border-rose-600 bg-rose-50' },
+                  { value: 'NopLaiMotLan', title: 'Cho nộp mới một lần', hint: 'Chỉ dành cho kết quả GVPB Không đạt, tối đa một lần.', active: 'border-blue-600 bg-blue-50' },
+                ] as const).map(option => {
+                  const disabled = (option.value === 'YeuCauSua' && selected.soVongDaSua >= selected.soVongToiDa) ||
+                    (option.value === 'NopLaiMotLan' && (selected.ketQuaGVPB !== 'KhongDat' || selected.daChoNopLaiMotLan))
+                  return (
+                    <button key={option.value} type="button" role="radio" aria-checked={decision === option.value}
+                      disabled={disabled} onClick={() => setDecision(option.value)}
+                      className={`rounded-xl border-2 p-4 text-left disabled:cursor-not-allowed disabled:opacity-45 ${decision === option.value ? option.active : 'border-slate-200 hover:bg-slate-50'}`}>
+                      <p className="font-semibold">{option.title}</p>
+                      <p className="mt-1 text-sm text-slate-600">{option.hint}</p>
+                    </button>
+                  )
+                })}
               </div>
+              {selected.daChoNopLaiMotLan && <p className="mt-2 text-sm text-amber-800">Đã sử dụng quyền nộp mới một lần sau Không đạt.</p>}
+
               {differs && (
                 <p role="alert" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-amber-900">
                   Lựa chọn này khác kết quả của GVPB ({RESULT_LABEL[selected.ketQuaGVPB]}). Vui lòng nêu lý do.
@@ -154,8 +170,8 @@ export default function OutlineResultPage() {
                     className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
                   <p className="mt-1 text-right text-sm text-slate-500">{comment.length}/{OUTLINE_MAX_COMMENT}</p>
                   <div className="mt-3 flex justify-end">
-                    <button className={decision ? primary : danger} disabled={busy || (needsReason && !comment.trim())} onClick={() => void submit()}>
-                      {busy ? 'Đang gửi...' : decision ? 'Xác nhận Đạt' : 'Xác nhận Không đạt'}
+                    <button className={decision === 'KhongDat' ? danger : primary} disabled={busy || (needsReason && !comment.trim())} onClick={() => void submit()}>
+                      {busy ? 'Đang gửi...' : 'Xác nhận quyết định'}
                     </button>
                   </div>
                 </div>

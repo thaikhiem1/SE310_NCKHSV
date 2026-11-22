@@ -8,6 +8,16 @@ import {
 import CurrentRoleLayout from '../layouts/CurrentRoleLayout'
 import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
+import RoleDashboardPage from '../pages/dashboard/RoleDashboardPage'
+import StudentArchiveOutputsPage from '../pages/operations/StudentArchiveOutputsPage'
+import LecturerCouncilPage from '../pages/operations/LecturerCouncilPage'
+import ArchiveLookupPage from '../pages/operations/ArchiveLookupPage'
+import LecturerAvailabilityPage from '../pages/operations/LecturerAvailabilityPage'
+import FacultyAcceptancePage from '../pages/operations/FacultyAcceptancePage'
+import FacultyDefensePage from '../pages/operations/FacultyDefensePage'
+import FacultyProgressPage from '../pages/operations/FacultyProgressPage'
+import AccountsPage from '../pages/admin/AccountsPage'
+import BusinessAssignmentsPage from '../pages/admin/BusinessAssignmentsPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
 import ConfigChangeListPage from '../pages/admin/ConfigChangeListPage'
 import LecturerPostedTopicsPage from '../pages/giangvien/PostedTopicsPage'
@@ -67,14 +77,18 @@ export default function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<Navigate to="audit-logs" replace />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/admin', adminNavItems, {
+          '/admin/dashboard': <RoleDashboardPage />,
+          '/admin/accounts': <AccountsPage />,
+          '/admin/role-assignments': <BusinessAssignmentsPage />,
           '/admin/audit-logs': <AuditLogPage />,
           '/admin/groups-overview': <GroupMonitoringPage />,
           '/admin/rounds': <RegistrationListPage />,
           '/admin/round-config': <RegistrationConfigurationSelectionPage />,
           '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
           '/admin/notification-config': null,
+          '/admin/archive': <ArchiveLookupPage />,
         })}
         <Route path="round-config/:id" element={<RegistrationConfigurationPage />} />
         <Route path="rounds/:id/configuration" element={<LegacyRegistrationConfigurationRedirect />} />
@@ -92,6 +106,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/khoa', khoaNavItems, {
+          '/khoa/dashboard': <RoleDashboardPage />,
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
           '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
@@ -102,6 +117,11 @@ export default function AppRoutes() {
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
           '/khoa/groups-overview': <GroupMonitoringPage />,
+          '/khoa/progress/defense-eligibility': <FacultyProgressPage mode="eligibility" />,
+          '/khoa/defense/council-formation': <FacultyDefensePage mode="committees" />,
+          '/khoa/defense/scheduling': <FacultyDefensePage mode="scheduling" />,
+          '/khoa/defense/schedule-exceptions': <FacultyDefensePage mode="exceptions" />,
+          '/khoa/archive-acceptance': <FacultyAcceptancePage />,
         })}
         <Route path="round-config/view/:id" element={<RegistrationConfigurationPage viewOnly />} />
       </Route>
@@ -116,6 +136,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/giangvien', gvNavItems, {
+          '/giangvien/dashboard': <RoleDashboardPage />,
           '/giangvien/supervisor/group-proposals': <SupervisorApprovalPage />,
           '/giangvien/supervisor/posted-topics': <LecturerPostedTopicsPage />,
           '/giangvien/supervisor/outline-check': <OutlineCheckPage />,
@@ -123,6 +144,10 @@ export default function AppRoutes() {
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
           '/giangvien/supervisor/progress': <TeamProgressPage />,
           '/giangvien/supervisor/midterm-approval': <MidtermApprovalPage />,
+          '/giangvien/council/council-scoring': <LecturerCouncilPage mode="scoring" />,
+          '/giangvien/council/council-finalize': <LecturerCouncilPage mode="finalize" />,
+          '/giangvien/council/defense-minutes': <LecturerCouncilPage mode="minutes" />,
+          '/giangvien/availability-schedule': <LecturerAvailabilityPage />,
         })}
       </Route>
 
@@ -136,6 +161,7 @@ export default function AppRoutes() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         {menuRoutes('/sinhvien', svNavItems, {
+          '/sinhvien/dashboard': <RoleDashboardPage />,
           '/sinhvien/group-topic/topics': <TopicCataloguePage />,
           '/sinhvien/group-topic/my-group': <GroupManagementPage />,
           '/sinhvien/group-topic/invitations': <GroupInvitationsPage />,
@@ -145,6 +171,7 @@ export default function AppRoutes() {
           '/sinhvien/kanban': <KanbanPage />,
           '/sinhvien/reports/midterm-report': <MidtermReportPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
+          '/sinhvien/archive-outputs': <StudentArchiveOutputsPage />,
         })}
       </Route>
 

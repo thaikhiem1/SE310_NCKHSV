@@ -116,7 +116,7 @@ export const khoaNavItems: NavItem[] = [
   { label: 'Hội đồng & lịch bảo vệ', to: '/khoa/defense',
     tabs: [
       { code: 'K09', label: 'Thành lập Hội đồng', path: 'council-formation' },
-      { code: 'K10', label: 'Xếp lịch tự động', path: 'scheduling' },
+      { code: 'K10', label: 'Lịch dự kiến & xếp lịch', path: 'scheduling' },
       { code: 'K11', label: 'Ngoại lệ lịch', path: 'schedule-exceptions' },
     ],
   },

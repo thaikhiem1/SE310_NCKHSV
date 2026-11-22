@@ -41,8 +41,9 @@ export default function OutlineReviewPage() {
   }
 
   const needsComment = result === 'YeuCauSua' || result === 'KhongDat'
-  // Đạt và Không đạt chuyển Khoa xác nhận nên bắt buộc có biên bản; Yêu cầu sửa thì không.
-  const needsMinutes = result === 'Dat' || result === 'KhongDat'
+  // Khi vượt số vòng sửa, Yêu cầu sửa cũng trở thành Không đạt và phải có biên bản.
+  const overLimit = !!selected && result === 'YeuCauSua' && selected.soVongDaSua + 1 > selected.soVongToiDa
+  const needsMinutes = result === 'Dat' || result === 'KhongDat' || overLimit
 
   const pickMinutes = (file: File | undefined) => {
     if (!file) return
@@ -51,7 +52,6 @@ export default function OutlineReviewPage() {
     setMinutes(file)
   }
   // Yêu cầu sửa khi đã dùng hết số vòng: hệ thống sẽ ghi Không đạt.
-  const overLimit = !!selected && result === 'YeuCauSua' && selected.soVongDaSua + 1 > selected.soVongToiDa
 
   const submit = async () => {
     if (!selected || !result) return

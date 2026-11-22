@@ -27,6 +27,12 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
         return Ok(await service.SubmitAsync(topicId, file.FileName, stream, Actor, Role, ct));
     });
 
+    /// <summary>CNĐT nộp liên kết Drive/Git; lưu metadata phiên bản, không sao chép file bên ngoài.</summary>
+    [Authorize(Roles = "SinhVien")]
+    [HttpPost("topics/{topicId:int}/submit-link")]
+    public Task<IActionResult> SubmitLink(int topicId, [FromBody] OutlineLinkRequest request, CancellationToken ct) =>
+        Run(async () => Ok(await service.SubmitLinkAsync(topicId, request.Url, Actor, Role, ct)));
+
     /// <summary>Đề tài đang chờ GVHD đăng nhập kiểm tra đề cương.</summary>
     [Authorize(Roles = "GiangVien")]
     [HttpGet("supervisor/pending")]
@@ -50,7 +56,7 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
     public Task<IActionResult> Candidates(int topicId, CancellationToken ct) =>
         Run(async () => Ok(await reviewer.CandidatesAsync(topicId, Role, ct)));
 
-    [Authorize(Roles = "Khoa,Admin")]
+    [Authorize(Roles = "Khoa")]
     [HttpPost("topics/{topicId:int}/assign-reviewer")]
     public Task<IActionResult> Assign(int topicId, [FromBody] AssignReviewerRequest request, CancellationToken ct) => Run(async () =>
     {
@@ -82,10 +88,13 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
         Run(async () => Ok(await faculty.PendingAsync(Role, ct)));
 
     /// <summary>Khoa xác nhận kết quả: Đạt chuyển xác nhận thực hiện, Không đạt kết thúc đề tài (bắt buộc lý do).</summary>
-    [Authorize(Roles = "Khoa,Admin")]
+    [Authorize(Roles = "Khoa")]
     [HttpPost("topics/{topicId:int}/faculty-confirm")]
     public Task<IActionResult> FacultyConfirm(int topicId, [FromBody] FacultyConfirmRequest request, CancellationToken ct) =>
-        Run(async () => Ok(await faculty.ConfirmAsync(topicId, request.Dat, request.NhanXet, Actor, Role, ct)));
+        Run(async () => Ok(await faculty.ConfirmAsync(topicId,
+            request.KetQua ?? (request.Dat is true ? OutlinePolicy.ResultPass :
+                request.Dat is false ? OutlinePolicy.ResultFail : null),
+            request.NhanXet, Actor, Role, ct)));
 
     /// <summary>Sinh viên: đề tài của nhóm đang chờ xác nhận thực hiện.</summary>
     [Authorize(Roles = "SinhVien")]
@@ -108,7 +117,7 @@ public sealed class OutlinesController(OutlineSubmissionService service, Outline
     public Task<IActionResult> ConfirmExecution(int topicId, CancellationToken ct) =>
         Run(async () => Ok(await execution.ConfirmAsync(topicId, Actor, Role, ct)));
 
-    [Authorize(Roles = "Khoa,Admin")]
+    [Authorize(Roles = "Khoa")]
     [HttpPost("topics/{topicId:int}/remind-execution")]
     public Task<IActionResult> RemindExecution(int topicId, CancellationToken ct) =>
         Run(async () => Ok(await execution.RemindAsync(topicId, Actor, Role, ct)));

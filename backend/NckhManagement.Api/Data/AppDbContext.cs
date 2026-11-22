@@ -14,6 +14,15 @@ public class AppDbContext : DbContext
     public DbSet<HoiDong> HoiDongs => Set<HoiDong>();
     public DbSet<ThanhVienHoiDong> ThanhVienHoiDongs => Set<ThanhVienHoiDong>();
     public DbSet<LichBaoVe> LichBaoVes => Set<LichBaoVe>();
+    public DbSet<LichRanhGiangVien> LichRanhGiangViens => Set<LichRanhGiangVien>();
+    public DbSet<DiemDanhGia> DiemDanhGias => Set<DiemDanhGia>();
+    public DbSet<ChiTietDiem> ChiTietDiems => Set<ChiTietDiem>();
+    public DbSet<TongHopDiem> TongHopDiems => Set<TongHopDiem>();
+    public DbSet<HoSoLuuTru> HoSoLuuTrus => Set<HoSoLuuTru>();
+    public DbSet<ChiTietHoSoLuuTru> ChiTietHoSoLuuTrus => Set<ChiTietHoSoLuuTru>();
+    public DbSet<SanPhamDauRa> SanPhamDauRas => Set<SanPhamDauRa>();
+    public DbSet<ChungNhan> ChungNhans => Set<ChungNhan>();
+    public DbSet<PhucKhao> PhucKhaos => Set<PhucKhao>();
     public DbSet<NhatKyHeThong> NhatKyHeThongs => Set<NhatKyHeThong>();
     public DbSet<ThongBao> ThongBaos => Set<ThongBao>();
     public DbSet<MauThongBao> MauThongBaos => Set<MauThongBao>();

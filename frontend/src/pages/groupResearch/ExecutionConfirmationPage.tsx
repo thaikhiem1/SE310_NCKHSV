@@ -64,6 +64,15 @@ export default function ExecutionConfirmationPage({ audience }: { audience: 'sin
               : 'Đề cương đã được Khoa xác nhận đạt. Cần cả chủ nhiệm và GVHD xác nhận thì đề tài mới bắt đầu thực hiện.'}
           </p>
           {!started && <RegistrationDeadline mo={item.moXacNhan} han={item.hanXacNhan} action="xác nhận thực hiện" />}
+          {!started && item.vaiTroCuaToi && (
+            <p className="mt-2 text-sm text-slate-600">
+              Nếu chưa thể đồng ý thực hiện, không bấm xác nhận. Hãy ghi rõ lý do và gửi
+              <Link className="mx-1 font-medium text-primary underline" to={`/topics/${item.maDeTai}`}>
+                yêu cầu ngoại lệ tại trang chi tiết đề tài
+              </Link>
+              để Khoa xem xét theo UC14; việc này không tự chuyển trạng thái đề tài.
+            </p>
+          )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <ConfirmState label="Chủ nhiệm" at={item.ngayCNDTXacNhan} />
             <ConfirmState label="Giảng viên hướng dẫn" at={item.ngayGVHDXacNhan} />
