@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<DiemDanhGia> DiemDanhGias => Set<DiemDanhGia>();
     public DbSet<ChiTietDiem> ChiTietDiems => Set<ChiTietDiem>();
     public DbSet<TongHopDiem> TongHopDiems => Set<TongHopDiem>();
+    public DbSet<ChiMucLuuTru> ChiMucLuuTrus => Set<ChiMucLuuTru>();
     public DbSet<HoSoLuuTru> HoSoLuuTrus => Set<HoSoLuuTru>();
     public DbSet<ChiTietHoSoLuuTru> ChiTietHoSoLuuTrus => Set<ChiTietHoSoLuuTru>();
     public DbSet<SanPhamDauRa> SanPhamDauRas => Set<SanPhamDauRa>();

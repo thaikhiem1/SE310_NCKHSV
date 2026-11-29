@@ -7,6 +7,7 @@ using NckhManagement.Api.Data;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
 using NckhManagement.Api.Services.Registrations;
+using NckhManagement.Api.Services.Completion;
 
 namespace NckhManagement.Api.Controllers;
 
@@ -32,7 +33,7 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
     public sealed record DecideScheduleChangeInput(bool ChapNhan, string? GhiChu);
 
     [HttpGet("rounds")]
-    [Authorize(Roles = "Khoa,Admin,GiangVien")]
+    [Authorize(Roles = "Khoa,Admin,GiangVien,SinhVien")]
     public Task<IActionResult> Rounds(CancellationToken ct) => Run(async () => Ok(await db.DotDangKys
         .AsNoTracking().Where(d => !d.DaXoa && d.TrangThai != TrangThaiDotDangKy.Nhap)
         .OrderByDescending(d => d.TrangThai == TrangThaiDotDangKy.DaKichHoat)
@@ -104,8 +105,8 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
                 ketQuaGanNhat = db.NghiemThus.Where(n => n.MaDeTai == d.MaDeTai)
                     .OrderByDescending(n => n.LanNghiemThu).Select(n => (KetQuaNghiemThu?)n.KetQua).FirstOrDefault()
             }).ToListAsync(ct);
-        return Ok(new { roundId, limited = items.Count == 200, dossierWorkflowReady = false,
-            explanation = "Thiếu mô hình HOSOLUUTRU/CHITIETHOSOLUUTRU/SANPHAMDAURA: chưa mở thao tác xác nhận nghiệm thu.",
+        return Ok(new { roundId, limited = items.Count == 200, dossierWorkflowReady = true,
+            explanation = "Chi tiết và thao tác hồ sơ qua API completion.",
             items = items.Select(d => new { d.MaDeTai, d.TenDeTai, d.TrangThai, d.DaLuuTru, d.NgayLuuTru,
                 d.soTaiLieu, d.soLanNghiemThu, ketQuaGanNhat = d.ketQuaGanNhat?.ToString() }) });
     });
@@ -113,22 +114,33 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
     [HttpGet("archive")]
     [Authorize(Roles = "Khoa,Admin,GiangVien,SinhVien")]
     public Task<IActionResult> Archive([FromQuery] int? roundId, [FromQuery] string? keyword,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) => Run(async () =>
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? field = null, CancellationToken ct = default) => Run(async () =>
     {
-        if (page < 1 || pageSize is < 1 or > 50) throw new RegistrationProblem(422, "Trang hoặc kích thước trang không hợp lệ.");
-        var query = db.DeTais.AsNoTracking().Where(d => d.DaLuuTru && !d.DaHuy &&
-            (d.TrangThai == "HoanTat" || d.TrangThai == "LuuTru"));
+        if (page < 1 || page > int.MaxValue / 50 || pageSize is < 1 or > 50) throw new RegistrationProblem(422, "Trang hoặc kích thước trang không hợp lệ.");
+        var query = CompletionPolicy.ArchiveTopics(db.DeTais.AsNoTracking());
         if (roundId.HasValue) query = query.Where(d => d.MaDot == roundId.Value);
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var k = keyword.Trim();
             if (k.Length > 100) throw new RegistrationProblem(422, "Từ khóa tối đa 100 ký tự.");
-            query = query.Where(d => EF.Functions.ILike(d.TenDeTai, $"%{k}%"));
+            query = query.Where(d => EF.Functions.ILike(d.TenDeTai, $"%{k}%") || db.ChiMucLuuTrus.Any(x => x.MaDeTai == d.MaDeTai && (EF.Functions.ILike(x.TuKhoa, $"%{k}%") || EF.Functions.ILike(x.LinhVuc, $"%{k}%"))));
+        }
+        if (!string.IsNullOrWhiteSpace(field))
+        {
+            var value = field.Trim(); if (value.Length > 150) throw new RegistrationProblem(422, "Lĩnh vực tối đa 150 ký tự.");
+            query = query.Where(d => db.ChiMucLuuTrus.Any(x => x.MaDeTai == d.MaDeTai && EF.Functions.ILike(x.LinhVuc, $"%{value}%")));
         }
         var total = await query.CountAsync(ct);
-        var items = await query.OrderByDescending(d => d.NgayLuuTru)
+        var actor = Actor; var role = Role;
+        var privileged = role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin;
+        var lecturer = role == VaiTroHeThong.GiangVien;
+        var items = await query.OrderByDescending(d => d.NgayLuuTru).ThenByDescending(d => d.MaDeTai)
             .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(d => new { d.MaDeTai, d.MaDot, d.TenDeTai, d.TrangThai, d.NgayLuuTru,
+            .Select(d => new { d.MaDeTai, d.MaDot, d.TenDeTai, d.TrangThai, d.NgayLuuTru, tenDot = d.DotDangKy.TenDot,
+                linhVuc = db.ChiMucLuuTrus.Where(x => x.MaDeTai == d.MaDeTai).Select(x => x.LinhVuc).FirstOrDefault(),
+                tuKhoa = db.ChiMucLuuTrus.Where(x => x.MaDeTai == d.MaDeTai).Select(x => x.TuKhoa).FirstOrDefault(),
+                canViewDetail = privileged || (lecturer && (d.VaiTroGiangViens.Any(v => v.MaGiangVien == actor) || d.LichBaoVes.Any(l => db.ThanhVienHoiDongs.Any(m => m.MaHoiDong == l.MaHoiDong && m.MaGiangVien == actor)))) ||
+                    (role == VaiTroHeThong.SinhVien && db.NhomSinhViens.Any(g => g.MaDeTai == d.MaDeTai && !g.DaXoa && g.ThanhVienNhoms.Any(m => m.MaSinhVien == actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao))),
                 soTaiLieu = db.TaiLieus.Count(t => t.MaDeTai == d.MaDeTai && t.LoaiTaiLieu != "KhongGianTaiLieu") })
             .ToListAsync(ct);
         // Chỉ public metadata, không lộ đường dẫn lưu trữ, điểm hoặc tài liệu nội bộ.
@@ -189,7 +201,7 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
             .Select(g => new { g.MaNhom, g.MaDot, g.MaDeTai,
                 tenDeTai = g.DeTai!.TenDeTai, trangThai = g.DeTai!.TrangThai,
                 daLuuTru = g.DeTai!.DaLuuTru }).ToListAsync(ct);
-        var topicIds = groups.Where(g => g.MaDeTai.HasValue).Select(g => g.MaDeTai!.Value).ToArray();
+        var topicIds = groups.Where(g => g.MaDeTai.HasValue && g.trangThai != TrangThaiDeTai.KhongDatNghiemThu).Select(g => g.MaDeTai!.Value).ToArray();
         var roundIds = groups.Select(g => g.MaDot).Distinct().ToArray();
         var configs = await db.CauHinhDots.AsNoTracking()
             .Where(c => roundIds.Contains(c.MaDot))
@@ -202,9 +214,9 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
         return Ok(new
         {
             limited = groups.Count == 50 || documents.Count == 500,
-            dossierWorkflowReady = false,
-            productsWorkflowReady = false,
-            explanation = "Chưa có HOSOLUUTRU/CHITIETHOSOLUUTRU/SANPHAMDAURA trong schema hiện tại. Danh sách chỉ phản ánh tài liệu đã ghi nhận; không phải hồ sơ nghiệm thu đã được xác nhận.",
+            dossierWorkflowReady = true,
+            productsWorkflowReady = true,
+            explanation = "Chi tiết và thao tác hồ sơ qua API completion.",
             items = groups.Select(g =>
             {
                 var config = configs.FirstOrDefault(c => c.MaDot == g.MaDot);

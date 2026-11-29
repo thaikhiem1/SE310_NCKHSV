@@ -39,6 +39,12 @@ public static class TrangThaiDeTai
     public const string BiTuChoi = "BiTuChoi";
     public const string DeCuongKhongDat = "DeCuongKhongDat";
     public const string Rut = "Rut";
+    public const string ChoNopHoSoLuuTru = "ChoNopHoSoLuuTru";
+    public const string ChoNghiemThu = "ChoNghiemThu";
+    public const string NghiemThuDat = "NghiemThuDat";
+    public const string KhongDatNghiemThu = "KhongDatNghiemThu";
+    public const string HoanTat = "HoanTat";
+    public const string LuuTru = "LuuTru";
 
     /// <summary>Các trạng thái từ khi Khoa duyệt đến khi đang thực hiện: nhóm và GVHD đã khóa, ngoại lệ được phép.</summary>
     public static readonly IReadOnlyList<string> LockedStatuses =
@@ -48,7 +54,7 @@ public static class TrangThaiDeTai
     ];
 
     /// <summary>Trạng thái kết thúc: không còn bước tiếp theo.</summary>
-    public static readonly IReadOnlyList<string> TerminalStatuses = [BiTuChoi, DeCuongKhongDat, Rut];
+    public static readonly IReadOnlyList<string> TerminalStatuses = [BiTuChoi, DeCuongKhongDat, Rut, KhongDatNghiemThu, HoanTat, LuuTru];
 
     /// <summary>Trạng thái đã khóa nhóm và GVHD (sau Khoa duyệt), chưa kết thúc.</summary>
     public static bool IsLocked(string? status) => status is not null && LockedStatuses.Contains(status);

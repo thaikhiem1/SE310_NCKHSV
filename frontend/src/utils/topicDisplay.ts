@@ -19,6 +19,10 @@ const STATUS: Record<string, StatusInfo> = {
   ChoXacNhanThucHien: { label: 'Đề cương đạt, chờ xác nhận thực hiện', short: 'Chờ xác nhận', hint: 'Đề cương đạt, chờ chủ nhiệm và GVHD xác nhận thực hiện.', tone: 'success' },
   DangThucHien: { label: 'Đang thực hiện', short: 'Đang thực hiện', hint: 'Đề tài đang được thực hiện.', tone: 'success' },
   DuDieuKienBaoVe: { label: 'Đủ điều kiện bảo vệ', short: 'Đủ điều kiện BV', hint: 'Khoa đã xác nhận đề tài đủ điều kiện, chờ xếp lịch và bảo vệ.', tone: 'info' },
+  ChoNopHoSoLuuTru: { label: 'Chờ nộp hồ sơ lưu trữ', short: 'Chờ hồ sơ', hint: 'Chủ nhiệm nộp hồ sơ và sản phẩm đầu ra.', tone: 'warning' },
+  ChoNghiemThu: { label: 'Chờ nghiệm thu', short: 'Chờ nghiệm thu', hint: 'Khoa đã kiểm tra hồ sơ.', tone: 'warning' },
+  NghiemThuDat: { label: 'Nghiệm thu đạt', short: 'Nghiệm thu đạt', hint: 'Chờ xác nhận hoàn tất.', tone: 'success' },
+  KhongDatNghiemThu: { label: 'Không đạt nghiệm thu', short: 'Không đạt NT', hint: 'Đề tài kết thúc, không cấp chứng nhận.', tone: 'danger' },
   HoanTat: { label: 'Hoàn tất', short: 'Hoàn tất', hint: 'Đề tài đã bảo vệ, nghiệm thu và hoàn tất.', tone: 'success' },
   LuuTru: { label: 'Đã lưu trữ', short: 'Đã lưu trữ', hint: 'Hồ sơ đề tài đã được lưu trữ.', tone: 'neutral' },
   DeCuongKhongDat: { label: 'Đề cương không đạt', short: 'Không đạt', hint: 'Đề cương không đạt, đề tài kết thúc.', tone: 'danger' },
@@ -32,7 +36,7 @@ export const LOCKED_STATUSES = [
   'ChoNopDeCuong', 'ChoGVHDKiemTra', 'DeCuongCanSua', 'ChoPhanCongGVPB', 'ChoPhanBien',
   'ChoKhoaXacNhanDeCuong', 'ChoXacNhanThucHien', 'DangThucHien',
 ] as const
-export const TERMINAL_STATUSES = ['BiTuChoi', 'DeCuongKhongDat', 'Rut', 'DaHuy'] as const
+export const TERMINAL_STATUSES = ['BiTuChoi', 'DeCuongKhongDat', 'Rut', 'DaHuy', 'KhongDatNghiemThu', 'HoanTat', 'LuuTru'] as const
 
 export const isLockedStatus = (status: string | null | undefined) =>
   (LOCKED_STATUSES as readonly string[]).includes(status ?? '')

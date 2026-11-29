@@ -1,3 +1,5 @@
+import CompletionWorkflowPage from '../pages/operations/CompletionWorkflowPage'
+import RegistrationBansPanel from '../pages/operations/RegistrationBansPanel'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import {
   adminNavItems,
@@ -88,7 +90,7 @@ export default function AppRoutes() {
           '/admin/round-config': <RegistrationConfigurationSelectionPage />,
           '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
           '/admin/notification-config': null,
-          '/admin/archive': <ArchiveLookupPage />,
+          '/admin/archive': <div className="space-y-5"><ArchiveLookupPage /><RegistrationBansPanel mode="admin"/></div>,
         })}
         <Route path="round-config/:id" element={<RegistrationConfigurationPage />} />
         <Route path="rounds/:id/configuration" element={<LegacyRegistrationConfigurationRedirect />} />
@@ -109,7 +111,7 @@ export default function AppRoutes() {
           '/khoa/dashboard': <RoleDashboardPage />,
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
-          '/khoa/approvals/registration-restrictions': <FacultyExceptionApprovalPage />,
+          '/khoa/approvals/registration-restrictions': <div className="space-y-5"><FacultyExceptionApprovalPage /><RegistrationBansPanel mode="faculty"/></div>,
           '/khoa/approvals/reviewer-assignment': <OutlineAssignmentPage />,
           '/khoa/approvals/outline-results': <OutlineResultPage />,
           '/khoa/progress/progress-midterm': <KanbanProgressPage />,
@@ -122,6 +124,7 @@ export default function AppRoutes() {
           '/khoa/defense/scheduling': <FacultyDefensePage mode="scheduling" />,
           '/khoa/defense/schedule-exceptions': <FacultyDefensePage mode="exceptions" />,
           '/khoa/archive-acceptance': <FacultyAcceptancePage />,
+          '/khoa/archive': <ArchiveLookupPage />,
         })}
         <Route path="round-config/view/:id" element={<RegistrationConfigurationPage viewOnly />} />
       </Route>
@@ -144,10 +147,12 @@ export default function AppRoutes() {
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
           '/giangvien/supervisor/progress': <TeamProgressPage />,
           '/giangvien/supervisor/midterm-approval': <MidtermApprovalPage />,
+          '/giangvien/supervisor/output-confirmation': <CompletionWorkflowPage mode="supervisor" />,
           '/giangvien/council/council-scoring': <LecturerCouncilPage mode="scoring" />,
           '/giangvien/council/council-finalize': <LecturerCouncilPage mode="finalize" />,
           '/giangvien/council/defense-minutes': <LecturerCouncilPage mode="minutes" />,
           '/giangvien/availability-schedule': <LecturerAvailabilityPage />,
+          '/giangvien/archive': <ArchiveLookupPage />,
         })}
       </Route>
 
@@ -172,6 +177,7 @@ export default function AppRoutes() {
           '/sinhvien/reports/midterm-report': <MidtermReportPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
           '/sinhvien/archive-outputs': <StudentArchiveOutputsPage />,
+          '/sinhvien/archive': <ArchiveLookupPage />,
         })}
       </Route>
 
