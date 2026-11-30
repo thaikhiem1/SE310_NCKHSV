@@ -36,6 +36,7 @@ export const completionService = {
   saveArchiveIndex: async (id: number, linhVuc: string, tuKhoa: string, lyDo: string) => { await api.put(`${root}/archive-index/${id}`, { linhVuc, tuKhoa, lyDo }) },
   deleteArchiveIndex: async (id: number, lyDo: string) => { await api.delete(`${root}/archive-index/${id}`, { params: { lyDo } }) },
   topics: async (roundId?: number) => (await api.get<CompletionTopic[]>(`${root}/topics`, { params: { roundId } })).data,
+  archiveDetail: async (id: number) => (await api.get<CompletionDetail>(`${root}/archive/${id}/detail`)).data,
   detail: async (id: number) => (await api.get<CompletionDetail>(`${root}/topics/${id}`)).data,
   submit: async (id: number, form: FormData) => { await api.post(`${root}/topics/${id}/submit`, form, { headers: { 'Content-Type': 'multipart/form-data' } }) },
   decide: async (id: number, action: 'supervisor-review' | 'faculty-review' | 'accept' | 'return-for-supplement' | 'fail-overdue', maHoSo: number, chapNhan: boolean, lyDo: string) => { await api.post(`${root}/topics/${id}/${action}`, { maHoSo, chapNhan, lyDo }) },

@@ -35,14 +35,7 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
     {
         var v = value?.Trim() ?? ""; Require(v.Length > 0 && v.Length <= max, $"{label} bắt buộc, tối đa {max} ký tự.", 422); return v;
     }
-    private IQueryable<DeTai> Visible(int actor, VaiTroHeThong role) => role switch
-    {
-        VaiTroHeThong.Khoa or VaiTroHeThong.Admin => db.DeTais,
-        VaiTroHeThong.SinhVien => db.DeTais.Where(t => db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa &&
-            g.ThanhVienNhoms.Any(m => m.MaSinhVien == actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao))),
-        _ => db.DeTais.Where(t => t.VaiTroGiangViens.Any(v => v.MaGiangVien == actor && (v.NgayKetThuc == null || t.DaLuuTru)) ||
-            t.LichBaoVes.Any(l => db.ThanhVienHoiDongs.Any(m => m.MaHoiDong == l.MaHoiDong && m.MaGiangVien == actor)))
-    };
+    private IQueryable<DeTai> Visible(int actor, VaiTroHeThong role) => CompletionPolicy.VisibleTopics(db, db.DeTais, actor, role);
     private async Task<DeTai> Topic(int id, int actor, VaiTroHeThong role, CancellationToken ct) =>
         await Visible(actor, role).SingleOrDefaultAsync(t => t.MaDeTai == id, ct) ?? throw Problem(404, "Không tìm thấy đề tài hoặc bạn không có quyền truy cập.");
     private Task<HoSoLuuTru?> Latest(int id, CancellationToken ct) => db.HoSoLuuTrus.Where(h => h.MaDeTai == id).OrderByDescending(h => h.LanNop).FirstOrDefaultAsync(ct);
@@ -132,6 +125,12 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
         var query = Visible(actor, role); if (round.HasValue) query = query.Where(t => t.MaDot == round.Value);
         return await query.OrderByDescending(t => t.NgayCapNhat).Select(t => new { t.MaDeTai, t.MaDot, t.TenDeTai, t.TrangThai, t.DaLuuTru }).ToListAsync(ct);
     }
+    public async Task<object> ArchiveDetail(int id, int actor, VaiTroHeThong role, CancellationToken ct)
+    {
+        Require(role is VaiTroHeThong.GiangVien or VaiTroHeThong.Khoa or VaiTroHeThong.Admin, "Sinh viên chỉ được tra cứu metadata trong kho lưu trữ.", 403);
+        Require(await CompletionPolicy.ArchiveTopics(Visible(actor, role)).AnyAsync(t => t.MaDeTai == id, ct), "Không tìm thấy hồ sơ lưu trữ hoặc bạn không có quyền truy cập.", 404);
+        return await Detail(id, actor, role, ct);
+    }
     public async Task<object> Detail(int id, int actor, VaiTroHeThong role, CancellationToken ct)
     {
         var t = await Topic(id, actor, role, ct);
@@ -143,7 +142,7 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
         var history = restricted ? null : await db.HoSoLuuTrus.Where(x => x.MaDeTai == id).OrderByDescending(x => x.LanNop).Select(x => new { x.MaHoSo, x.LanNop, x.TrangThai, x.HanNop, x.HanNopMoi, x.SoLanGiaHan, x.TomTatKetQua, x.GhiChu, x.NgayXacNhanGVHD, x.NgayKiemTraKhoa, x.NgayTao,
             taiLieu = x.ChiTietHoSos.Where(d => d.LoaiHoSo != "KhaiBaoSanPham").Select(d => new { d.MaTaiLieu, d.LoaiHoSo, d.TrangThaiKiemTra, d.TaiLieu.PhienBan, d.TaiLieu.NgayNop, snapshot = d.TaiLieu.Snapshot }).ToList(),
             sanPham = db.SanPhamDauRas.Where(p => p.MaDeTai == id && x.ChiTietHoSos.Any(d => d.MaTaiLieu == p.MaTaiLieu)).Select(p => new { p.MaSanPham, p.TenSanPham, p.LoaiSanPham, p.MoTa, p.MaTaiLieu, p.NgayKhaiBao, minhChung = p.TaiLieu == null ? null : p.TaiLieu.GhiChu }).ToList() }).ToListAsync(ct);
-        var acceptance = await db.NghiemThus.Where(n => n.MaDeTai == id).Select(n => new { n.MaNghiemThu, ketQua = n.KetQua.ToString(), n.LyDoKhongDat, n.NhanXet, n.NgayChot, maBienBan = restricted ? null : n.MaBienBan }).ToListAsync(ct);
+        var acceptance = await db.NghiemThus.Where(n => n.MaDeTai == id).Select(n => new { n.MaNghiemThu, ketQua = n.KetQua.ToString(), LyDoKhongDat = restricted ? null : n.LyDoKhongDat, NhanXet = restricted ? null : n.NhanXet, n.NgayChot, maBienBan = restricted ? null : n.MaBienBan }).ToListAsync(ct);
         var certificates = restricted ? null : await db.ChungNhans.Where(n => n.MaDeTai == id && (n.TrangThai == "DaCap" || n.TrangThai == "CapLai")).Select(n => new { n.SoHieu, n.NgayCap, n.MaTaiLieu }).ToListAsync(ct);
         var documents = restricted || (h == null && !t.DaLuuTru && role is not (VaiTroHeThong.Khoa or VaiTroHeThong.Admin)) ? null : await db.TaiLieus.Where(d => d.MaDeTai == id && d.LoaiTaiLieu != "KhongGianTaiLieu").Select(d => new { d.MaTaiLieu, d.LoaiTaiLieu, d.PhienBan, d.NgayNop }).ToListAsync(ct);
         var missing = h != null && c != null && !restricted ? await Missing(h, c, ct) : Array.Empty<string>();
@@ -163,7 +162,7 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
             var audit = await db.NhatKyHeThongs.Where(x => x.MaDeTai == id).OrderByDescending(x => x.ThoiGian).Select(x => new { x.MaNhatKy, x.MaNguoiDung, x.HanhDong, x.LyDo, x.GiaTriCu, x.GiaTriMoi, x.ThoiGian }).ToListAsync(ct);
             archiveInfo = new { members, lecturers, scores, assessmentScores, rubricScores, defenses, appeals, revisions, reviews, audit };
         }
-        return new { t.MaDeTai, t.TenDeTai, t.TrangThai, t.DaLuuTru, required = c == null ? Array.Empty<string>() : Required(c), history, acceptance, certificates, documents, missing, archiveInfo, score = (role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin) || gate.Score?.NgayCongBo != null ? gate.Score?.DiemTong : null,
+        return new { t.MaDeTai, t.TenDeTai, t.TrangThai, t.DaLuuTru, required = c == null || restricted ? Array.Empty<string>() : Required(c), history, acceptance, certificates, documents, missing, archiveInfo, score = (role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin) || gate.Score?.NgayCongBo != null ? gate.Score?.DiemTong : null,
             gate = new { finalResult = gate.Score?.NgayCongBo != null || (role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin) ? gate.Score?.KetQuaCuoi : null, scoreLocked = CompletionPolicy.ScoreLocked(gate.Score, gate.Defense), appealPending = gate.Pending, appealDeadline = gate.Appeal, correctionPending = CompletionPolicy.CorrectionPending(gate.Defense) },
             actions = new { submit = leader && open && h != null && CompletionPolicy.CanSubmit(h, Now) && t.TrangThai == TrangThaiDeTai.ChoNopHoSoLuuTru,
                 supervisor = supervisor && open && h?.TrangThai == "DaNop" && t.TrangThai == TrangThaiDeTai.ChoNopHoSoLuuTru,

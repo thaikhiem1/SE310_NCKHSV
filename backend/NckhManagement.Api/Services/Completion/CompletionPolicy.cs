@@ -1,12 +1,27 @@
 using NckhManagement.Api.Models.Entities;
+using NckhManagement.Api.Data;
 using NckhManagement.Api.Models.Enums;
 
 namespace NckhManagement.Api.Services.Completion;
 
 public static class CompletionPolicy
 {
+    // Metadata is searchable by every authenticated role. Full dossier access is a separate rule.
     public static IQueryable<DeTai> ArchiveTopics(IQueryable<DeTai> topics) => topics.Where(t => t.DaLuuTru && !t.DaHuy &&
-        (t.TrangThai == TrangThaiDeTai.HoanTat || t.TrangThai == TrangThaiDeTai.LuuTru || t.TrangThai == TrangThaiDeTai.BiTuChoi || t.TrangThai == TrangThaiDeTai.Rut || t.TrangThai == TrangThaiDeTai.DeCuongKhongDat));
+        (t.TrangThai == TrangThaiDeTai.BiTuChoi || t.TrangThai == TrangThaiDeTai.Rut || t.TrangThai == TrangThaiDeTai.DeCuongKhongDat ||
+         ((t.TrangThai == TrangThaiDeTai.HoanTat || t.TrangThai == TrangThaiDeTai.LuuTru) &&
+          t.NghiemThus.Any(n => n.KetQua == KetQuaNghiemThu.Dat && n.NgayChot != null))));
+
+    public static IQueryable<DeTai> VisibleTopics(AppDbContext db, IQueryable<DeTai> topics, int actor, VaiTroHeThong role) => role switch
+    {
+        VaiTroHeThong.Khoa or VaiTroHeThong.Admin => topics,
+        VaiTroHeThong.SinhVien => topics.Where(t => db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa &&
+            g.ThanhVienNhoms.Any(m => m.MaSinhVien == actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao))),
+        VaiTroHeThong.GiangVien => topics.Where(t => t.TrangThai != TrangThaiDeTai.KhongDatNghiemThu &&
+            (t.VaiTroGiangViens.Any(v => v.MaGiangVien == actor && (v.NgayKetThuc == null || t.DaLuuTru)) ||
+             t.LichBaoVes.Any(l => db.ThanhVienHoiDongs.Any(m => m.MaHoiDong == l.MaHoiDong && m.MaGiangVien == actor)))),
+        _ => topics.Where(t => false)
+    };
     public static bool ScoreLocked(TongHopDiem? score, LichBaoVe? defense) =>
         score is { NgayCongBo: not null, DiemTong: not null, DiemGVHD: not null, DiemGVPB: not null, DiemHoiDong: not null, TrangThai: "DaCongBo" or "DaDieuChinh" }
         && defense is { NgayChotDiem: not null } && score.LanBaoVe == defense.LanBaoVe;

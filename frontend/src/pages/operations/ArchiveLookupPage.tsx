@@ -43,7 +43,6 @@ export default function ArchiveLookupPage() {
   }, [round, search, areaFilter, page, requestKey])
   return <div className="space-y-5"><PageTitle title="Kho lưu trữ & tra cứu" description="UC-46 · Tra cứu metadata đề tài lưu trữ."
     busy={loading} onRefresh={() => setRefresh(x => x + 1)}/>
-    <Callout>Kho hiển thị đề tài hoàn tất/lưu trữ và các đề tài kết thúc trước nghiệm thu có nhãn trạng thái. Không đưa đề tài không đạt nghiệm thu vào kho. Sinh viên/GV xem metadata; người liên quan xem hồ sơ theo quyền. Khoa/Admin có thể xem chi tiết chỉ đọc và tải bộ hồ sơ.</Callout>
     <div className="grid gap-3 sm:grid-cols-2"><Metric label="Đề tài trong bộ lọc" value={result?.total ?? '—'}/>
       <Metric label="Trang kết quả" value={page}/></div>
     <form className={`${card} flex flex-wrap items-end gap-3`} onSubmit={e => { e.preventDefault(); setSearch(keyword); setAreaFilter(area); setPage(1); setSelected(0); setError(''); setRefresh(x => x + 1) }}>

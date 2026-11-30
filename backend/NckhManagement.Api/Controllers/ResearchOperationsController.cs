@@ -132,15 +132,13 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
         }
         var total = await query.CountAsync(ct);
         var actor = Actor; var role = Role;
-        var privileged = role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin;
-        var lecturer = role == VaiTroHeThong.GiangVien;
+        var visibleIds = CompletionPolicy.VisibleTopics(db, db.DeTais.AsNoTracking(), actor, role).Select(t => t.MaDeTai);
         var items = await query.OrderByDescending(d => d.NgayLuuTru).ThenByDescending(d => d.MaDeTai)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(d => new { d.MaDeTai, d.MaDot, d.TenDeTai, d.TrangThai, d.NgayLuuTru, tenDot = d.DotDangKy.TenDot,
                 linhVuc = db.ChiMucLuuTrus.Where(x => x.MaDeTai == d.MaDeTai).Select(x => x.LinhVuc).FirstOrDefault(),
                 tuKhoa = db.ChiMucLuuTrus.Where(x => x.MaDeTai == d.MaDeTai).Select(x => x.TuKhoa).FirstOrDefault(),
-                canViewDetail = privileged || (lecturer && (d.VaiTroGiangViens.Any(v => v.MaGiangVien == actor) || d.LichBaoVes.Any(l => db.ThanhVienHoiDongs.Any(m => m.MaHoiDong == l.MaHoiDong && m.MaGiangVien == actor)))) ||
-                    (role == VaiTroHeThong.SinhVien && db.NhomSinhViens.Any(g => g.MaDeTai == d.MaDeTai && !g.DaXoa && g.ThanhVienNhoms.Any(m => m.MaSinhVien == actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao))),
+                canViewDetail = role != VaiTroHeThong.SinhVien && visibleIds.Contains(d.MaDeTai),
                 soTaiLieu = db.TaiLieus.Count(t => t.MaDeTai == d.MaDeTai && t.LoaiTaiLieu != "KhongGianTaiLieu") })
             .ToListAsync(ct);
         // Chỉ public metadata, không lộ đường dẫn lưu trữ, điểm hoặc tài liệu nội bộ.

@@ -14,6 +14,9 @@ public sealed class CompletionController(CompletionService service, IFileStorage
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     [HttpGet("topics")]
     public Task<IActionResult> List([FromQuery] int? roundId, CancellationToken ct) => Run(async () => Ok(await service.List(Actor, Role, roundId, ct)));
+    [HttpGet("archive/{id:int}/detail")]
+    [Authorize(Roles = "GiangVien,Khoa,Admin")]
+    public Task<IActionResult> ArchiveDetail(int id, CancellationToken ct) => Run(async () => Ok(await service.ArchiveDetail(id, Actor, Role, ct)));
     [HttpGet("topics/{id:int}")]
     public Task<IActionResult> Detail(int id, CancellationToken ct) => Run(async () => Ok(await service.Detail(id, Actor, Role, ct)));
     [HttpPost("topics/{id:int}/submit")]

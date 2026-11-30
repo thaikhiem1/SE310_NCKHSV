@@ -94,13 +94,13 @@ export default function CompletionWorkflowPage({ mode, initialTopic }: { mode: M
   useEffect(() => {
     if (!selected || listLoading) return
     let active = true
-    void completionService.detail(selected).then(data => {
+    void (initialTopic ? completionService.archiveDetail(selected) : completionService.detail(selected)).then(data => {
       if (active) setLoaded({ key: requestKey, data, error: '' })
     }).catch(e => {
       if (active) setLoaded({ key: requestKey, data: null, error: getErrorMessage(e) })
     })
     return () => { active = false }
-  }, [selected, requestKey, listLoading])
+  }, [selected, requestKey, listLoading, initialTopic])
   const resetSelection = () => { setReason(''); setNewDeadline(''); setError(''); setNotice(''); setSelectionVersion(v => v + 1) }
   const refresh = () => { resetSelection(); setVersion(v => v + 1) }
   const act = async (fn: () => Promise<void>, message: string) => {

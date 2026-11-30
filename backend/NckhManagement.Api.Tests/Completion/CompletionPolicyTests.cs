@@ -44,8 +44,18 @@ public sealed class CompletionPolicyTests
         Assert.True(CompletionPolicy.MatchesFileSignature(".zip", new byte[] { 0x50, 0x4b, 0x03, 0x04 }));
         Assert.False(CompletionPolicy.MatchesFileSignature(".txt", new byte[] { 0, 1, 2 }));
     }
+    [Fact] public void ArchiveIncludesEarlyTerminalButRequiresLockedPassForCompleted() {
+        var rows = new[] {
+            new DeTai { MaDeTai = 1, DaLuuTru = true, TrangThai = TrangThaiDeTai.BiTuChoi },
+            new DeTai { MaDeTai = 2, DaLuuTru = true, TrangThai = TrangThaiDeTai.Rut },
+            new DeTai { MaDeTai = 3, DaLuuTru = true, TrangThai = TrangThaiDeTai.DeCuongKhongDat },
+            new DeTai { MaDeTai = 4, DaLuuTru = true, TrangThai = TrangThaiDeTai.LuuTru },
+            new DeTai { MaDeTai = 5, DaLuuTru = true, TrangThai = TrangThaiDeTai.HoanTat, NghiemThus = new List<NghiemThu> { new() { KetQua = KetQuaNghiemThu.Dat } } }
+        };
+        Assert.Equal(new[] { 1, 2, 3 }, CompletionPolicy.ArchiveTopics(rows.AsQueryable()).Select(x => x.MaDeTai).ToArray());
+    }
     [Fact] public void ArchiveExcludesFailedAcceptanceEvenIfFlagIncorrectlySet() {
-        var rows = new[] { new DeTai { MaDeTai = 1, DaLuuTru = true, TrangThai = TrangThaiDeTai.LuuTru }, new DeTai { MaDeTai = 2, DaLuuTru = true, TrangThai = TrangThaiDeTai.KhongDatNghiemThu }, new DeTai { MaDeTai = 3, DaLuuTru = true, DaHuy = true, TrangThai = TrangThaiDeTai.LuuTru }, new DeTai { MaDeTai = 4, DaLuuTru = false, TrangThai = TrangThaiDeTai.NghiemThuDat } };
+        var rows = new[] { new DeTai { MaDeTai = 1, DaLuuTru = true, TrangThai = TrangThaiDeTai.LuuTru, NghiemThus = new List<NghiemThu> { new() { KetQua = KetQuaNghiemThu.Dat, NgayChot = Now } } }, new DeTai { MaDeTai = 2, DaLuuTru = true, TrangThai = TrangThaiDeTai.KhongDatNghiemThu }, new DeTai { MaDeTai = 3, DaLuuTru = true, DaHuy = true, TrangThai = TrangThaiDeTai.LuuTru }, new DeTai { MaDeTai = 4, DaLuuTru = false, TrangThai = TrangThaiDeTai.NghiemThuDat } };
         Assert.Equal(new[] { 1 }, CompletionPolicy.ArchiveTopics(rows.AsQueryable()).Select(x => x.MaDeTai).ToArray());
     }
 }
