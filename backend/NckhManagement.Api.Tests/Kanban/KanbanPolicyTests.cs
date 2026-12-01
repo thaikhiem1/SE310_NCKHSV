@@ -121,11 +121,31 @@ public sealed class KanbanPolicyTests
         Assert.True(KanbanPolicy.CheckMove(KanbanRole.Leader, true, "CanLam", "ChoDuyet", allowSkip: true, null).Allowed);
 
     [Fact]
-    public void StudentsCanNeverMoveToDoneEvenWhenSkippingIsAllowed()
+    public void LeaderApprovesPendingTasksButMembersNever()
     {
-        Assert.False(KanbanPolicy.CheckMove(KanbanRole.Leader, true, "ChoDuyet", "HoanThanh", true, null).Allowed);
+        // CNĐT nghiệm thu task của nhóm (UC-22); thành viên không tự duyệt.
+        Assert.True(KanbanPolicy.CheckMove(KanbanRole.Leader, false, "ChoDuyet", "HoanThanh", false, null).Allowed);
+        Assert.True(KanbanPolicy.CheckMove(KanbanRole.Leader, true, "ChoDuyet", "HoanThanh", false, null).Allowed);
         Assert.False(KanbanPolicy.CheckMove(KanbanRole.Member, true, "ChoDuyet", "HoanThanh", true, null).Allowed);
         Assert.False(KanbanPolicy.CheckMove(KanbanRole.Leader, true, "HoanThanh", "DangLam", true, null).Allowed);
+    }
+
+    [Theory]
+    [InlineData("CanLam")]
+    [InlineData("DangLam")]
+    public void DoneIsReachableOnlyFromReviewEvenWhenSkippingIsAllowed(string from) =>
+        Assert.False(KanbanPolicy.CheckMove(KanbanRole.Leader, true, from, "HoanThanh", allowSkip: true, null).Allowed);
+
+    [Fact]
+    public void FacultyCommentsButNeverMovesTasks()
+    {
+        Assert.True(KanbanPolicy.CanComment(KanbanRole.Faculty));
+        Assert.False(KanbanPolicy.CanComment(KanbanRole.None));
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Faculty, false, "ChoDuyet", "HoanThanh", false, null).Status);
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Faculty, false, "CanLam", "DangLam", false, null).Status);
+        Assert.False(KanbanPolicy.CanEditTask(KanbanRole.Faculty, true));
+        Assert.False(KanbanPolicy.CanCreateTask(KanbanRole.Faculty));
+        Assert.False(KanbanPolicy.CanDeleteTask(KanbanRole.Faculty, true, "CanLam").Allowed);
     }
 
     [Fact]
@@ -175,7 +195,7 @@ public sealed class KanbanPolicyTests
     public void PermissionDenialsAreForbiddenAndStateDenialsAreConflicts()
     {
         Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Member, false, "CanLam", "DangLam", false, null).Status);
-        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Leader, true, "ChoDuyet", "HoanThanh", false, null).Status);
+        Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Member, true, "ChoDuyet", "HoanThanh", false, null).Status);
         Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.None, true, "CanLam", "DangLam", false, null).Status);
         Assert.Equal(403, KanbanPolicy.CheckMove(KanbanRole.Supervisor, false, "CanLam", "DangLam", false, null).Status);
         Assert.Equal(422, KanbanPolicy.CheckMove(KanbanRole.Supervisor, false, "ChoDuyet", "DangLam", false, " ").Status);
@@ -192,4 +212,66 @@ public sealed class KanbanPolicyTests
     [InlineData(4, 4, 100)]
     public void ProgressIsPercentOfDoneTasks(int done, int total, int expected) =>
         Assert.Equal(expected, KanbanPolicy.Progress(done, total));
+
+    // ----- Khung đợt và bảng chỉ đọc -----
+
+    [Fact]
+    public void PhaseMustFitInsideTheRound()
+    {
+        var s = new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero);
+        var e = s.AddMonths(4);
+        Assert.True(KanbanPolicy.PhaseFitsRound(s, e, s, e));
+        Assert.True(KanbanPolicy.PhaseFitsRound(s.AddDays(7), s.AddDays(21), s, e));
+        Assert.False(KanbanPolicy.PhaseFitsRound(s.AddDays(-1), s.AddDays(10), s, e));
+        Assert.False(KanbanPolicy.PhaseFitsRound(s.AddDays(10), e.AddDays(1), s, e));
+    }
+
+    [Theory]
+    [InlineData("DangThucHien", false, true)]
+    [InlineData("ChoChamBaoCaoCuoiKy", false, true)]
+    [InlineData("LuuTru", false, true)]
+    [InlineData("ChoXacNhanThucHien", false, false)]
+    [InlineData("DangThucHien", true, false)]
+    public void BoardStaysVisibleAfterExecutionStarts(string status, bool cancelled, bool expected) =>
+        Assert.Equal(expected, KanbanPolicy.BoardIsVisible(status, cancelled));
+
+    [Fact]
+    public void ClosedReasonExplainsReadOnlyBoard()
+    {
+        Assert.Null(KanbanPolicy.ClosedReason("DangThucHien", false));
+        Assert.Contains("chỉ còn xem", KanbanPolicy.ClosedReason("ChoChamBaoCaoCuoiKy", false));
+        Assert.Contains("hủy", KanbanPolicy.ClosedReason("DangThucHien", true));
+        Assert.Contains("bắt đầu thực hiện", KanbanPolicy.ClosedReason("ChoXacNhanThucHien", false));
+    }
+
+    // ----- Nhắc hạn và kết thúc sprint -----
+
+    [Fact]
+    public void TaskReminderFlagsDueSoonAndOverdueOnlyForUnfinishedTasks()
+    {
+        var now = new DateTimeOffset(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
+        Assert.Equal(KanbanReminder.None, KanbanPolicy.TaskReminder(now, null, "DangLam"));
+        Assert.Equal(KanbanReminder.None, KanbanPolicy.TaskReminder(now, now.AddDays(3), "DangLam"));
+        Assert.Equal(KanbanReminder.DueSoon, KanbanPolicy.TaskReminder(now, now.AddHours(20), "CanLam"));
+        Assert.Equal(KanbanReminder.DueSoon, KanbanPolicy.TaskReminder(now, now.AddHours(24), "ChoDuyet"));
+        Assert.Equal(KanbanReminder.Overdue, KanbanPolicy.TaskReminder(now, now.AddMinutes(-1), "DangLam"));
+        Assert.Equal(KanbanReminder.None, KanbanPolicy.TaskReminder(now, now.AddDays(-2), "HoanThanh"));
+    }
+
+    [Fact]
+    public void SprintIsOverdueOnlyWhileStillRunningPastItsEnd()
+    {
+        var now = new DateTimeOffset(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
+        Assert.True(KanbanPolicy.SprintOverdue(now, "DangChay", now.AddDays(-1)));
+        Assert.False(KanbanPolicy.SprintOverdue(now, "DangChay", now.AddDays(1)));
+        Assert.False(KanbanPolicy.SprintOverdue(now, "DaKetThuc", now.AddDays(-1)));
+    }
+
+    [Theory]
+    [InlineData(1, 2, "ChuaBatDau", true)]
+    [InlineData(1, 2, "DangChay", true)]
+    [InlineData(1, 2, "DaKetThuc", false)]
+    [InlineData(1, 1, "ChuaBatDau", false)]
+    public void UnfinishedTasksCarryOverOnlyToAnotherActiveSprint(int source, int target, string status, bool expected) =>
+        Assert.Equal(expected, KanbanPolicy.CanCarryOverTo(source, target, status).Allowed);
 }
