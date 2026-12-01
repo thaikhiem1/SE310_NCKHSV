@@ -6,7 +6,7 @@ import {
 } from '../../services/kanbanService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
-import { PhaseDialog, ReasonDialog, TaskDialog } from './KanbanForms'
+import { EndSprintDialog, PhaseDialog, ReasonDialog, TaskDialog } from './KanbanForms'
 import TaskDrawer from './TaskDrawer'
 
 type Scope = { kind: 'sprint' | 'milestone' | 'loose' | 'all'; id: number }
@@ -56,7 +56,10 @@ function Bar({ percent, thick = false }: { percent: number; thick?: boolean }) {
   )
 }
 
-/** Bảng Kanban của một đề tài. Dùng cho sinh viên (kéo thả, tạo task) và GVHD (duyệt, quản lý milestone). */
+/**
+ * Bảng Kanban của một đề tài. Dùng cho sinh viên (kéo thả, tạo task, chủ nhiệm duyệt hoàn thành), GVHD (duyệt hoặc trả về,
+ * quản lý milestone) và Khoa (xem, bình luận). Đề tài đã qua giai đoạn thực hiện thì bảng chỉ còn xem.
+ */
 export default function KanbanBoard({ topicId, onChanged }: { topicId: number; onChanged?: () => void }) {
   const { user } = useAuthSession()
   const myId = user?.userId ?? 0
@@ -70,6 +73,7 @@ export default function KanbanBoard({ topicId, onChanged }: { topicId: number; o
   const [taskDialog, setTaskDialog] = useState<{ task: KanbanTask | null; sprintId: number | null } | null>(null)
   const [phaseDialog, setPhaseDialog] = useState<{ kind: 'milestone' | 'sprint'; initial: KanbanMilestone | KanbanSprint | null; parent: number | null } | null>(null)
   const [returning, setReturning] = useState<KanbanTask | null>(null)
+  const [endingSprint, setEndingSprint] = useState<KanbanSprint | null>(null)
 
   const apply = useCallback((next: Board) => { setBoard(next); onChanged?.() }, [onChanged])
 
@@ -106,7 +110,9 @@ export default function KanbanBoard({ topicId, onChanged }: { topicId: number; o
   const sprintMap = useMemo(() => new Map((board?.sprints ?? []).map(s => [s.maGiaiDoan, s])), [board])
 
   if (loading || !board) return <div className="space-y-3" aria-busy="true">{[1, 2].map(i => <div key={i} className="h-32 animate-pulse rounded-2xl bg-slate-200" />)}</div>
-  if (!board.bangMo) return <div className="rounded-2xl border border-slate-300 bg-white p-6 text-center text-base text-slate-700 shadow-sm">{board.lyDoDong ?? 'Bảng Kanban chưa mở.'}</div>
+  // Chưa từng mở (đề tài chưa thực hiện) thì chỉ báo lý do; đã có dữ liệu thì vẫn hiện bảng ở chế độ chỉ xem.
+  const hasData = board.sprints.length > 0 || board.milestones.length > 0
+  if (!board.bangMo && !hasData) return <div className="rounded-2xl border border-slate-300 bg-white p-6 text-center text-base text-slate-700 shadow-sm">{board.lyDoDong ?? 'Bảng Kanban chưa mở.'}</div>
 
   const currentSprint = scope?.kind === 'sprint' ? sprintMap.get(scope.id) ?? null : null
   const currentMilestone = scope?.kind === 'milestone' ? board.milestones.find(m => m.maGiaiDoan === scope.id) ?? null : null
@@ -271,7 +277,7 @@ export default function KanbanBoard({ topicId, onChanged }: { topicId: number; o
           )}
           {board.coTheQuanLySprint && currentSprint?.trangThai === 'DangChay' && (
             <button className="rounded-lg border border-amber-400 bg-amber-100 px-4 py-2.5 text-base font-semibold text-amber-900 hover:bg-amber-200" disabled={busy}
-              onClick={() => void confirmThen(`Kết thúc sprint "${currentSprint.ten}"? Sprint đã kết thúc không sửa được nữa.`, 'Kết thúc', () => kanbanService.endSprint(currentSprint.maGiaiDoan), 'Đã kết thúc sprint.')}>■ Kết thúc sprint</button>
+              onClick={() => setEndingSprint(currentSprint)}>■ Kết thúc sprint</button>
           )}
           {board.coTheQuanLySprint && currentSprint && currentSprint.trangThai !== 'DaKetThuc' && (
             <button className={secondary} onClick={() => setPhaseDialog({ kind: 'sprint', initial: currentSprint, parent: null })}>Sửa</button>
@@ -374,6 +380,11 @@ export default function KanbanBoard({ topicId, onChanged }: { topicId: number; o
     <div className="grid items-start gap-5 xl:grid-cols-[20rem_minmax(0,1fr)]">
       {roadmap}
       <div className="min-w-0 space-y-4">
+        {!board.bangMo && (
+          <p role="status" className="rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-base text-slate-800">
+            <strong>Chỉ xem.</strong> {board.lyDoDong}
+          </p>
+        )}
         {header}
         {board.sprints.length === 0 && (
           <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-6 text-center text-base text-slate-700">
@@ -411,6 +422,14 @@ export default function KanbanBoard({ topicId, onChanged }: { topicId: number; o
             }
             toast.success('Đã lưu.')
           }} />
+      )}
+
+      {endingSprint && (
+        <EndSprintDialog open sprint={endingSprint}
+          unfinished={board.tasks.filter(t => t.maSprint === endingSprint.maGiaiDoan && t.trangThai !== 'HoanThanh').length}
+          candidates={board.sprints.filter(s => s.maGiaiDoan !== endingSprint.maGiaiDoan && s.trangThai !== 'DaKetThuc')}
+          onClose={() => setEndingSprint(null)}
+          onSubmit={async next => { apply(await kanbanService.endSprint(endingSprint.maGiaiDoan, next)); toast.success('Đã kết thúc sprint.') }} />
       )}
 
       {returning && (
