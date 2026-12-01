@@ -40,6 +40,9 @@ public sealed record TaskRequest(string? TieuDe, string? MoTa, int? MaNguoiNhan,
 
 public sealed record MoveTaskRequest(string? TrangThai, string? LyDo);
 
+/// <param name="MaSprintTiepTheo">Sprint nhận các task chưa hoàn thành; null thì task ở lại sprint đã kết thúc.</param>
+public sealed record EndSprintRequest(int? MaSprintTiepTheo);
+
 public sealed record CommentRequest(string? NoiDung);
 
 public sealed record HideCommentRequest(string? LyDo);

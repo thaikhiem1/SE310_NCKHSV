@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NckhManagement.Api.Services.Kanban;
 
 namespace NckhManagement.Api.Controllers;
@@ -77,8 +78,9 @@ public sealed class KanbanController(KanbanService service, KanbanProgressServic
 
     [Authorize(Roles = "SinhVien")]
     [HttpPost("sprints/{sprintId:int}/end")]
-    public Task<IActionResult> EndSprint(int sprintId, CancellationToken ct) =>
-        Run(async () => Ok(await service.EndSprintAsync(sprintId, Actor, Role, ct)));
+    public Task<IActionResult> EndSprint(
+        int sprintId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EndSprintRequest? request, CancellationToken ct) =>
+        Run(async () => Ok(await service.EndSprintAsync(sprintId, request, Actor, Role, ct)));
 
     [Authorize(Roles = "SinhVien")]
     [HttpDelete("sprints/{sprintId:int}")]

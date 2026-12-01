@@ -378,18 +378,60 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
         return await BuildBoardAsync(ctx, actor, ct);
     }
 
-    public async Task<KanbanBoardView> EndSprintAsync(int sprintId, int actor, VaiTroHeThong sysRole, CancellationToken ct)
+    /// <summary>
+    /// Kết thúc sprint đang chạy. Có <see cref="EndSprintRequest.MaSprintTiepTheo"/> thì các task chưa hoàn thành chuyển
+    /// sang sprint đó (giữ nguyên cột); không có thì chúng ở lại sprint đã kết thúc. Hệ thống ghi tiến độ của sprint
+    /// (task xong / tổng task) vào nhật ký và báo cho GVHD cùng tiến độ chung của đề tài.
+    /// </summary>
+    public async Task<KanbanBoardView> EndSprintAsync(
+        int sprintId, EndSprintRequest? request, int actor, VaiTroHeThong sysRole, CancellationToken ct)
     {
         var sprint = await LoadPhaseAsync(sprintId, "Sprint", ct);
         var ctx = await LoadCtxAsync(sprint.MaDeTai, actor, sysRole, ct);
         RequireOpen(ctx);
         RequireRole(KanbanPolicy.CanManageSprint(ctx.Role), "Chỉ nhóm trưởng quản lý sprint.");
         Require(KanbanPolicy.CanEndSprint(sprint.TrangThai));
+        GiaiDoan? next = null;
+        if (request?.MaSprintTiepTheo is { } nextId)
+        {
+            next = await db.GiaiDoans.AsNoTracking().FirstOrDefaultAsync(p => p.MaGiaiDoan == nextId && p.MaDeTai == ctx.TopicId &&
+                !p.DaXoa && p.LoaiGiaiDoan == LoaiGiaiDoan.Sprint, ct) ?? throw Problem(422, "Sprint nhận task không hợp lệ.");
+            Require(KanbanPolicy.CanCarryOverTo(sprintId, nextId, next.TrangThai));
+        }
+
+        var now = clock.GetUtcNow();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
         var rows = await db.GiaiDoans.Where(p => p.MaGiaiDoan == sprintId && p.TrangThai == TrangThaiGiaiDoan.DangChay)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.TrangThai, TrangThaiGiaiDoan.DaKetThuc), ct);
         if (rows != 1) throw Problem(409, "Sprint vừa được xử lý ở nơi khác. Vui lòng tải lại.");
-        Audit(actor, ctx.TopicId, HanhDongNhatKy.Update, "SprintKetThuc", sprintId, new { ten = sprint.TenGiaiDoan }, null, clock.GetUtcNow());
+        var tasks = await db.CongViecs.AsNoTracking().Where(c => c.MaGiaiDoan == sprintId && !c.DaXoa)
+            .Select(c => c.TrangThai).ToListAsync(ct);
+        var total = tasks.Count;
+        var done = tasks.Count(t => t == TrangThaiCongViec.HoanThanh);
+        var carried = 0;
+        if (next is not null)
+            carried = await db.CongViecs.Where(c => c.MaGiaiDoan == sprintId && !c.DaXoa && c.TrangThai != TrangThaiCongViec.HoanThanh)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.MaGiaiDoan, next.MaGiaiDoan).SetProperty(c => c.NgayCapNhat, now), ct);
+        var topicTasks = await db.CongViecs.AsNoTracking()
+            .Where(c => !c.DaXoa && !c.GiaiDoan.DaXoa && c.GiaiDoan.MaDeTai == ctx.TopicId).Select(c => c.TrangThai).ToListAsync(ct);
+        var topicProgress = KanbanPolicy.Progress(topicTasks.Count(t => t == TrangThaiCongViec.HoanThanh), topicTasks.Count);
+        var sprintProgress = KanbanPolicy.Progress(done, total);
+
+        Audit(actor, ctx.TopicId, HanhDongNhatKy.Update, "SprintKetThuc", sprintId,
+            new { ten = sprint.TenGiaiDoan, tongTask = total, taskXong = done, tienDo = sprintProgress, tienDoDeTai = topicProgress,
+                soTaskChuyen = carried, sprintNhan = next?.MaGiaiDoan }, null, now);
+        if (ctx.SupervisorId != 0 && ctx.SupervisorId != actor)
+        {
+            var unfinished = total - done;
+            var remainder = unfinished == 0 ? "Không còn task dở dang."
+                : next is not null ? $"{carried} task chưa xong đã chuyển sang sprint \"{next.TenGiaiDoan}\"."
+                : $"{unfinished} task chưa xong vẫn nằm trong sprint đã kết thúc.";
+            Notify(ctx.SupervisorId, "Sprint đã kết thúc",
+                $"Sprint \"{sprint.TenGiaiDoan}\" của đề tài \"{ctx.TopicName}\" kết thúc: {done}/{total} task hoàn thành ({sprintProgress}%). " +
+                $"Tiến độ chung của đề tài: {topicProgress}%. {remainder}", ctx.TopicId, now);
+        }
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await BuildBoardAsync(ctx, actor, ct);
     }
 
