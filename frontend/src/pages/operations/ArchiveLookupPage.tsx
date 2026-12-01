@@ -6,7 +6,7 @@ import { completionService } from '../../services/completionService'
 import { researchOperationsService, type ArchiveResult, type RoundOption } from '../../services/researchOperationsService'
 import { topicStatusLabel } from '../../utils/topicDisplay'
 import { getErrorMessage } from '../../utils/getErrorMessage'
-import { Callout, Empty, Metric, PageTitle, badge, card, dateTime, field, secondary, td, th } from './OperationsUI'
+import { Empty, Metric, PageTitle, badge, card, dateTime, field, secondary, td, th } from './OperationsUI'
 
 export default function ArchiveLookupPage() {
   const { user } = useAuthSession()
