@@ -31,6 +31,23 @@ public sealed record KanbanTopicItem(
     int MaDeTai, string TenDeTai, string TruongNhom, int TongTask, int TaskXong, int TienDo, int ChoDuyet,
     string TrangThaiDeTai, bool BangMo);
 
+public sealed record KanbanSummarySprint(
+    int MaGiaiDoan, string Ten, string TrangThai, DateTimeOffset NgayBatDau, DateTimeOffset NgayKetThuc,
+    int TongTask, int TaskXong, int TienDo, int QuaHan);
+
+/// <param name="DuocGiao">Task giao cho thành viên (task chưa giao tính cho người tạo).</param>
+/// <param name="SoLanTraVe">Số lần GVHD trả về các task hiện do thành viên phụ trách.</param>
+public sealed record KanbanSummaryMember(
+    int MaNguoiDung, string MaSo, string HoTen, bool LaNhomTruong,
+    int DuocGiao, int HoanThanh, int TienDo, int QuaHan, int SoLanTraVe);
+
+/// <summary>Tóm tắt Kanban của đề tài, căn cứ chấm điểm quá trình của GVHD.</summary>
+public sealed record KanbanSummaryView(
+    int MaDeTai, string TenDeTai, string TrangThaiDeTai, bool BangMo,
+    int TongTask, int TaskXong, int ChoDuyet, int QuaHan, int TienDo, int SoLanTraVe,
+    int SoSprint, int SprintDaKetThuc, DateTimeOffset? CapNhatGanNhat,
+    KanbanSummarySprint[] Sprints, KanbanSummaryMember[] ThanhVien);
+
 public sealed record MilestoneRequest(string? Ten, DateTimeOffset NgayBatDau, DateTimeOffset NgayKetThuc);
 
 /// <param name="MaMilestone">Milestone cha, null nếu là sprint lẻ.</param>

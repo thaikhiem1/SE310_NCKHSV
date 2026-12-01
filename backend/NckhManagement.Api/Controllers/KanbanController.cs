@@ -17,6 +17,11 @@ public sealed class KanbanController(KanbanService service, KanbanProgressServic
     public Task<IActionResult> Board(int topicId, CancellationToken ct) =>
         Run(async () => Ok(await service.BoardAsync(topicId, Actor, Role, ct)));
 
+    /// <summary>Tóm tắt tiến độ theo sprint và theo thành viên (căn cứ chấm điểm quá trình của GVHD).</summary>
+    [HttpGet("topics/{topicId:int}/summary")]
+    public Task<IActionResult> Summary(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await service.SummaryAsync(topicId, Actor, Role, ct)));
+
     // ----- Khoa theo dõi tiến độ (chỉ đọc) và xuất Excel -----
 
     [Authorize(Roles = "Khoa,Admin")]

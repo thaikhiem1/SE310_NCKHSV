@@ -220,6 +220,55 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
             milestoneViews, sprintViews, taskViews);
     }
 
+    /// <summary>
+    /// Tóm tắt tiến độ Kanban của một đề tài: căn cứ để GVHD chấm điểm quá trình (UC-28). Ai xem được bảng thì xem
+    /// được tóm tắt; số lần bị trả về đếm từ nhật ký thao tác trả task của GVHD.
+    /// </summary>
+    public async Task<KanbanSummaryView> SummaryAsync(int topicId, int actor, VaiTroHeThong sysRole, CancellationToken ct)
+    {
+        var ctx = await LoadCtxAsync(topicId, actor, sysRole, ct);
+        var now = clock.GetUtcNow();
+        var sprints = await db.GiaiDoans.AsNoTracking()
+            .Where(p => p.MaDeTai == topicId && !p.DaXoa && p.LoaiGiaiDoan == LoaiGiaiDoan.Sprint)
+            .OrderBy(p => p.NgayBatDau).ToListAsync(ct);
+        var sprintIds = sprints.Select(s => s.MaGiaiDoan).ToList();
+        var tasks = await db.CongViecs.AsNoTracking().Where(c => !c.DaXoa && sprintIds.Contains(c.MaGiaiDoan))
+            .Select(c => new { c.MaCongViec, c.MaGiaiDoan, c.TrangThai, c.MaNguoiNhan, c.MaNguoiTao, c.HanChot, c.NgayCapNhat })
+            .ToListAsync(ct);
+        var returnedTaskIds = await db.NhatKyHeThongs.AsNoTracking()
+            .Where(n => n.MaDeTai == topicId && n.LoaiThucThe == "Kanban" && n.HanhDong == HanhDongNhatKy.Reject && n.MaThucThe != null)
+            .Select(n => n.MaThucThe!.Value).ToListAsync(ct);
+        var members = await db.NguoiDungs.AsNoTracking().Where(u => ctx.MemberIds.Contains(u.MaNguoiDung))
+            .Select(u => new { u.MaNguoiDung, u.MaSo, u.HoTen }).ToListAsync(ct);
+
+        bool Done(TrangThaiCongViec s) => s == TrangThaiCongViec.HoanThanh;
+        bool Late(TrangThaiCongViec s, DateTimeOffset? due) =>
+            KanbanPolicy.TaskReminder(now, due, s.ToString()) == KanbanReminder.Overdue;
+
+        var sprintViews = sprints.Select(s =>
+        {
+            var own = tasks.Where(t => t.MaGiaiDoan == s.MaGiaiDoan).ToList();
+            var done = own.Count(t => Done(t.TrangThai));
+            return new KanbanSummarySprint(s.MaGiaiDoan, s.TenGiaiDoan, s.TrangThai, s.NgayBatDau, s.NgayKetThuc,
+                own.Count, done, KanbanPolicy.Progress(done, own.Count), own.Count(t => Late(t.TrangThai, t.HanChot)));
+        }).ToArray();
+        var memberViews = members.Select(m =>
+        {
+            var own = tasks.Where(t => (t.MaNguoiNhan ?? t.MaNguoiTao) == m.MaNguoiDung).ToList();
+            var ids = own.Select(t => (long)t.MaCongViec).ToHashSet();
+            var done = own.Count(t => Done(t.TrangThai));
+            return new KanbanSummaryMember(m.MaNguoiDung, m.MaSo, m.HoTen, m.MaNguoiDung == ctx.LeaderId,
+                own.Count, done, KanbanPolicy.Progress(done, own.Count), own.Count(t => Late(t.TrangThai, t.HanChot)),
+                returnedTaskIds.Count(ids.Contains));
+        }).OrderByDescending(m => m.LaNhomTruong).ThenBy(m => m.MaSo).ToArray();
+        var totalDone = tasks.Count(t => Done(t.TrangThai));
+        return new KanbanSummaryView(ctx.TopicId, ctx.TopicName, ctx.TopicStatus, ctx.Open,
+            tasks.Count, totalDone, tasks.Count(t => t.TrangThai == TrangThaiCongViec.ChoDuyet),
+            tasks.Count(t => Late(t.TrangThai, t.HanChot)), KanbanPolicy.Progress(totalDone, tasks.Count),
+            returnedTaskIds.Count, sprints.Count, sprints.Count(s => s.TrangThai == TrangThaiGiaiDoan.DaKetThuc),
+            tasks.Count == 0 ? null : tasks.Max(t => t.NgayCapNhat), sprintViews, memberViews);
+    }
+
     // ----- Milestone (GVHD) -----
 
     public async Task<KanbanBoardView> CreateMilestoneAsync(
