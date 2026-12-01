@@ -259,6 +259,18 @@ public sealed class KanbanPolicyTests
     }
 
     [Fact]
+    public void ReminderKeysChangeWhenTheDeadlineChanges()
+    {
+        var due = new DateTimeOffset(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
+        var soon = KanbanPolicy.TaskReminderKey(7, due, KanbanReminder.DueSoon);
+        Assert.NotEqual(soon, KanbanPolicy.TaskReminderKey(7, due, KanbanReminder.Overdue));
+        Assert.NotEqual(soon, KanbanPolicy.TaskReminderKey(7, due.AddDays(1), KanbanReminder.DueSoon));
+        Assert.Equal(soon, KanbanPolicy.TaskReminderKey(7, due.ToOffset(TimeSpan.FromHours(7)), KanbanReminder.DueSoon));
+        Assert.True(KanbanPolicy.TaskReminderKey(int.MaxValue, DateTimeOffset.MaxValue, KanbanReminder.Overdue).Length <= 120);
+        Assert.True(KanbanPolicy.SprintOverdueKey(int.MaxValue, DateTimeOffset.MaxValue).Length <= 120);
+    }
+
+    [Fact]
     public void SprintIsOverdueOnlyWhileStillRunningPastItsEnd()
     {
         var now = new DateTimeOffset(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);

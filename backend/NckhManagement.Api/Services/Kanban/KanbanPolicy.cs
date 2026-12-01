@@ -218,6 +218,13 @@ public static class KanbanPolicy
         return deadline - now <= DueSoonWindow ? KanbanReminder.DueSoon : KanbanReminder.None;
     }
 
+    /// <summary>Mã sự kiện chống gửi trùng: đổi hạn chót thì sinh mã mới và được nhắc lại.</summary>
+    public static string TaskReminderKey(int taskId, DateTimeOffset due, KanbanReminder kind) =>
+        $"kanban:task:{taskId}:{due.UtcTicks}:{(kind == KanbanReminder.Overdue ? "overdue" : "soon")}";
+
+    public static string SprintOverdueKey(int sprintId, DateTimeOffset end) =>
+        $"kanban:sprint:{sprintId}:{end.UtcTicks}:overdue";
+
     /// <summary>Sprint đang chạy đã quá ngày kết thúc mà nhóm chưa bấm kết thúc.</summary>
     public static bool SprintOverdue(DateTimeOffset now, string status, DateTimeOffset end) =>
         status == TrangThaiGiaiDoan.DangChay && now > end;
