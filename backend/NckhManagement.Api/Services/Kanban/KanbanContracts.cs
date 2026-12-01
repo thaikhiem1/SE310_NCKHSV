@@ -17,15 +17,19 @@ public sealed record KanbanTaskView(
     DateTimeOffset? HanChot, int MaNguoiTao, string NguoiTao, DateTimeOffset NgayTao, int SoBinhLuan,
     string[] ChuyenDuoc, bool CoTheSua, bool CoTheXoa);
 
-/// <param name="VaiTro">NhomTruong, ThanhVien, GVHD hoặc XemChiDoc (Khoa, Admin).</param>
+/// <param name="VaiTro">NhomTruong, ThanhVien, GVHD, Khoa (xem và bình luận) hoặc XemChiDoc (Admin).</param>
+/// <param name="CoTheBinhLuan">Được viết bình luận trên task (nhóm, GVHD, Khoa khi bảng còn mở).</param>
+/// <param name="CoTheDuyetTask">Được đưa task từ Chờ duyệt sang Hoàn thành (CNĐT, GVHD).</param>
 public sealed record KanbanBoardView(
     int MaDeTai, string TenDeTai, string TrangThaiDeTai, bool BangMo, string? LyDoDong, string VaiTro,
     bool CoTheQuanLyMilestone, bool CoTheQuanLySprint, bool CoTheTaoTask, bool CoTheGiaoNguoiKhac,
-    bool ChoPhepBoQuaBuoc, KanbanMember[] ThanhVien, KanbanMilestoneView[] Milestones, KanbanSprintView[] Sprints,
+    bool ChoPhepBoQuaBuoc, bool CoTheBinhLuan, bool CoTheDuyetTask, KanbanMember[] ThanhVien, KanbanMilestoneView[] Milestones, KanbanSprintView[] Sprints,
     KanbanTaskView[] Tasks);
 
+/// <param name="BangMo">Đề tài đang thực hiện (sửa được); false là đã qua giai đoạn thực hiện, chỉ xem.</param>
 public sealed record KanbanTopicItem(
-    int MaDeTai, string TenDeTai, string TruongNhom, int TongTask, int TaskXong, int TienDo, int ChoDuyet);
+    int MaDeTai, string TenDeTai, string TruongNhom, int TongTask, int TaskXong, int TienDo, int ChoDuyet,
+    string TrangThaiDeTai, bool BangMo);
 
 public sealed record MilestoneRequest(string? Ten, DateTimeOffset NgayBatDau, DateTimeOffset NgayKetThuc);
 

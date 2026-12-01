@@ -8,7 +8,7 @@ namespace NckhManagement.Api.Controllers;
 [Route("api/kanban")]
 public sealed class KanbanController(KanbanService service, KanbanProgressService progress) : GroupResearchControllerBase
 {
-    /// <summary>Đề tài đang thực hiện của người đăng nhập (sinh viên: của nhóm, GVHD: các đề tài hướng dẫn).</summary>
+    /// <summary>Đề tài đã bắt đầu thực hiện của người đăng nhập (sinh viên: của nhóm, GVHD: các đề tài hướng dẫn).</summary>
     [HttpGet("topics")]
     public Task<IActionResult> Topics(CancellationToken ct) => Run(async () => Ok(await service.TopicsAsync(Actor, Role, ct)));
 
@@ -113,7 +113,7 @@ public sealed class KanbanController(KanbanService service, KanbanProgressServic
     public Task<IActionResult> Comments(int taskId, CancellationToken ct) =>
         Run(async () => Ok(await service.CommentsAsync(taskId, Actor, Role, ct)));
 
-    [Authorize(Roles = "SinhVien,GiangVien")]
+    [Authorize(Roles = "SinhVien,GiangVien,Khoa")]
     [HttpPost("tasks/{taskId:int}/comments")]
     public Task<IActionResult> AddComment(int taskId, [FromBody] CommentRequest request, CancellationToken ct) =>
         Run(async () => Ok(await service.AddCommentAsync(taskId, request, Actor, Role, ct)));

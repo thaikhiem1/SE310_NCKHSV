@@ -13,11 +13,13 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
     private const int MaxName = 150, MaxTitle = 250, MaxText = 4000, MaxComment = 2000;
     private static readonly string[] Columns = [KanbanPolicy.TaskTodo, KanbanPolicy.TaskDoing, KanbanPolicy.TaskReview, KanbanPolicy.TaskDone];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
     private static RegistrationProblem Problem(int status, string message) => new(status, message);
 
     private sealed record Ctx(
         int TopicId, string TopicName, string TopicStatus, bool Cancelled, int LeaderId, int SupervisorId,
-        HashSet<int> MemberIds, KanbanRole Role, bool Viewer, bool AllowSkip)
+        HashSet<int> MemberIds, KanbanRole Role, bool Viewer, bool AllowSkip,
+        DateTimeOffset RoundStart, DateTimeOffset RoundEnd)
     {
         public bool Open => KanbanPolicy.BoardIsOpen(TopicStatus, Cancelled);
     }
@@ -27,7 +29,8 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
     private async Task<Ctx> LoadCtxAsync(int topicId, int actor, VaiTroHeThong sysRole, CancellationToken ct)
     {
         var topic = await db.DeTais.AsNoTracking().Where(t => t.MaDeTai == topicId)
-            .Select(t => new { t.MaDeTai, t.TenDeTai, t.TrangThai, t.DaHuy, t.MaDot }).FirstOrDefaultAsync(ct)
+            .Select(t => new { t.MaDeTai, t.TenDeTai, t.TrangThai, t.DaHuy, t.MaDot, t.DotDangKy.NgayBatDau, t.DotDangKy.NgayKetThuc })
+            .FirstOrDefaultAsync(ct)
             ?? throw Problem(404, "Không tìm thấy đề tài.");
         var group = await db.NhomSinhViens.AsNoTracking().Where(g => g.MaDeTai == topicId && !g.DaXoa)
             .Select(g => new
@@ -49,16 +52,27 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
             VaiTroHeThong.SinhVien when actor == leaderId => KanbanRole.Leader,
             VaiTroHeThong.SinhVien when members.Contains(actor) => KanbanRole.Member,
             VaiTroHeThong.GiangVien when actor == supervisorId => KanbanRole.Supervisor,
+            VaiTroHeThong.Khoa => KanbanRole.Faculty,
             _ => KanbanRole.None
         };
-        var viewer = role == KanbanRole.None && sysRole is VaiTroHeThong.Khoa or VaiTroHeThong.Admin;
+        // Khoa và Admin xem mọi bảng; Khoa được bình luận (UC-26), Admin chỉ xem.
+        var viewer = sysRole is VaiTroHeThong.Khoa or VaiTroHeThong.Admin;
         if (role == KanbanRole.None && !viewer) throw Problem(403, "Bạn không có quyền xem bảng Kanban của đề tài này.");
-        return new Ctx(topic.MaDeTai, topic.TenDeTai, topic.TrangThai, topic.DaHuy, leaderId, supervisorId, members, role, viewer, allowSkip);
+        return new Ctx(topic.MaDeTai, topic.TenDeTai, topic.TrangThai, topic.DaHuy, leaderId, supervisorId, members, role, viewer, allowSkip,
+            topic.NgayBatDau, topic.NgayKetThuc);
     }
 
     private static void RequireOpen(Ctx ctx)
     {
         if (!ctx.Open) throw Problem(409, "Bảng Kanban chỉ mở khi đề tài đang thực hiện.");
+    }
+
+    /// <summary>Milestone và sprint phải nằm trong khung thời gian của đợt.</summary>
+    private static void RequireInRound(Ctx ctx, DateTimeOffset start, DateTimeOffset end)
+    {
+        if (!KanbanPolicy.PhaseFitsRound(start, end, ctx.RoundStart, ctx.RoundEnd))
+            throw Problem(422, "Khoảng ngày phải nằm trong thời gian của đợt " +
+                $"({ctx.RoundStart.ToOffset(VietnamOffset):dd/MM/yyyy} – {ctx.RoundEnd.ToOffset(VietnamOffset):dd/MM/yyyy}).");
     }
 
     private static void Require(KanbanCheck check)
@@ -81,11 +95,15 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
 
     // ----- Đọc -----
 
-    /// <summary>Đề tài đang thực hiện của người dùng: sinh viên thấy đề tài của nhóm, GVHD thấy các đề tài hướng dẫn.</summary>
+    /// <summary>
+    /// Đề tài đã bắt đầu thực hiện của người dùng: sinh viên thấy đề tài của nhóm, GVHD thấy các đề tài hướng dẫn.
+    /// Đề tài đang thực hiện mở bảng để sửa; đề tài đã qua giai đoạn thực hiện chỉ xem (căn cứ chấm điểm quá trình).
+    /// </summary>
     public async Task<KanbanTopicItem[]> TopicsAsync(int actor, VaiTroHeThong sysRole, CancellationToken ct)
     {
+        var visible = TrangThaiDeTai.ExecutionStartedStatuses.ToArray();
         IQueryable<DeTai> source = db.DeTais.AsNoTracking()
-            .Where(t => !t.DaHuy && t.TrangThai == TrangThaiDeTai.DangThucHien);
+            .Where(t => !t.DaHuy && visible.Contains(t.TrangThai));
         if (sysRole == VaiTroHeThong.SinhVien)
             source = source.Where(t => db.NhomSinhViens.Any(g => g.MaDeTai == t.MaDeTai && !g.DaXoa &&
                 (g.MaTruongNhom == actor || g.ThanhVienNhoms.Any(m => m.MaSinhVien == actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao))));
@@ -98,6 +116,7 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
         {
             t.MaDeTai,
             t.TenDeTai,
+            t.TrangThai,
             Leader = db.NhomSinhViens.Where(g => g.MaDeTai == t.MaDeTai && !g.DaXoa)
                 .Select(g => g.TruongNhom.HoTen + " (" + g.TruongNhom.MaSo + ")").FirstOrDefault()
         }).ToListAsync(ct);
@@ -111,8 +130,8 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
             var own = tasks.Where(x => x.MaDeTai == t.MaDeTai).ToList();
             var done = own.Count(x => x.TrangThai == TrangThaiCongViec.HoanThanh);
             return new KanbanTopicItem(t.MaDeTai, t.TenDeTai, t.Leader ?? "", own.Count, done, KanbanPolicy.Progress(done, own.Count),
-                own.Count(x => x.TrangThai == TrangThaiCongViec.ChoDuyet));
-        }).OrderByDescending(i => i.ChoDuyet).ThenBy(i => i.TenDeTai).ToArray();
+                own.Count(x => x.TrangThai == TrangThaiCongViec.ChoDuyet), t.TrangThai, KanbanPolicy.BoardIsOpen(t.TrangThai, false));
+        }).OrderByDescending(i => i.BangMo).ThenByDescending(i => i.ChoDuyet).ThenBy(i => i.TenDeTai).ToArray();
     }
 
     public async Task<KanbanBoardView> BoardAsync(int topicId, int actor, VaiTroHeThong sysRole, CancellationToken ct)
@@ -183,17 +202,19 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
                 children.Count, total, done, KanbanPolicy.Progress(done, total));
         }).ToArray();
 
-        string? closedReason = ctx.Open ? null : ctx.Cancelled ? "Đề tài đã bị hủy." : "Bảng Kanban mở khi đề tài bắt đầu thực hiện.";
+        var closedReason = KanbanPolicy.ClosedReason(ctx.TopicStatus, ctx.Cancelled);
         var roleName = ctx.Role switch
         {
             KanbanRole.Leader => "NhomTruong",
             KanbanRole.Member => "ThanhVien",
             KanbanRole.Supervisor => "GVHD",
+            KanbanRole.Faculty => "Khoa",
             _ => "XemChiDoc"
         };
         return new KanbanBoardView(ctx.TopicId, ctx.TopicName, ctx.TopicStatus, ctx.Open, closedReason, roleName,
             ctx.Open && KanbanPolicy.CanManageMilestone(ctx.Role), ctx.Open && KanbanPolicy.CanManageSprint(ctx.Role),
             ctx.Open && KanbanPolicy.CanCreateTask(ctx.Role), ctx.Open && KanbanPolicy.CanAssignOthers(ctx.Role), ctx.AllowSkip,
+            ctx.Open && KanbanPolicy.CanComment(ctx.Role), ctx.Open && KanbanPolicy.CanApproveTask(ctx.Role),
             members.Select(m => new KanbanMember(m.MaNguoiDung, m.MaSo, m.HoTen, m.MaNguoiDung == ctx.LeaderId))
                 .OrderByDescending(m => m.LaNhomTruong).ThenBy(m => m.MaSo).ToArray(),
             milestoneViews, sprintViews, taskViews);
@@ -208,6 +229,7 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
         RequireOpen(ctx);
         RequireRole(KanbanPolicy.CanManageMilestone(ctx.Role), "Chỉ giảng viên hướng dẫn quản lý milestone.");
         var name = ValidatePhase(request.Ten, request.NgayBatDau, request.NgayKetThuc);
+        RequireInRound(ctx, request.NgayBatDau, request.NgayKetThuc);
         var now = clock.GetUtcNow();
         var milestone = new GiaiDoan
         {
@@ -236,6 +258,7 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
         RequireRole(KanbanPolicy.CanManageMilestone(ctx.Role), "Chỉ giảng viên hướng dẫn quản lý milestone.");
         Require(KanbanPolicy.CanEditMilestone(milestone.TrangThai));
         var name = ValidatePhase(request.Ten, request.NgayBatDau, request.NgayKetThuc);
+        RequireInRound(ctx, request.NgayBatDau, request.NgayKetThuc);
         var children = await db.GiaiDoans.AsNoTracking().Where(s => s.MaGiaiDoanCha == milestoneId && !s.DaXoa).ToListAsync(ct);
         if (children.Any(s => !KanbanPolicy.SprintFitsMilestone(s.NgayBatDau, s.NgayKetThuc, request.NgayBatDau, request.NgayKetThuc)))
             throw Problem(422, "Khoảng ngày mới không chứa hết các sprint con.");
@@ -295,6 +318,7 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
         RequireOpen(ctx);
         RequireRole(KanbanPolicy.CanManageSprint(ctx.Role), "Chỉ nhóm trưởng quản lý sprint.");
         var name = ValidatePhase(request.Ten, request.NgayBatDau, request.NgayKetThuc);
+        RequireInRound(ctx, request.NgayBatDau, request.NgayKetThuc);
         await CheckParentAsync(topicId, request.MaMilestone, request.NgayBatDau, request.NgayKetThuc, ct);
         var now = clock.GetUtcNow();
         var sprint = new GiaiDoan
@@ -325,6 +349,7 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
         RequireRole(KanbanPolicy.CanManageSprint(ctx.Role), "Chỉ nhóm trưởng quản lý sprint.");
         Require(KanbanPolicy.CanEditSprint(sprint.TrangThai));
         var name = ValidatePhase(request.Ten, request.NgayBatDau, request.NgayKetThuc);
+        RequireInRound(ctx, request.NgayBatDau, request.NgayKetThuc);
         await CheckParentAsync(ctx.TopicId, request.MaMilestone, request.NgayBatDau, request.NgayKetThuc, ct);
         var before = new { ten = sprint.TenGiaiDoan, milestone = sprint.MaGiaiDoanCha, sprint.NgayBatDau, sprint.NgayKetThuc };
         sprint.TenGiaiDoan = name;
@@ -491,14 +516,16 @@ public sealed class KanbanService(AppDbContext db, TimeProvider clock)
 
         if (to == KanbanPolicy.TaskReview && ctx.SupervisorId != 0 && ctx.SupervisorId != actor)
             Notify(ctx.SupervisorId, "Có task chờ duyệt", $"Task \"{task.TieuDe}\" của đề tài \"{ctx.TopicName}\" đang chờ bạn duyệt.", ctx.TopicId, now);
+        var recipient = task.MaNguoiNhan ?? task.MaNguoiTao;
         if (ctx.Role == KanbanRole.Supervisor)
         {
-            var recipient = task.MaNguoiNhan ?? task.MaNguoiTao;
             if (to == KanbanPolicy.TaskDone)
                 Notify(recipient, "Task đã được duyệt", $"Task \"{task.TieuDe}\" của đề tài \"{ctx.TopicName}\" đã được giảng viên hướng dẫn duyệt.", ctx.TopicId, now);
             else
                 Notify(recipient, "Task bị trả về", $"Task \"{task.TieuDe}\" bị trả về: {reason}", ctx.TopicId, now);
         }
+        else if (to == KanbanPolicy.TaskDone && recipient != actor)
+            Notify(recipient, "Task đã được duyệt", $"Task \"{task.TieuDe}\" của đề tài \"{ctx.TopicName}\" đã được chủ nhiệm đề tài duyệt hoàn thành.", ctx.TopicId, now);
         await db.SaveChangesAsync(ct);
         return await BuildBoardAsync(ctx, actor, ct);
     }

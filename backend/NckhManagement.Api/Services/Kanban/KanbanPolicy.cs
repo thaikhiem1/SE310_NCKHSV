@@ -90,6 +90,9 @@ public static class KanbanPolicy
     /// <summary>Nhóm, GVHD và Khoa bình luận trên task; Admin chỉ xem.</summary>
     public static bool CanComment(KanbanRole role) => role != KanbanRole.None;
 
+    /// <summary>CNĐT nghiệm thu task (Chờ duyệt sang Hoàn thành); GVHD duyệt hoặc trả về khi muốn.</summary>
+    public static bool CanApproveTask(KanbanRole role) => role is KanbanRole.Leader or KanbanRole.Supervisor;
+
     // ----- Milestone -----
 
     /// <summary>Milestone đã chốt thì không sửa, không xóa.</summary>
