@@ -25,7 +25,7 @@ export type DefenseSchedule = { maLich: number; maHoiDong: number; tenHoiDong: s
 export type ScheduleRequest = { maYeuCau: number; maLichBaoVe: number; lyDo: string; hoTen?: string;
   trangThai: string; ngayGui: string; noiDungDeXuat: string | null; ghiChuDuyet: string | null }
 export type ArchiveTopic = { maDeTai: number; maDot: number; tenDeTai: string;
-  trangThai: string; ngayLuuTru: string | null; soTaiLieu: number }
+  trangThai: string; ngayLuuTru: string | null; soTaiLieu: number; tenDot: string; linhVuc: string | null; tuKhoa: string | null; canViewDetail: boolean }
 export type ArchiveResult = { items: ArchiveTopic[]; total: number; page: number; pageSize: number; readonlyArchive: boolean }
 
 export type LecturerCouncilSchedule = { maLich: number; maDeTai: number; tenDeTai: string;
@@ -71,6 +71,6 @@ export const researchOperationsService = {
   requestScheduleChange: async (payload: { maLich: number; lyDo: string; phongBaoVe: string;
     thoiGianBatDau: string; thoiGianKetThuc: string }) =>
     (await api.post(`${ROOT}/lecturer/schedule-requests`, payload)).data,
-  archive: async (params: { roundId?: number; keyword?: string; page: number; pageSize: number }) =>
+  archive: async (params: { roundId?: number; keyword?: string; field?: string; page: number; pageSize: number }) =>
     (await api.get<ArchiveResult>(`${ROOT}/archive`, { params })).data,
 }

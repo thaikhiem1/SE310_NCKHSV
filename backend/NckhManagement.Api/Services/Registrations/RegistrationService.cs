@@ -292,10 +292,12 @@ public sealed class RegistrationService(AppDbContext db)
             throw new RegistrationProblem(409, "Chưa đến ngày kết thúc vòng đời đợt.");
         // Completion/Archive owns the completion itself; UC04 only checks its finalized signals.
         var unfinished = await db.DeTais.AsNoTracking()
-            .Where(t => t.MaDot == id && (!t.DaLuuTru ||
-                db.NghiemThus.Where(n => n.MaDeTai == t.MaDeTai)
-                    .OrderByDescending(n => n.LanNghiemThu).ThenByDescending(n => n.MaNghiemThu)
-                    .Select(n => n.NgayChot).FirstOrDefault() == null))
+            .Where(t => t.MaDot == id && !t.DaHuy && !(
+                (t.DaLuuTru && (t.TrangThai == TrangThaiDeTai.BiTuChoi || t.TrangThai == TrangThaiDeTai.Rut || t.TrangThai == TrangThaiDeTai.DeCuongKhongDat)) ||
+                (t.DaLuuTru && (t.TrangThai == TrangThaiDeTai.HoanTat || t.TrangThai == TrangThaiDeTai.LuuTru) &&
+                    t.NghiemThus.Any(n => n.NgayChot != null && n.KetQua == KetQuaNghiemThu.Dat)) ||
+                (t.TrangThai == TrangThaiDeTai.KhongDatNghiemThu && !t.DaLuuTru &&
+                    t.NghiemThus.Any(n => n.NgayChot != null && n.KetQua == KetQuaNghiemThu.KhongDat))))
             .AnyAsync(ct);
         if (unfinished) throw new RegistrationProblem(409, "Còn đề tài chưa lưu trữ hoặc chưa chốt nghiệm thu.");
 

@@ -21,6 +21,7 @@ public interface IFileStorage
 {
     Task PutAsync(string key, Stream content, string contentType, CancellationToken ct);
     Task<StoredFile> GetAsync(string key, CancellationToken ct);
+    Task DeleteAsync(string key, CancellationToken ct);
 }
 
 public sealed class S3FileStorage : IFileStorage, IDisposable
@@ -57,6 +58,8 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
         var response = await client.GetObjectAsync(bucket, key, ct);
         return new StoredFile(response.ResponseStream, response.Headers.ContentType ?? "application/octet-stream");
     }
+
+    public async Task DeleteAsync(string key, CancellationToken ct) => await client.DeleteObjectAsync(bucket, key, ct);
 
     private async Task EnsureBucketAsync(CancellationToken ct)
     {
