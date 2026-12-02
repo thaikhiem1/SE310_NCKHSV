@@ -53,7 +53,7 @@ export default function KanbanSummaryPanel({ topicId, version = 0 }: { topicId: 
       <button type="button" className="mt-3 text-base font-semibold text-primary hover:underline" aria-expanded={open}
         onClick={() => setOpen(v => !v)}>{open ? 'Ẩn chi tiết' : 'Xem chi tiết theo sprint và thành viên'}</button>
       {open && (
-        <div className="mt-3 grid gap-4 lg:grid-cols-2">
+        <div className="mt-3 grid gap-4 2xl:grid-cols-2">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[26rem] text-left text-sm">
               <caption className="pb-2 text-left text-base font-semibold text-slate-800">Theo sprint</caption>

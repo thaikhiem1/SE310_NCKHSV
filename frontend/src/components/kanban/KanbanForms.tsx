@@ -161,7 +161,9 @@ export function EndSprintDialog({ open, sprint, unfinished, candidates, onClose,
   onClose: () => void
   onSubmit: (nextSprintId: number | null) => Promise<void>
 }) {
-  const [target, setTarget] = useState(candidates[0] ? String(candidates[0].maGiaiDoan) : '')
+  // Mặc định là sprint chưa bắt đầu đầu tiên tính từ ngày kết thúc của sprint này (sprint "kế tiếp"), không có thì sprint đầu danh sách.
+  const next = candidates.find(s => s.trangThai === 'ChuaBatDau' && Date.parse(s.ngayBatDau) >= Date.parse(sprint.ngayKetThuc)) ?? candidates[0]
+  const [target, setTarget] = useState(next ? String(next.maGiaiDoan) : '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const submit = async (event: FormEvent) => {

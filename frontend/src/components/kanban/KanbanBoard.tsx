@@ -293,7 +293,7 @@ export default function KanbanBoard({ topicId, onChanged }: { topicId: number; o
         <div className="flex-1"><Bar percent={percent} thick /></div>
         <p className="whitespace-nowrap text-sm font-semibold text-slate-800">{done}/{tasks.length} task xong · {percent}%</p>
       </div>
-      {currentSprint?.trangThai === 'ChuaBatDau' && (
+      {board.bangMo && currentSprint?.trangThai === 'ChuaBatDau' && (
         <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">Sprint chưa bắt đầu nên chưa kéo thả được thẻ. Nhóm trưởng bấm "Bắt đầu sprint" để mở.</p>
       )}
     </section>
