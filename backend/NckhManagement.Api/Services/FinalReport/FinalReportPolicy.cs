@@ -24,7 +24,7 @@ public sealed record FinalReportCheck(bool Allowed, string? Error = null, int St
 /// ChoGVHDDuyetBaoCaoCuoiKy -- GVHD duyệt --> ChoChamBaoCaoCuoiKy
 /// ChoGVHDDuyetBaoCaoCuoiKy -- GVHD yêu cầu nộp lại --> DangThucHien (còn lượt nộp lại)
 /// ChoChamBaoCaoCuoiKy -- GVHD và GVPB đã chốt điểm: đề tài vẫn ở đây, chờ Khoa duyệt (không tự chuyển)
-/// ChoChamBaoCaoCuoiKy -- Khoa duyệt cho bảo vệ --> DuDieuKienBaoVe (lệch điểm vượt ngưỡng thì bắt buộc ghi lý do)
+/// ChoChamBaoCaoCuoiKy -- Khoa duyệt cho bảo vệ --> DuDieuKienBaoVe (bất đồng kết luận hoặc lệch lớn: bắt buộc lý do; cùng không đạt: không duyệt)
 /// ChoChamBaoCaoCuoiKy -- Khoa mở khóa điểm của một người --> người đó chấm lại
 /// DangThucHien | ChoGVHDDuyetBaoCaoCuoiKy | ChoChamBaoCaoCuoiKy -- Khoa quyết định --> KhongDuDieuKienBaoVe (kết thúc)
 /// </code>
@@ -229,21 +229,69 @@ public static class FinalReportPolicy
     /// <summary>Lệch điểm vượt ngưỡng của đợt (lệch đúng bằng ngưỡng thì chưa vượt). Chỉ để cảnh báo, không chặn.</summary>
     public static bool GapExceedsThreshold(decimal gap, decimal threshold) => gap > threshold;
 
+    /// <summary>Một điểm đạt khi bằng hoặc cao hơn điểm đạt của đợt (<c>DiemDat</c>).</summary>
+    public static bool PassesScore(decimal score, decimal passScore) => score >= passScore;
+
+    public const string VerdictConsensus = "DongThuan";
+    public const string VerdictLargeGap = "LechLon";
+    public const string VerdictSplit = "BatDongKetLuan";
+    public const string VerdictBothFail = "CungKhongDat";
+
+    /// <summary>Kết quả đối chiếu hai điểm đã chốt (độ lệch, đạt hay không từng điểm, kết luận chung).</summary>
+    public sealed record ScoreAssessment(decimal Gap, bool SupervisorPasses, bool ReviewerPasses, bool GapExceeded, string Verdict);
+
+    /// <summary>
+    /// Đối chiếu điểm GVHD và GVPB đã chốt với điểm đạt (<paramref name="passScore"/>) và ngưỡng lệch (<paramref name="gapThreshold"/>) của đợt:
+    /// <list type="bullet">
+    /// <item>Cùng không đạt: cả hai dưới điểm đạt (Khoa không duyệt được).</item>
+    /// <item>Bất đồng kết luận: một người đạt, một người không (dù lệch ít), duyệt phải có lý do.</item>
+    /// <item>Lệch lớn: cả hai đạt nhưng lệch hơn ngưỡng, duyệt phải có lý do.</item>
+    /// <item>Đồng thuận: cả hai đạt và lệch trong ngưỡng, duyệt không cần lý do.</item>
+    /// </list>
+    /// Không dùng điểm trung bình vì nó che mất bất đồng (9 và 3 cho trung bình 6).
+    /// </summary>
+    public static ScoreAssessment Assess(decimal supervisorScore, decimal reviewerScore, decimal passScore, decimal gapThreshold)
+    {
+        var gap = ScoreGap(supervisorScore, reviewerScore);
+        var supervisorPasses = PassesScore(supervisorScore, passScore);
+        var reviewerPasses = PassesScore(reviewerScore, passScore);
+        var exceeded = GapExceedsThreshold(gap, gapThreshold);
+        var verdict = !supervisorPasses && !reviewerPasses ? VerdictBothFail
+            : supervisorPasses != reviewerPasses ? VerdictSplit
+            : exceeded ? VerdictLargeGap
+            : VerdictConsensus;
+        return new ScoreAssessment(gap, supervisorPasses, reviewerPasses, exceeded, verdict);
+    }
+
+    /// <summary>Kết luận cần Khoa ghi lý do khi duyệt.</summary>
+    public static bool ApprovalNeedsReason(string verdict) => verdict is VerdictSplit or VerdictLargeGap;
+
+    public static string VerdictMessage(string verdict) => verdict switch
+    {
+        VerdictBothFail => "Cả hai điểm đều dưới điểm đạt của đợt.",
+        VerdictSplit => "Một người chấm đạt, một người không đạt.",
+        VerdictLargeGap => "Hai điểm lệch nhau vượt ngưỡng của đợt.",
+        _ => "Hai điểm đồng thuận."
+    };
+
     /// <summary>
     /// Khoa duyệt cho bảo vệ: đề tài đang chờ chấm, cả hai điểm đã chốt (GVHD đã duyệt báo cáo vì đã qua bước chờ chấm).
-    /// Lệch điểm vượt ngưỡng thì bắt buộc ghi lý do.
+    /// Cùng không đạt thì không duyệt được (chỉ còn mở khóa chấm lại hoặc xác định không đủ điều kiện); bất đồng kết luận hoặc
+    /// lệch lớn thì bắt buộc ghi lý do.
     /// </summary>
     public static FinalReportCheck CanApproveDefense(
-        string? topicStatus, bool cancelled, bool supervisorLocked, bool reviewerLocked, bool gapExceeded, string? reason)
+        string? topicStatus, bool cancelled, bool supervisorLocked, bool reviewerLocked, ScoreAssessment? assessment, string? reason)
     {
         if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
         if (topicStatus != TrangThaiDeTai.ChoChamBaoCaoCuoiKy)
             return FinalReportCheck.Deny("Chỉ duyệt cho bảo vệ khi đề tài đang chờ chấm báo cáo cuối kỳ.");
-        if (!IsReadyForFacultyApproval(true, supervisorLocked, reviewerLocked))
+        if (!IsReadyForFacultyApproval(true, supervisorLocked, reviewerLocked) || assessment is null)
             return FinalReportCheck.Deny("Cần cả GVHD và GVPB chốt điểm trước khi duyệt cho bảo vệ.");
+        if (assessment.Verdict == VerdictBothFail)
+            return FinalReportCheck.Deny("Cả hai điểm đều dưới điểm đạt của đợt nên không duyệt cho bảo vệ được. Hãy mở khóa điểm để chấm lại hoặc xác định không đủ điều kiện.");
         var note = reason?.Trim();
-        if (gapExceeded && string.IsNullOrEmpty(note))
-            return FinalReportCheck.Invalid("Điểm GVHD và GVPB lệch nhau vượt ngưỡng của đợt, cần nhập lý do khi duyệt.");
+        if (ApprovalNeedsReason(assessment.Verdict) && string.IsNullOrEmpty(note))
+            return FinalReportCheck.Invalid($"{VerdictMessage(assessment.Verdict)} Cần nhập lý do khi duyệt.");
         if (note is { Length: > MaxReasonLength }) return FinalReportCheck.Invalid($"Lý do không quá {MaxReasonLength} ký tự.");
         return FinalReportCheck.Ok;
     }

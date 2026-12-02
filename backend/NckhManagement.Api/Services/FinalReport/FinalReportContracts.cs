@@ -84,15 +84,17 @@ public sealed record FinalAssignRequest(int MaGiangVien, string? LyDo);
 
 /// <param name="ChoKhoaDuyet">Đã đủ hai điểm chốt, đề tài đang chờ Khoa duyệt cho bảo vệ.</param>
 /// <param name="DoLech">Độ lệch |điểm GVHD − điểm GVPB| khi đủ hai điểm; chỉ Khoa thấy.</param>
-/// <param name="VuotNguong">Độ lệch lớn hơn ngưỡng của đợt (Khoa duyệt phải ghi lý do).</param>
-/// <param name="CoTheDuyet">Khoa duyệt được cho bảo vệ.</param>
+/// <param name="VuotNguong">Độ lệch lớn hơn ngưỡng của đợt.</param>
+/// <param name="KetLuan">DongThuan, LechLon, BatDongKetLuan hoặc CungKhongDat (chỉ Khoa thấy, chỉ khi đủ hai điểm).</param>
+/// <param name="CanLyDo">Khoa phải ghi lý do khi duyệt.</param>
+/// <param name="CoTheDuyet">Khoa duyệt được cho bảo vệ (false khi cùng không đạt).</param>
 /// <param name="CoTheMoKhoa">Khoa mở khóa điểm đã chốt để người chấm chấm lại.</param>
 public sealed record EligibilityItem(
     int MaDeTai, string TenDeTai, string TruongNhom, string GVHD, string? GVPB, string TrangThaiDeTai, string TrangThaiBaoCao,
     int SoLanNop, int SoLanToiDa, bool NopMuon, DateTimeOffset? HanNop, bool GiaHanNop, DateTimeOffset? HanChamGVHD, bool GiaHanChamGVHD,
     DateTimeOffset? HanChamGVPB, bool GiaHanChamGVPB, string TrangThaiDiemGVHD, string TrangThaiDiemGVPB, decimal? DiemGVHD,
     decimal? DiemGVPB, bool QuaHanNop, bool QuaHanCham, bool CoTheGiaHan, bool CoTheKhongDuDieuKien, bool DuDieuKien,
-    bool ChoKhoaDuyet, decimal? DoLech, bool VuotNguong, bool CoTheDuyet, bool CoTheMoKhoa);
+    bool ChoKhoaDuyet, decimal? DoLech, bool VuotNguong, string? KetLuan, bool CanLyDo, bool CoTheDuyet, bool CoTheMoKhoa);
 
 /// <param name="ChoCham">Còn thiếu điểm của ít nhất một người chấm.</param>
 /// <param name="ChoKhoaDuyet">Đủ hai điểm, chờ Khoa duyệt.</param>
@@ -100,7 +102,8 @@ public sealed record EligibilitySummary(
     int Tong, int ChuaNop, int ChoDuyet, int ChoCham, int ChoKhoaDuyet, int DuDieuKien, int KhongDuDieuKien, int QuaHan);
 
 /// <param name="NguongChenhLech">Ngưỡng chênh lệch điểm GVHD, GVPB của đợt (cấu hình đợt).</param>
-public sealed record EligibilityPage(int MaDot, decimal NguongChenhLech, EligibilitySummary TongHop, EligibilityItem[] Items);
+/// <param name="DiemDat">Điểm đạt của đợt: mốc để xét từng điểm đạt hay không đạt.</param>
+public sealed record EligibilityPage(int MaDot, decimal NguongChenhLech, decimal DiemDat, EligibilitySummary TongHop, EligibilityItem[] Items);
 
 public sealed record ExtendRequest(string? Moc, DateTimeOffset? HanMoi, string? LyDo);
 public sealed record DeclareIneligibleRequest(string? LyDo);

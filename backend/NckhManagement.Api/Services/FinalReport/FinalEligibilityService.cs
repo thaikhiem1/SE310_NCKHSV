@@ -26,9 +26,10 @@ public sealed class FinalEligibilityService(
         if (role is not (VaiTroHeThong.Khoa or VaiTroHeThong.Admin)) throw Problem(403, "Chỉ Khoa theo dõi điều kiện bảo vệ.");
         if (!await db.DotDangKys.AsNoTracking().AnyAsync(d => d.MaDot == roundId && !d.DaXoa, ct)) throw Problem(404, "Không tìm thấy đợt.");
         var rule = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == roundId)
-            .Select(c => new { c.SoLanNopLaiBaoCao, c.NguongChenhLechDiem }).FirstOrDefaultAsync(ct);
+            .Select(c => new { c.SoLanNopLaiBaoCao, c.NguongChenhLechDiem, c.DiemDat }).FirstOrDefaultAsync(ct);
         var maxResubmit = rule?.SoLanNopLaiBaoCao ?? 0;
         var threshold = rule?.NguongChenhLechDiem ?? 0m;
+        var passScore = rule?.DiemDat ?? 0m;
         var topics = await db.DeTais.AsNoTracking()
             .Where(t => t.MaDot == roundId && !t.DaHuy && t.KhoaNhomVaGVHD && ListedStatuses.Contains(t.TrangThai))
             .OrderBy(t => t.TenDeTai).Take(300)
@@ -38,7 +39,7 @@ public sealed class FinalEligibilityService(
                 Leader = db.NhomSinhViens.Where(g => g.MaDeTai == t.MaDeTai && !g.DaXoa)
                     .Select(g => g.TruongNhom.HoTen + " (" + g.TruongNhom.MaSo + ")").FirstOrDefault()
             }).ToListAsync(ct);
-        if (topics.Count == 0) return new EligibilityPage(roundId, threshold, new EligibilitySummary(0, 0, 0, 0, 0, 0, 0, 0), []);
+        if (topics.Count == 0) return new EligibilityPage(roundId, threshold, passScore, new EligibilitySummary(0, 0, 0, 0, 0, 0, 0, 0), []);
 
         var ids = topics.Select(t => t.MaDeTai).ToList();
         var status = await reports.ReportStatusesAsync(ids, ct);
@@ -76,8 +77,8 @@ public sealed class FinalEligibilityService(
             var revLocked = rev?.ThoiGianChot is not null;
             var awaiting = t.TrangThai == TrangThaiDeTai.ChoChamBaoCaoCuoiKy && FinalReportPolicy.IsReadyForFacultyApproval(true, supLocked, revLocked);
             // Chỉ Khoa thấy điểm nên chỉ Khoa thấy độ lệch và cờ vượt ngưỡng.
-            decimal? gap = awaiting && showScores && sup is not null && rev is not null ? FinalReportPolicy.ScoreGap(sup.DiemSo, rev.DiemSo) : null;
-            var exceeded = gap is { } g && FinalReportPolicy.GapExceedsThreshold(g, threshold);
+            var assessment = awaiting && showScores && sup is not null && rev is not null
+                ? FinalReportPolicy.Assess(sup.DiemSo, rev.DiemSo, passScore, threshold) : null;
             var isKhoa = role == VaiTroHeThong.Khoa;
             return new EligibilityItem(t.MaDeTai, t.TenDeTai, t.Leader ?? "",
                 roles.FirstOrDefault(r => r.MaDeTai == t.MaDeTai && r.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD)?.Name ?? "",
@@ -90,7 +91,9 @@ public sealed class FinalEligibilityService(
                 rev is null ? "ChuaCham" : rev.ThoiGianChot is null ? "LuuNhap" : "DaChot",
                 showScores ? sup?.DiemSo : null, showScores ? rev?.DiemSo : null, overdueSubmit, overdueGrade,
                 canExtend && role == VaiTroHeThong.Khoa, FinalReportPolicy.CanDeclareIneligible(t.TrangThai, false).Allowed && role == VaiTroHeThong.Khoa,
-                t.TrangThai == TrangThaiDeTai.DuDieuKienBaoVe, awaiting, gap, exceeded, awaiting && isKhoa, awaiting && isKhoa);
+                t.TrangThai == TrangThaiDeTai.DuDieuKienBaoVe, awaiting, assessment?.Gap, assessment?.GapExceeded ?? false,
+                assessment?.Verdict, assessment is not null && FinalReportPolicy.ApprovalNeedsReason(assessment.Verdict),
+                awaiting && isKhoa && assessment?.Verdict != FinalReportPolicy.VerdictBothFail, awaiting && isKhoa);
         }).ToArray();
 
         var summary = new EligibilitySummary(items.Length,
@@ -100,7 +103,7 @@ public sealed class FinalEligibilityService(
             items.Count(i => i.ChoKhoaDuyet),
             items.Count(i => i.DuDieuKien), items.Count(i => i.TrangThaiDeTai == TrangThaiDeTai.KhongDuDieuKienBaoVe),
             items.Count(i => i.QuaHanNop || i.QuaHanCham));
-        return new EligibilityPage(roundId, threshold, summary, items.OrderByDescending(i => i.ChoKhoaDuyet)
+        return new EligibilityPage(roundId, threshold, passScore, summary, items.OrderByDescending(i => i.ChoKhoaDuyet)
             .ThenByDescending(i => i.QuaHanNop || i.QuaHanCham).ThenBy(i => i.DuDieuKien).ThenBy(i => i.TenDeTai).ToArray());
     }
 
@@ -123,16 +126,18 @@ public sealed class FinalEligibilityService(
         var rev = rows.FirstOrDefault(r => r.LoaiDiem == FinalReportPolicy.ScoreReviewer);
         var supLocked = sup?.ThoiGianChot is not null;
         var revLocked = rev?.ThoiGianChot is not null;
-        var threshold = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == topic.MaDot).Select(c => c.NguongChenhLechDiem).FirstOrDefaultAsync(ct);
-        decimal? gap = supLocked && revLocked ? FinalReportPolicy.ScoreGap(sup!.DiemSo, rev!.DiemSo) : null;
-        var exceeded = gap is { } g && FinalReportPolicy.GapExceedsThreshold(g, threshold);
-        Require(FinalReportPolicy.CanApproveDefense(topic.TrangThai, topic.DaHuy, supLocked, revLocked, exceeded, why));
+        var rule = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == topic.MaDot)
+            .Select(c => new { c.NguongChenhLechDiem, c.DiemDat }).FirstOrDefaultAsync(ct);
+        var threshold = rule?.NguongChenhLechDiem ?? 0m;
+        var passScore = rule?.DiemDat ?? 0m;
+        var assessment = supLocked && revLocked ? FinalReportPolicy.Assess(sup!.DiemSo, rev!.DiemSo, passScore, threshold) : null;
+        Require(FinalReportPolicy.CanApproveDefense(topic.TrangThai, topic.DaHuy, supLocked, revLocked, assessment, why));
 
         var moved = await db.DeTais.Where(t => t.MaDeTai == topicId && t.TrangThai == TrangThaiDeTai.ChoChamBaoCaoCuoiKy && !t.DaHuy)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TrangThai, TrangThaiDeTai.DuDieuKienBaoVe).SetProperty(t => t.NgayCapNhat, now), ct);
         if (moved != 1) throw Problem(409, "Đề tài vừa được xử lý ở nơi khác. Vui lòng tải lại.");
         Audit(db, actor, topicId, HanhDongNhatKy.Approve, "KhoaDuyetDuDieuKienBaoVe",
-            new { trangThai = TrangThaiDeTai.DuDieuKienBaoVe, diemGVHD = sup!.DiemSo, diemGVPB = rev!.DiemSo, doLech = gap, nguong = threshold, vuotNguong = exceeded },
+            new { trangThai = TrangThaiDeTai.DuDieuKienBaoVe, diemGVHD = sup!.DiemSo, diemGVPB = rev!.DiemSo, doLech = assessment!.Gap, nguong = threshold, diemDat = passScore, ketLuan = assessment.Verdict },
             now, why, new { trangThai = topic.TrangThai });
 
         var teachers = await db.VaiTroGiangViens.AsNoTracking()
@@ -177,7 +182,7 @@ public sealed class FinalEligibilityService(
         var window = await milestones.CheckForTopicAsync(topic.MaDot, FinalReportPolicy.MilestoneForScore(type), topicId, ct);
         var canGradeNow = MilestoneWindowPolicy.IsAllowed(window);
         Notify(db, score.MaNguoiCham, "Khoa mở khóa điểm để chấm lại",
-            $"Khoa đã mở khóa điểm {(type == FinalReportPolicy.ScoreSupervisor ? "quá trình" : "báo cáo cuối kỳ")} của đề tài \"{topic.TenDeTai}\". Lý do: {why}. " +
+            $"Khoa đã mở khóa điểm {(type == FinalReportPolicy.ScoreSupervisor ? "quá trình" : "báo cáo cuối kỳ")} của đề tài \"{topic.TenDeTai}\". Lý do: {why.TrimEnd('.', ' ')}. " +
             (canGradeNow ? "Bạn có thể xem lại và chốt điểm." : "Hạn chấm đã qua, chờ Khoa gia hạn để chấm lại."), topicId, now);
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

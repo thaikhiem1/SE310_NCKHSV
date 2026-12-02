@@ -249,14 +249,64 @@ public sealed class FinalReportPolicyTests
     public void GapOnlyExceedsWhenStrictlyAboveThreshold(double gap, double threshold, bool expected) =>
         Assert.Equal(expected, FinalReportPolicy.GapExceedsThreshold((decimal)gap, (decimal)threshold));
 
+    private const string Waiting = "ChoChamBaoCaoCuoiKy";
+
+    // DiemDat = 5, ngưỡng lệch = 2.
+    private static FinalReportPolicy.ScoreAssessment Assess(double supervisor, double reviewer) =>
+        FinalReportPolicy.Assess((decimal)supervisor, (decimal)reviewer, 5m, 2m);
+
+    [Theory]
+    [InlineData(7.0, 6.5, "DongThuan")]
+    [InlineData(9.0, 5.5, "LechLon")]
+    [InlineData(5.5, 4.5, "BatDongKetLuan")]
+    [InlineData(4.5, 5.5, "BatDongKetLuan")]
+    [InlineData(4.0, 3.5, "CungKhongDat")]
+    [InlineData(5.0, 5.0, "DongThuan")]
+    [InlineData(7.0, 5.0, "DongThuan")]
+    [InlineData(7.01, 5.0, "LechLon")]
+    [InlineData(4.99, 5.0, "BatDongKetLuan")]
+    [InlineData(2.0, 8.0, "BatDongKetLuan")]
+    [InlineData(0.0, 4.9, "CungKhongDat")]
+    public void VerdictComesFromPassScoreAndGap(double supervisor, double reviewer, string expected) =>
+        Assert.Equal(expected, Assess(supervisor, reviewer).Verdict);
+
+    [Fact]
+    public void AverageDoesNotHideDisagreement()
+    {
+        // 9 và 3 có trung bình 6 (qua điểm đạt 5) nhưng một người không đạt nên phải là bất đồng.
+        Assert.Equal("BatDongKetLuan", Assess(9, 3).Verdict);
+    }
+
+    [Fact]
+    public void BothFailingTakesPriorityOverLargeGap() => Assert.Equal("CungKhongDat", Assess(4.9, 0).Verdict);
+
+    [Fact]
+    public void AssessmentReportsGapAndEachVerdict()
+    {
+        var a = Assess(5.5, 4.5);
+        Assert.Equal(1m, a.Gap);
+        Assert.True(a.SupervisorPasses);
+        Assert.False(a.ReviewerPasses);
+        Assert.False(a.GapExceeded);
+    }
+
+    [Theory]
+    [InlineData("DongThuan", false)]
+    [InlineData("LechLon", true)]
+    [InlineData("BatDongKetLuan", true)]
+    [InlineData("CungKhongDat", false)]
+    public void OnlyDisagreementOrLargeGapNeedsAReason(string verdict, bool expected) =>
+        Assert.Equal(expected, FinalReportPolicy.ApprovalNeedsReason(verdict));
+
     [Fact]
     public void FacultyApprovalNeverHappensAutomaticallyAndNeedsBothScores()
     {
-        const string waiting = "ChoChamBaoCaoCuoiKy";
-        Assert.True(FinalReportPolicy.CanApproveDefense(waiting, false, true, true, false, null).Allowed);
-        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, false, true, false, false, null).Allowed);
-        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, false, false, true, false, null).Allowed);
-        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, true, true, true, false, null).Allowed);
+        var ok = Assess(7, 6.5);
+        Assert.True(FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, ok, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(Waiting, false, true, false, ok, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(Waiting, false, false, true, ok, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, null, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(Waiting, true, true, true, ok, null).Allowed);
     }
 
     [Theory]
@@ -265,17 +315,31 @@ public sealed class FinalReportPolicyTests
     [InlineData("DuDieuKienBaoVe")]
     [InlineData("KhongDuDieuKienBaoVe")]
     public void FacultyApprovalOnlyFromTheGradingStage(string status) =>
-        Assert.False(FinalReportPolicy.CanApproveDefense(status, false, true, true, false, "ok").Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(status, false, true, true, Assess(7, 6.5), "ok").Allowed);
 
-    [Fact]
-    public void ExceededGapNeedsAReasonToApprove()
+    [Theory]
+    [InlineData(9.0, 5.5)]
+    [InlineData(5.5, 4.5)]
+    public void DisagreementOrLargeGapNeedsAReasonToApprove(double supervisor, double reviewer)
     {
-        const string waiting = "ChoChamBaoCaoCuoiKy";
-        var missing = FinalReportPolicy.CanApproveDefense(waiting, false, true, true, true, "  ");
+        var a = Assess(supervisor, reviewer);
+        var missing = FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, a, "  ");
         Assert.False(missing.Allowed);
         Assert.Equal(422, missing.Status);
-        Assert.True(FinalReportPolicy.CanApproveDefense(waiting, false, true, true, true, "Đã xem lại cả hai nhận xét").Allowed);
-        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, false, true, true, true, new string('a', FinalReportPolicy.MaxReasonLength + 1)).Allowed);
+        Assert.True(FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, a, "Đã xem lại cả hai nhận xét").Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, a, new string('a', FinalReportPolicy.MaxReasonLength + 1)).Allowed);
+    }
+
+    [Fact]
+    public void ConsensusApprovesWithoutAReason() =>
+        Assert.True(FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, Assess(7, 6.5), null).Allowed);
+
+    [Fact]
+    public void BothFailingCannotBeApprovedEvenWithAReason()
+    {
+        var check = FinalReportPolicy.CanApproveDefense(Waiting, false, true, true, Assess(4, 3.5), "Khoa cho bảo vệ");
+        Assert.False(check.Allowed);
+        Assert.Equal(409, check.Status);
     }
 
     [Fact]

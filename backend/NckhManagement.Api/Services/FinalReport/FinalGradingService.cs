@@ -212,14 +212,18 @@ public sealed class FinalGradingService(
                 if (other is not null && FinalReportPolicy.IsReadyForFacultyApproval(topic.TrangThai == TrangThaiDeTai.ChoChamBaoCaoCuoiKy, true, true))
                 {
                     awaitingFaculty = true;
-                    var threshold = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == topic.MaDot)
-                        .Select(c => c.NguongChenhLechDiem).FirstOrDefaultAsync(ct);
-                    var gap = FinalReportPolicy.ScoreGap(rounded, other.DiemSo);
-                    var exceeded = FinalReportPolicy.GapExceedsThreshold(gap, threshold);
+                    var rule = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == topic.MaDot)
+                        .Select(c => new { c.NguongChenhLechDiem, c.DiemDat }).FirstOrDefaultAsync(ct);
+                    var supervisorScore = type == FinalReportPolicy.ScoreSupervisor ? rounded : other.DiemSo;
+                    var reviewerScore = type == FinalReportPolicy.ScoreSupervisor ? other.DiemSo : rounded;
+                    var assessment = FinalReportPolicy.Assess(supervisorScore, reviewerScore, rule?.DiemDat ?? 0m, rule?.NguongChenhLechDiem ?? 0m);
                     Audit(db, null, topicId, HanhDongNhatKy.Update, "DuHaiDiemChoKhoaDuyet",
-                        new { doLech = gap, nguong = threshold, vuotNguong = exceeded }, now,
+                        new { doLech = assessment.Gap, nguong = rule?.NguongChenhLechDiem, diemDat = rule?.DiemDat, ketLuan = assessment.Verdict }, now,
                         "GVHD và GVPB đã chốt đủ điểm, chờ Khoa duyệt cho bảo vệ.");
-                    var warning = exceeded ? " Hai điểm lệch nhau vượt ngưỡng của đợt, cần xem lại trước khi duyệt." : "";
+                    var warning = assessment.Verdict == FinalReportPolicy.VerdictConsensus ? ""
+                        : " " + FinalReportPolicy.VerdictMessage(assessment.Verdict) +
+                          (assessment.Verdict == FinalReportPolicy.VerdictBothFail ? " Khoa cần mở khóa điểm để chấm lại hoặc xác định không đủ điều kiện."
+                              : " Cần xem lại trước khi duyệt.");
                     foreach (var userId in await FacultyIdsAsync(db, ct))
                         Notify(db, userId, "Đề tài chờ duyệt cho bảo vệ",
                             $"Đề tài \"{topic.TenDeTai}\" đã đủ điểm GVHD và GVPB, chờ Khoa duyệt cho bảo vệ.{warning}", topicId, now);
