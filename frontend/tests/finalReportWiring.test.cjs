@@ -31,6 +31,7 @@ test('final report service calls the final-reports API with the expected verbs',
   for (const fragment of [
     '/mine', '/submit', '/review', '/project-documents', '/comments', '/hide', '/grading/supervisor', '/grading/reviewer',
     '/grading`', 'faculty/reviewer-assignments', '/assign-reviewer', 'faculty/eligibility', '/extend', '/declare-ineligible',
+    '/approve-defense', '/reopen-score',
   ]) assert.ok(service.includes(fragment), `${fragment} is not called`)
   assert.match(service, /api\.put<\{ view: GradingView/)
 })
@@ -43,6 +44,16 @@ test('scoring is one score plus a required comment, with draft and lock', () => 
   assert.match(form, /Lưu nháp/)
   assert.match(form, /Chốt điểm/)
   assert.match(form, /saveScore\(view\.maDeTai, value, comment\.trim\(\), lock\)/)
+})
+
+test('the topic never advances by itself: Khoa approves or reopens a score from the eligibility page', () => {
+  const page = read('pages/operations/FacultyEligibilityPage.tsx')
+  assert.match(page, /approveDefense/)
+  assert.match(page, /reopenScore/)
+  assert.match(page, /vuotNguong/)
+  assert.match(page, /Duyệt cho bảo vệ/)
+  assert.match(page, /Mở khóa điểm/)
+  assert.doesNotMatch(read('components/finalReport/ScoreForm.tsx'), /duDieuKienBaoVe/)
 })
 
 test('comments cannot be deleted from the UI, only hidden by the supervisor with a reason', () => {

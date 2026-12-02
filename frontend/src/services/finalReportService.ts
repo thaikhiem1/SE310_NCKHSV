@@ -197,13 +197,24 @@ export type EligibilityItem = {
   coTheGiaHan: boolean
   coTheKhongDuDieuKien: boolean
   duDieuKien: boolean
+  /** Đã đủ hai điểm chốt, đề tài chờ Khoa duyệt cho bảo vệ (không tự chuyển). */
+  choKhoaDuyet: boolean
+  /** |điểm GVHD − điểm GVPB|; chỉ Khoa thấy, chỉ có khi đã đủ hai điểm. */
+  doLech: number | null
+  /** Độ lệch lớn hơn ngưỡng của đợt: Khoa duyệt phải ghi lý do. */
+  vuotNguong: boolean
+  coTheDuyet: boolean
+  coTheMoKhoa: boolean
 }
 
 export type EligibilityPage = {
   maDot: number
-  tongHop: { tong: number; chuaNop: number; choDuyet: number; choCham: number; duDieuKien: number; khongDuDieuKien: number; quaHan: number }
+  nguongChenhLech: number
+  tongHop: { tong: number; chuaNop: number; choDuyet: number; choCham: number; choKhoaDuyet: number; duDieuKien: number; khongDuDieuKien: number; quaHan: number }
   items: EligibilityItem[]
 }
+
+export type ScoreType = 'DiemGVHD' | 'DiemGVPB'
 
 export type ExtendMilestone = 'BaoCaoCuoiKy' | 'ChamGVHD' | 'ChamGVPB'
 
@@ -275,7 +286,7 @@ export const finalReportService = {
   reviewerList: async () => (await api.get<GradingListItem[]>(`${ROOT}/grading/reviewer`)).data,
   grading: async (topicId: number) => (await api.get<GradingView>(`${ROOT}/topics/${topicId}/grading`)).data,
   saveScore: async (topicId: number, diemSo: number, nhanXet: string, chot: boolean) =>
-    (await api.put<{ view: GradingView; duDieuKienBaoVe: boolean }>(`${ROOT}/topics/${topicId}/grading`, { diemSo, nhanXet, chot })).data,
+    (await api.put<{ view: GradingView; choKhoaDuyet: boolean }>(`${ROOT}/topics/${topicId}/grading`, { diemSo, nhanXet, chot })).data,
 
   // Khoa
   reviewerAssignments: async (roundId?: number) =>
@@ -287,4 +298,8 @@ export const finalReportService = {
     (await api.post(`${ROOT}/faculty/topics/${topicId}/extend`, { moc, hanMoi, lyDo })).data,
   declareIneligible: async (topicId: number, lyDo: string) =>
     (await api.post(`${ROOT}/faculty/topics/${topicId}/declare-ineligible`, { lyDo })).data,
+  approveDefense: async (topicId: number, lyDo: string) =>
+    (await api.post(`${ROOT}/faculty/topics/${topicId}/approve-defense`, { lyDo })).data,
+  reopenScore: async (topicId: number, loai: ScoreType, lyDo: string) =>
+    (await api.post<{ canGradeNow: boolean; message: string }>(`${ROOT}/faculty/topics/${topicId}/reopen-score`, { loai, lyDo })).data,
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Modal from '../../components/common/Modal'
 import { ReasonDialog } from '../../components/kanban/KanbanForms'
 import {
-  FINAL_REPORT_STATUS, SCORE_STATE, finalReportService, type EligibilityItem, type EligibilityPage, type ExtendMilestone,
+  FINAL_REPORT_STATUS, SCORE_STATE, finalReportService, type EligibilityItem, type EligibilityPage, type ExtendMilestone, type ScoreType,
 } from '../../services/finalReportService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
@@ -72,13 +72,91 @@ function ExtendDialog({ item, onClose, onDone }: { item: EligibilityItem; onClos
   )
 }
 
-const dueLine = (label: string, value: string | null, extended: boolean, overdue: boolean) => (
+/** Duyệt cho bảo vệ: lý do bắt buộc khi hai điểm lệch nhau vượt ngưỡng của đợt, còn lại là tùy chọn. */
+function ApproveDialog({ item, threshold, onClose, onDone }: { item: EligibilityItem; threshold: number; onClose: () => void; onDone: () => Promise<void> }) {
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (item.vuotNguong && !reason.trim()) { setError('Hai điểm lệch nhau vượt ngưỡng, cần nhập lý do khi duyệt.'); return }
+    setBusy(true); setError('')
+    try {
+      await finalReportService.approveDefense(item.maDeTai, reason.trim())
+      toast.success('Đã duyệt đề tài đủ điều kiện bảo vệ.')
+      onClose(); await onDone()
+    } catch (e) { setError(getErrorMessage(e)) }
+    finally { setBusy(false) }
+  }
+  return (
+    <Modal open title={`Duyệt cho bảo vệ · ${item.tenDeTai}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        <p className="text-sm text-slate-700">
+          Điểm GVHD <strong className="tabular-nums">{item.diemGVHD?.toFixed(2)}</strong> · điểm GVPB <strong className="tabular-nums">{item.diemGVPB?.toFixed(2)}</strong>
+          {item.doLech !== null && <> · lệch <strong className="tabular-nums">{item.doLech.toFixed(2)}</strong> (ngưỡng {threshold.toFixed(2)})</>}
+        </p>
+        {item.vuotNguong && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">Hai điểm lệch nhau vượt ngưỡng của đợt. Hãy xem lại nhận xét của cả hai người chấm, hoặc mở khóa điểm để chấm lại.</p>}
+        <label className="block text-sm font-medium text-slate-700">Lý do duyệt {item.vuotNguong ? <span className="text-rose-600">(bắt buộc)</span> : <span className="text-slate-500">(tùy chọn)</span>}
+          <textarea className={`${field} mt-1`} rows={3} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+        </label>
+        {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={secondary} onClick={onClose}>Hủy</button>
+          <button type="submit" className={primary} disabled={busy}>{busy ? 'Đang lưu...' : 'Duyệt cho bảo vệ'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Mở khóa điểm đã chốt của một người để chấm lại; điểm cũ được ghi vào nhật ký hệ thống. */
+function ReopenDialog({ item, onClose, onDone }: { item: EligibilityItem; onClose: () => void; onDone: () => Promise<void> }) {
+  const [type, setType] = useState<ScoreType>('DiemGVPB')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!reason.trim()) { setError('Cần nhập lý do mở khóa.'); return }
+    setBusy(true); setError('')
+    try {
+      const result = await finalReportService.reopenScore(item.maDeTai, type, reason.trim())
+      if (result.canGradeNow) toast.success(result.message); else toast.warning(result.message)
+      onClose(); await onDone()
+    } catch (e) { setError(getErrorMessage(e)) }
+    finally { setBusy(false) }
+  }
+  return (
+    <Modal open title={`Mở khóa điểm · ${item.tenDeTai}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        <label className="block text-sm font-medium text-slate-700">Điểm cần chấm lại
+          <select className={`${field} mt-1`} value={type} onChange={e => setType(e.target.value as ScoreType)}>
+            <option value="DiemGVPB">GVPB (báo cáo){item.gvpb ? ` · ${item.gvpb}` : ''}</option>
+            <option value="DiemGVHD">GVHD (quá trình){item.gvhd ? ` · ${item.gvhd}` : ''}</option>
+          </select>
+        </label>
+        <p className="text-sm text-slate-600">Điểm và nhận xét cũ được giữ làm bản nháp để người chấm xem lại và chốt lần nữa. Giá trị đã chốt được ghi vào nhật ký hệ thống.</p>
+        <label className="block text-sm font-medium text-slate-700">Lý do <span className="text-rose-600">(bắt buộc)</span>
+          <textarea className={`${field} mt-1`} rows={3} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+        </label>
+        {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+        <div className="flex justify-end gap-2">
+          <button type="button" className={secondary} onClick={onClose}>Hủy</button>
+          <button type="submit" className={primary} disabled={busy}>{busy ? 'Đang lưu...' : 'Mở khóa'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+const dueLine =(label: string, value: string | null, extended: boolean, overdue: boolean) => (
   <p className={overdue ? 'font-semibold text-rose-700' : 'text-slate-600'}>{label}: {dateTime(value)}{extended ? ' (đã gia hạn)' : ''}{overdue ? ' · quá hạn' : ''}</p>
 )
 
 /**
- * K08: Khoa xét điều kiện bảo vệ. Theo dõi nộp báo cáo, duyệt của GVHD và hai điểm (GVHD, GVPB); đề tài đủ điểm tự chuyển sang
- * "Đủ điều kiện bảo vệ". Quá hạn thì Khoa gia hạn riêng từng đề tài hoặc xác định không đủ điều kiện (kết thúc, không cấm đăng ký).
+ * K08: Khoa xét điều kiện bảo vệ. Theo dõi nộp báo cáo, duyệt của GVHD và hai điểm (GVHD, GVPB). Đề tài đủ hai điểm chốt KHÔNG tự
+ * chuyển: Khoa duyệt cho bảo vệ (lệch điểm vượt ngưỡng của đợt thì bắt buộc ghi lý do), mở khóa điểm để chấm lại, hoặc xác định không
+ * đủ điều kiện (kết thúc, không cấm đăng ký). Quá hạn thì Khoa gia hạn riêng từng đề tài.
  */
 export default function FacultyEligibilityPage() {
   const { rounds, roundId, setRoundId, roundError } = useRounds()
@@ -88,6 +166,8 @@ export default function FacultyEligibilityPage() {
   const [search, setSearch] = useState('')
   const [extending, setExtending] = useState<EligibilityItem | null>(null)
   const [declaring, setDeclaring] = useState<EligibilityItem | null>(null)
+  const [approving, setApproving] = useState<EligibilityItem | null>(null)
+  const [reopening, setReopening] = useState<EligibilityItem | null>(null)
 
   const load = useCallback(async () => {
     if (!roundId) return
@@ -106,15 +186,16 @@ export default function FacultyEligibilityPage() {
 
   return (
     <div className="space-y-5">
-      <PageTitle title="Điều kiện bảo vệ" description="Theo dõi báo cáo cuối kỳ, duyệt của GVHD và điểm GVHD, GVPB. Đủ điểm thì đề tài tự đủ điều kiện bảo vệ." onRefresh={() => void load()} busy={pending} />
+      <PageTitle title="Điều kiện bảo vệ" description="Theo dõi báo cáo cuối kỳ, duyệt của GVHD và điểm GVHD, GVPB. Đủ hai điểm thì Khoa duyệt cho bảo vệ, đề tài không tự chuyển." onRefresh={() => void load()} busy={pending} />
       <RoundFilter rounds={rounds} roundId={roundId} setRoundId={setRoundId} />
       {(roundError || error) && <Callout>{roundError || error}</Callout>}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <Metric label="Đang theo dõi" value={summary?.tong ?? '—'} />
         <Metric label="Chưa nộp / nộp lại" value={summary?.chuaNop ?? '—'} />
         <Metric label="Chờ GVHD duyệt" value={summary?.choDuyet ?? '—'} />
         <Metric label="Chờ chấm điểm" value={summary?.choCham ?? '—'} />
+        <Metric label="Chờ Khoa duyệt" value={summary?.choKhoaDuyet ?? '—'} note={page ? `Ngưỡng lệch điểm ${page.nguongChenhLech.toFixed(2)}` : undefined} />
         <Metric label="Đủ điều kiện bảo vệ" value={summary?.duDieuKien ?? '—'} note={summary && summary.quaHan > 0 ? `${summary.quaHan} đề tài quá hạn` : undefined} />
       </div>
 
@@ -150,11 +231,19 @@ export default function FacultyEligibilityPage() {
                   <td className={`${td} whitespace-nowrap text-xs`}>
                     <p>GVHD: <span className={`rounded-full px-2 py-0.5 font-semibold ${SCORE_STATE[x.trangThaiDiemGVHD].chip}`}>{SCORE_STATE[x.trangThaiDiemGVHD].label}</span>{x.diemGVHD !== null && <strong className="ml-1 tabular-nums">{x.diemGVHD.toFixed(2)}</strong>}</p>
                     <p className="mt-1">GVPB: <span className={`rounded-full px-2 py-0.5 font-semibold ${SCORE_STATE[x.trangThaiDiemGVPB].chip}`}>{SCORE_STATE[x.trangThaiDiemGVPB].label}</span>{x.diemGVPB !== null && <strong className="ml-1 tabular-nums">{x.diemGVPB.toFixed(2)}</strong>}</p>
+                    {x.doLech !== null && (
+                      <p className={`mt-1 font-semibold ${x.vuotNguong ? 'text-amber-800' : 'text-slate-600'}`}>
+                        Lệch {x.doLech.toFixed(2)}{x.vuotNguong ? ' · vượt ngưỡng' : ''}
+                      </p>
+                    )}
                   </td>
                   <td className={td}>
+                    {x.choKhoaDuyet && <span className="font-semibold text-blue-700">Chờ Khoa duyệt</span>}
                     {x.duDieuKien && <span className="font-semibold text-emerald-700">Đủ điều kiện</span>}
                     {x.trangThaiDeTai === 'KhongDuDieuKienBaoVe' && <span className="font-semibold text-rose-700">Không đủ điều kiện</span>}
                     <div className="mt-1 flex flex-wrap gap-1.5">
+                      {x.coTheDuyet && <button className={`${primary} !px-3 !py-1.5`} onClick={() => setApproving(x)}>Duyệt cho bảo vệ</button>}
+                      {x.coTheMoKhoa && <button className={`${secondary} !px-3 !py-1.5`} onClick={() => setReopening(x)}>Mở khóa điểm</button>}
                       {x.coTheGiaHan && <button className={`${secondary} !px-3 !py-1.5`} onClick={() => setExtending(x)}>Gia hạn</button>}
                       {x.coTheKhongDuDieuKien && <button className="rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-sm font-semibold text-rose-700 hover:bg-rose-50" onClick={() => setDeclaring(x)}>Không đủ điều kiện</button>}
                     </div>
@@ -168,6 +257,8 @@ export default function FacultyEligibilityPage() {
       </div>
 
       {extending && <ExtendDialog item={extending} onClose={() => setExtending(null)} onDone={load} />}
+      {approving && <ApproveDialog item={approving} threshold={page?.nguongChenhLech ?? 0} onClose={() => setApproving(null)} onDone={load} />}
+      {reopening && <ReopenDialog item={reopening} onClose={() => setReopening(null)} onDone={load} />}
       {declaring && (
         <ReasonDialog open title={`Không đủ điều kiện bảo vệ · ${declaring.tenDeTai}`} label="Lý do" confirmLabel="Xác định không đủ điều kiện"
           onClose={() => setDeclaring(null)}

@@ -19,8 +19,8 @@ const STATUS: Record<string, StatusInfo> = {
   ChoXacNhanThucHien: { label: 'Đề cương đạt, chờ xác nhận thực hiện', short: 'Chờ xác nhận', hint: 'Đề cương đạt, chờ chủ nhiệm và GVHD xác nhận thực hiện.', tone: 'success' },
   DangThucHien: { label: 'Đang thực hiện', short: 'Đang thực hiện', hint: 'Đề tài đang được thực hiện.', tone: 'success' },
   ChoGVHDDuyetBaoCaoCuoiKy: { label: 'Chờ GVHD duyệt báo cáo cuối kỳ', short: 'GVHD duyệt BC', hint: 'Nhóm đã nộp báo cáo cuối kỳ, chờ GVHD duyệt hoặc yêu cầu nộp lại.', tone: 'warning' },
-  ChoChamBaoCaoCuoiKy: { label: 'Chờ chấm báo cáo cuối kỳ', short: 'Chờ chấm BC', hint: 'GVHD đã duyệt báo cáo cuối kỳ, chờ GVHD và GVPB chấm điểm.', tone: 'warning' },
-  DuDieuKienBaoVe: { label: 'Đủ điều kiện bảo vệ', short: 'Đủ điều kiện BV', hint: 'Đã có đủ điểm GVHD và GVPB, chờ xếp lịch và bảo vệ.', tone: 'info' },
+  ChoChamBaoCaoCuoiKy: { label: 'Chờ chấm báo cáo cuối kỳ', short: 'Chờ chấm BC', hint: 'GVHD đã duyệt báo cáo cuối kỳ, chờ GVHD và GVPB chấm điểm, sau đó chờ Khoa duyệt cho bảo vệ.', tone: 'warning' },
+  DuDieuKienBaoVe: { label: 'Đủ điều kiện bảo vệ', short: 'Đủ điều kiện BV', hint: 'Đã có đủ điểm GVHD và GVPB, Khoa đã duyệt cho bảo vệ, chờ xếp lịch và bảo vệ.', tone: 'info' },
   KhongDuDieuKienBaoVe: { label: 'Không đủ điều kiện bảo vệ', short: 'Không đủ ĐK BV', hint: 'Khoa xác định đề tài không đủ điều kiện bảo vệ, đề tài kết thúc.', tone: 'danger' },
   ChoNopHoSoLuuTru: { label: 'Chờ nộp hồ sơ lưu trữ', short: 'Chờ hồ sơ', hint: 'Chủ nhiệm nộp hồ sơ và sản phẩm đầu ra.', tone: 'warning' },
   ChoNghiemThu: { label: 'Chờ nghiệm thu', short: 'Chờ nghiệm thu', hint: 'Khoa đã kiểm tra hồ sơ.', tone: 'warning' },
@@ -236,7 +236,7 @@ export function nextAction(status: string, supervisorName?: string): string {
     case 'ChoXacNhanThucHien': return 'Chờ chủ nhiệm và GVHD lần lượt xác nhận thực hiện đề tài.'
     case 'DangThucHien': return 'Đề tài đang được thực hiện.'
     case 'ChoGVHDDuyetBaoCaoCuoiKy': return 'Đã nộp báo cáo cuối kỳ. Chờ GVHD duyệt hoặc yêu cầu nộp lại.'
-    case 'ChoChamBaoCaoCuoiKy': return 'GVHD đã duyệt báo cáo cuối kỳ. Chờ GVHD và GVPB chấm điểm.'
+    case 'ChoChamBaoCaoCuoiKy': return 'GVHD đã duyệt báo cáo cuối kỳ. Chờ GVHD và GVPB chấm điểm, rồi chờ Khoa duyệt cho bảo vệ.'
     case 'DuDieuKienBaoVe': return 'Đề tài đủ điều kiện bảo vệ. Chờ Khoa xếp lịch và Hội đồng chấm.'
     case 'KhongDuDieuKienBaoVe': return 'Đề tài không đủ điều kiện bảo vệ. Không còn bước tiếp theo.'
     case 'HoanTat': return 'Đề tài đã hoàn tất. Hồ sơ sẽ được lưu trữ.'

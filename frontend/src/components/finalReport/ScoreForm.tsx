@@ -32,7 +32,7 @@ function ReadOnlyScore({ label, score }: { label: string; score: ScoreView | nul
 export default function ScoreForm({ view, title, onChanged }: {
   view: GradingView
   title: string
-  onChanged: (view: GradingView, eligible: boolean) => void
+  onChanged: (view: GradingView, awaitingFaculty: boolean) => void
 }) {
   const mine = view.diemCuaToi
   const [score, setScore] = useState(mine?.diemSo?.toString() ?? '')
@@ -50,8 +50,8 @@ export default function ScoreForm({ view, title, onChanged }: {
     setBusy(true)
     try {
       const result = await finalReportService.saveScore(view.maDeTai, value, comment.trim(), lock)
-      onChanged(result.view, result.duDieuKienBaoVe)
-      toast.success(result.duDieuKienBaoVe ? 'Đã chốt điểm. Đề tài đủ điều kiện bảo vệ.' : lock ? 'Đã chốt điểm.' : 'Đã lưu nháp.')
+      onChanged(result.view, result.choKhoaDuyet)
+      toast.success(result.choKhoaDuyet ? 'Đã chốt điểm. Đề tài đủ hai điểm, chờ Khoa duyệt cho bảo vệ.' : lock ? 'Đã chốt điểm.' : 'Đã lưu nháp.')
     } catch (e) { toast.error(getErrorMessage(e)) }
     finally { setBusy(false) }
   }
@@ -92,7 +92,7 @@ export default function ScoreForm({ view, title, onChanged }: {
       {!view.coTheCham && !locked && view.lyDoKhongCham && (
         <p role="status" className="mt-3 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-base text-slate-700">{view.lyDoKhongCham}</p>
       )}
-      {locked && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-base text-emerald-900">Điểm đã chốt lúc {formatDate(mine?.thoiGianChot)}. Không sửa được nữa.</p>}
+      {locked && <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-base text-emerald-900">Điểm đã chốt lúc {formatDate(mine?.thoiGianChot)}. Không sửa được nữa{view.gvhdDaChot && view.gvpbDaChot ? '. Cả hai điểm đã chốt, đề tài chờ Khoa duyệt cho bảo vệ' : ''}.</p>}
       <div className="mt-4 grid gap-4 sm:grid-cols-[10rem_1fr]">
         <label className="block text-base font-medium" htmlFor="final-score">Điểm (0–10)
           <input id="final-score" className={field} type="number" inputMode="decimal" min={0} max={10} step={0.01} value={score} disabled={readOnly}
