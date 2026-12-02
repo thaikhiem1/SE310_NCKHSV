@@ -81,6 +81,32 @@ public sealed class FinalReportService(
         return StatusOf(reports, reviews);
     }
 
+    /// <summary>Trạng thái báo cáo (ChuaNop, ChoGVHDDuyet, CanSua, DaDuyet) của nhiều đề tài trong hai truy vấn.</summary>
+    internal async Task<Dictionary<int, string>> ReportStatusesAsync(List<int> topicIds, CancellationToken ct)
+    {
+        var reports = await db.TaiLieus.AsNoTracking()
+            .Where(d => topicIds.Contains(d.MaDeTai) && d.LoaiTaiLieu == FinalReportPolicy.ReportType)
+            .Select(d => new { d.MaDeTai, d.MaTaiLieu, d.PhienBan }).ToListAsync(ct);
+        var reviews = await db.PhanBienTaiLieus.AsNoTracking()
+            .Where(r => topicIds.Contains(r.TaiLieu.MaDeTai) && r.TaiLieu.LoaiTaiLieu == FinalReportPolicy.ReportType &&
+                r.BuocDuyet == BuocDuyetTaiLieu.GVHDDuyetCuoiKy)
+            .Select(r => new { r.TaiLieu.MaDeTai, r.MaTaiLieu, r.KetQua, r.ThoiGian }).ToListAsync(ct);
+        return topicIds.Distinct().ToDictionary(id => id, id =>
+        {
+            var latest = reports.Where(r => r.MaDeTai == id).OrderByDescending(r => r.PhienBan).FirstOrDefault();
+            if (latest is null) return FinalReportPolicy.NotSubmitted;
+            var review = reviews.Where(r => r.MaTaiLieu == latest.MaTaiLieu).OrderByDescending(r => r.ThoiGian).FirstOrDefault();
+            return FinalReportPolicy.ReportStatus(true, review is not null, review?.KetQua.ToString());
+        });
+    }
+
+    /// <summary>Số lần đã nộp báo cáo của nhiều đề tài.</summary>
+    internal async Task<Dictionary<int, int>> SubmissionCountsAsync(List<int> topicIds, CancellationToken ct) =>
+        (await db.TaiLieus.AsNoTracking()
+            .Where(d => topicIds.Contains(d.MaDeTai) && d.LoaiTaiLieu == FinalReportPolicy.ReportType)
+            .GroupBy(d => d.MaDeTai).Select(g => new { MaDeTai = g.Key, Count = g.Count() }).ToListAsync(ct))
+        .ToDictionary(x => x.MaDeTai, x => x.Count);
+
     private async Task<FinalReportView> BuildViewAsync(TopicAccess access, CancellationToken ct)
     {
         var maxResubmit = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == access.MaDot)
