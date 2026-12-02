@@ -6,10 +6,6 @@ export type ProgressItem = {
   tongCongViec: number; hoanThanh: number; treHan: number; coBaoCaoGiuaKy: boolean
 }
 export type ProgressResponse = { roundId: number; midtermEnabled: boolean; limited: boolean; items: ProgressItem[] }
-export type EligibilityItem = { maDeTai: number; tenDeTai: string; trangThai: string;
-  coBaoCaoCuoiKy: boolean; soTaiLieu: number; dieuKien: string }
-export type EligibilityResponse = { roundId: number; scoringConnected: boolean;
-  explanation: string; limited: boolean; items: EligibilityItem[] }
 export type AcceptanceItem = { maDeTai: number; tenDeTai: string; trangThai: string; daLuuTru: boolean;
   ngayLuuTru: string | null; soTaiLieu: number; soLanNghiemThu: number; ketQuaGanNhat: string | null }
 export type AcceptanceResponse = { roundId: number; limited: boolean;
@@ -50,7 +46,6 @@ const ROOT = '/research-operations'
 export const researchOperationsService = {
   rounds: async () => (await api.get<RoundOption[]>(`${ROOT}/rounds`)).data,
   progress: async (roundId: number) => (await api.get<ProgressResponse>(`${ROOT}/faculty/progress`, { params: { roundId } })).data,
-  eligibility: async (roundId: number) => (await api.get<EligibilityResponse>(`${ROOT}/faculty/eligibility`, { params: { roundId } })).data,
   acceptance: async (roundId: number) => (await api.get<AcceptanceResponse>(`${ROOT}/faculty/acceptance`, { params: { roundId } })).data,
   lecturers: async () => (await api.get<LecturerOption[]>(`${ROOT}/faculty/lecturers`)).data,
   defenseSettings: async (roundId: number) => (await api.get<{ minimumMembers: number; hasConfiguration: boolean }>(`${ROOT}/defense/settings`, { params: { roundId } })).data,

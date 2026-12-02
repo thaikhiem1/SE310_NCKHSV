@@ -41,6 +41,14 @@ export const LOCKED_STATUSES = [
 ] as const
 export const TERMINAL_STATUSES = ['BiTuChoi', 'DeCuongKhongDat', 'Rut', 'DaHuy', 'KhongDuDieuKienBaoVe', 'KhongDatNghiemThu', 'HoanTat', 'LuuTru'] as const
 
+/** Từ khi đề tài đang thực hiện trở đi: có tài liệu dự án và báo cáo cuối kỳ để xem (khớp TrangThaiDeTai.ExecutionStartedStatuses). */
+export const EXECUTION_STARTED_STATUSES = [
+  'DangThucHien', 'ChoGVHDDuyetBaoCaoCuoiKy', 'ChoChamBaoCaoCuoiKy', 'DuDieuKienBaoVe', 'KhongDuDieuKienBaoVe',
+  'ChoNopHoSoLuuTru', 'ChoNghiemThu', 'NghiemThuDat', 'KhongDatNghiemThu', 'HoanTat', 'LuuTru',
+] as const
+export const hasStartedExecution = (status: string | null | undefined) =>
+  (EXECUTION_STARTED_STATUSES as readonly string[]).includes(status ?? '')
+
 export const isLockedStatus = (status: string | null | undefined) =>
   (LOCKED_STATUSES as readonly string[]).includes(status ?? '')
 export const isTerminalStatus = (status: string | null | undefined) =>

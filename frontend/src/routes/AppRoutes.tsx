@@ -17,7 +17,7 @@ import ArchiveLookupPage from '../pages/operations/ArchiveLookupPage'
 import LecturerAvailabilityPage from '../pages/operations/LecturerAvailabilityPage'
 import FacultyAcceptancePage from '../pages/operations/FacultyAcceptancePage'
 import FacultyDefensePage from '../pages/operations/FacultyDefensePage'
-import FacultyProgressPage from '../pages/operations/FacultyProgressPage'
+import FacultyEligibilityPage from '../pages/operations/FacultyEligibilityPage'
 import AccountsPage from '../pages/admin/AccountsPage'
 import BusinessAssignmentsPage from '../pages/admin/BusinessAssignmentsPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
@@ -27,13 +27,16 @@ import TopicCataloguePage from '../pages/sinhvien/TopicCataloguePage'
 import OutlineSubmissionPage from '../pages/sinhvien/OutlineSubmissionPage'
 import OutlineCheckPage from '../pages/giangvien/OutlineCheckPage'
 import OutlineReviewPage from '../pages/giangvien/OutlineReviewPage'
-import OutlineAssignmentPage from '../pages/groupResearch/OutlineAssignmentPage'
+import ReviewerAssignmentPage from '../pages/groupResearch/ReviewerAssignmentPage'
 import OutlineResultPage from '../pages/groupResearch/OutlineResultPage'
 import ExecutionConfirmationPage from '../pages/groupResearch/ExecutionConfirmationPage'
 import ExecutionTrackingPage from '../pages/groupResearch/ExecutionTrackingPage'
 import KanbanPage from '../pages/sinhvien/KanbanPage'
 import MidtermReportPage from '../pages/sinhvien/MidtermReportPage'
 import MidtermApprovalPage from '../pages/giangvien/MidtermApprovalPage'
+import ProcessGradingPage from '../pages/giangvien/ProcessGradingPage'
+import FinalReviewGradingPage from '../pages/giangvien/FinalReviewGradingPage'
+import FinalDocumentsPage from '../pages/sinhvien/FinalDocumentsPage'
 import KanbanProgressPage from '../pages/groupResearch/KanbanProgressPage'
 import TeamProgressPage from '../pages/giangvien/TeamProgressPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
@@ -112,14 +115,14 @@ export default function AppRoutes() {
           '/khoa/round-config/config-requests': <ConfigChangeListPage role="Khoa" />,
           '/khoa/approvals/topic-approval': <FacultyTopicApprovalPage />,
           '/khoa/approvals/registration-restrictions': <div className="space-y-5"><FacultyExceptionApprovalPage /><RegistrationBansPanel mode="faculty"/></div>,
-          '/khoa/approvals/reviewer-assignment': <OutlineAssignmentPage />,
+          '/khoa/approvals/reviewer-assignment': <ReviewerAssignmentPage />,
           '/khoa/approvals/outline-results': <OutlineResultPage />,
           '/khoa/progress/progress-midterm': <KanbanProgressPage />,
           '/khoa/approvals/execution-confirmations': <ExecutionTrackingPage />,
           '/khoa/audit-logs': <AuditLogPage />,
           '/khoa/round-config/view': <KhoaRegistrationConfigurationSelectionPage />,
           '/khoa/groups-overview': <GroupMonitoringPage />,
-          '/khoa/progress/defense-eligibility': <FacultyProgressPage mode="eligibility" />,
+          '/khoa/progress/defense-eligibility': <FacultyEligibilityPage />,
           '/khoa/defense/council-formation': <FacultyDefensePage mode="committees" />,
           '/khoa/defense/scheduling': <FacultyDefensePage mode="scheduling" />,
           '/khoa/defense/schedule-exceptions': <FacultyDefensePage mode="exceptions" />,
@@ -147,6 +150,8 @@ export default function AppRoutes() {
           '/giangvien/reviewer/outline-review': <OutlineReviewPage />,
           '/giangvien/supervisor/progress': <TeamProgressPage />,
           '/giangvien/supervisor/midterm-approval': <MidtermApprovalPage />,
+          '/giangvien/supervisor/process-grading': <ProcessGradingPage />,
+          '/giangvien/reviewer/final-review-grading': <FinalReviewGradingPage />,
           '/giangvien/supervisor/output-confirmation': <CompletionWorkflowPage mode="supervisor" />,
           '/giangvien/council/council-scoring': <LecturerCouncilPage mode="scoring" />,
           '/giangvien/council/council-finalize': <LecturerCouncilPage mode="finalize" />,
@@ -175,6 +180,7 @@ export default function AppRoutes() {
           '/sinhvien/outline/execution-confirmation': <ExecutionConfirmationPage audience="sinhvien" />,
           '/sinhvien/kanban': <KanbanPage />,
           '/sinhvien/reports/midterm-report': <MidtermReportPage />,
+          '/sinhvien/reports/final-documents': <FinalDocumentsPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
           '/sinhvien/archive-outputs': <StudentArchiveOutputsPage />,
           '/sinhvien/archive': <ArchiveLookupPage />,
