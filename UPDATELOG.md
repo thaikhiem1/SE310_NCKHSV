@@ -149,6 +149,7 @@ Nhánh `feature/kanban-hoan-thien`, tạo từ `dev` sau khi merge PR #52 (lưu 
 - `dotnet test`: 476 đạt, 4 bỏ qua (trước nhánh: 459). Thêm test cho trạng thái mới, khung đợt, bảng chỉ xem, quyền duyệt của CNĐT, quyền của Khoa, nhắc hạn, mã sự kiện và chuyển task khi kết thúc sprint.
 - Frontend: `tsc -b` và `npm run build` đạt; `oxlint` không thêm cảnh báo (61 trước và sau).
 - Chạy API thật trên database local với dữ liệu demo: danh sách đề tài, cờ quyền trên bảng (CNĐT, Khoa), tóm tắt, chặn milestone/sprint ngoài đợt (422), CNĐT duyệt task, chặn Cần làm → Hoàn thành (409), Khoa bình luận được và bị chặn chuyển task (403), kết thúc sprint có chuyển task, nhắc hạn tạo thông báo đúng.
+- Chạy thử giao diện trên trình duyệt với các vai trò CNĐT, GVHD, Khoa và sinh viên đề tài chỉ xem: chặn sprint ngoài đợt, CNĐT duyệt task, hộp thoại kết thúc sprint chuyển task sang sprint khác, thông báo cho GVHD, thẻ tóm tắt, Khoa bình luận, bảng chỉ xem và thanh giai đoạn. Sửa thêm: ẩn gợi ý "Bắt đầu sprint" trên bảng chỉ xem, bảng tóm tắt không bị cắt cột, hộp thoại chọn sẵn sprint kế tiếp.
 - Test frontend còn lỗi sẵn từ trước, không do nhánh này: `registrationResponses` (7), `registrationNavigation` (1), `topicExceptionRequests` (1).
 
 ## Lưu ý
