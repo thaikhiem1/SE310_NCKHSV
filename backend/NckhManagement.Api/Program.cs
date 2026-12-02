@@ -68,6 +68,7 @@ builder.Services.AddHostedService<NckhManagement.Api.Services.Kanban.KanbanRemin
 builder.Services.AddScoped<NckhManagement.Api.Services.Midterm.MidtermService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportAccessService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.DocumentCommentService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);
