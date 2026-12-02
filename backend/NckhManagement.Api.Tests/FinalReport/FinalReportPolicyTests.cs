@@ -252,6 +252,9 @@ public sealed class FinalReportPolicyTests
         Assert.True(FinalReportPolicy.CanExtend(MilestoneCodes.FinalReport, "ChoGVHDDuyetBaoCaoCuoiKy", false).Allowed);
         Assert.False(FinalReportPolicy.CanExtend(MilestoneCodes.FinalReport, "ChoChamBaoCaoCuoiKy", false).Allowed);
         Assert.True(FinalReportPolicy.CanExtend(MilestoneCodes.GradeSupervisor, "ChoChamBaoCaoCuoiKy", false).Allowed);
+        Assert.True(FinalReportPolicy.CanExtend(MilestoneCodes.GradeSupervisor, "ChoGVHDDuyetBaoCaoCuoiKy", false).Allowed);
+        Assert.False(FinalReportPolicy.CanExtend(MilestoneCodes.GradeSupervisor, "DangThucHien", false).Allowed);
+        Assert.False(FinalReportPolicy.CanExtend(MilestoneCodes.GradeReviewer, "ChoGVHDDuyetBaoCaoCuoiKy", false).Allowed);
         Assert.True(FinalReportPolicy.CanExtend(MilestoneCodes.GradeReviewer, "ChoChamBaoCaoCuoiKy", false).Allowed);
         Assert.False(FinalReportPolicy.CanExtend(MilestoneCodes.GradeReviewer, "DangThucHien", false).Allowed);
         Assert.Equal(422, FinalReportPolicy.CanExtend("BaoVe", "DangThucHien", false).Status);

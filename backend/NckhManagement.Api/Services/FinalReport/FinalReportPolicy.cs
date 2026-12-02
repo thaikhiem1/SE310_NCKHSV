@@ -228,14 +228,18 @@ public static class FinalReportPolicy
             : FinalReportCheck.Deny("Chỉ xác định không đủ điều kiện khi đề tài chưa đủ điểm và chưa xếp lịch bảo vệ.");
     }
 
-    /// <summary>Gia hạn nộp báo cáo khi nhóm còn đang nộp hoặc chờ duyệt; gia hạn chấm khi đang chờ chấm.</summary>
+    /// <summary>Gia hạn nộp báo cáo khi nhóm còn đang nộp hoặc chờ duyệt; gia hạn duyệt và chấm của GVHD, chấm của GVPB khi đề tài ở bước tương ứng.</summary>
     public static FinalReportCheck CanExtend(string milestoneCode, string? topicStatus, bool cancelled)
     {
         if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
         if (MilestoneExtensions.RequestTypeFor(milestoneCode) is null) return FinalReportCheck.Invalid("Mốc này không gia hạn theo đề tài.");
-        var ok = milestoneCode == MilestoneCodes.FinalReport
-            ? topicStatus is TrangThaiDeTai.DangThucHien or TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy
-            : topicStatus == TrangThaiDeTai.ChoChamBaoCaoCuoiKy;
+        // Hạn ChamGVHD cũng là hạn GVHD duyệt báo cáo, nên gia hạn được cả khi đề tài đang chờ GVHD duyệt.
+        var ok = milestoneCode switch
+        {
+            MilestoneCodes.FinalReport => topicStatus is TrangThaiDeTai.DangThucHien or TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy,
+            MilestoneCodes.GradeSupervisor => topicStatus is TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy or TrangThaiDeTai.ChoChamBaoCaoCuoiKy,
+            _ => topicStatus == TrangThaiDeTai.ChoChamBaoCaoCuoiKy
+        };
         return ok ? FinalReportCheck.Ok : FinalReportCheck.Deny("Trạng thái đề tài hiện tại không cần gia hạn mốc này.");
     }
 
