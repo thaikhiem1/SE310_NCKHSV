@@ -1,0 +1,268 @@
+using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Services.Completion;
+using NckhManagement.Api.Services.Midterm;
+using NckhManagement.Api.Services.Outlines;
+
+namespace NckhManagement.Api.Services.FinalReport;
+
+/// <summary>
+/// Kết quả kiểm tra một thao tác: <c>Status</c> là mã HTTP khi bị từ chối (409 sai trạng thái, 403 không có quyền, 422 dữ liệu sai).
+/// </summary>
+public sealed record FinalReportCheck(bool Allowed, string? Error = null, int Status = 409)
+{
+    public static readonly FinalReportCheck Ok = new(true);
+    public static FinalReportCheck Deny(string error) => new(false, error);
+    public static FinalReportCheck Forbid(string error) => new(false, error, 403);
+    public static FinalReportCheck Invalid(string error) => new(false, error, 422);
+}
+
+/// <summary>
+/// Luật nghiệp vụ của tài liệu dự án, báo cáo cuối kỳ và chấm điểm trước bảo vệ (UC-25 đến UC-30). Thuần logic, không dùng
+/// cơ sở dữ liệu, để kiểm thử độc lập.
+/// <code>
+/// DangThucHien -- CNĐT nộp bản chốt --> ChoGVHDDuyetBaoCaoCuoiKy
+/// ChoGVHDDuyetBaoCaoCuoiKy -- GVHD duyệt --> ChoChamBaoCaoCuoiKy
+/// ChoGVHDDuyetBaoCaoCuoiKy -- GVHD yêu cầu nộp lại --> DangThucHien (còn lượt nộp lại)
+/// ChoChamBaoCaoCuoiKy -- GVHD và GVPB đã chốt điểm --> DuDieuKienBaoVe
+/// DangThucHien | ChoGVHDDuyetBaoCaoCuoiKy | ChoChamBaoCaoCuoiKy -- Khoa quyết định --> KhongDuDieuKienBaoVe (kết thúc)
+/// </code>
+/// </summary>
+public static class FinalReportPolicy
+{
+    public const string ReportType = "BaoCaoCuoiKy";
+    public const string SourceType = "SourceCode";
+    public const string ProjectDocType = "TaiLieuDuAn";
+
+    public const string ScoreSupervisor = "DiemGVHD";
+    public const string ScoreReviewer = "DiemGVPB";
+
+    public const string NotSubmitted = "ChuaNop";
+    public const string PendingReview = "ChoGVHDDuyet";
+    public const string NeedsRevision = "CanSua";
+    public const string Approved = "DaDuyet";
+
+    public const string ResultApprove = "Duyet";
+    public const string ResultRevise = "YeuCauSua";
+
+    public const long MaxProjectFileBytes = 25L * 1024 * 1024;
+    public const int MaxCommentLength = 2000;
+    public const int MaxReviewCommentLength = 4000;
+    public const int MaxScoreCommentLength = 4000;
+    public const int MaxNoteLength = 1000;
+    public const int MaxReasonLength = 2000;
+
+    private static readonly string[] ProjectExtensions = [".pdf", ".docx", ".xlsx", ".zip", ".txt", ".png", ".jpg", ".jpeg"];
+
+    // ----- Trạng thái báo cáo (suy ra từ bản nộp và kết quả duyệt của GVHD) -----
+
+    public static string ReportStatus(bool hasSubmission, bool latestReviewed, string? latestResult)
+    {
+        if (!hasSubmission) return NotSubmitted;
+        if (!latestReviewed) return PendingReview;
+        return latestResult == ResultApprove ? Approved : NeedsRevision;
+    }
+
+    public static bool IsValidResult(string? result) => result is ResultApprove or ResultRevise;
+    public static bool ReviewNeedsComment(string result) => result == ResultRevise;
+
+    /// <summary>Tổng số lần nộp được phép: một lần đầu cộng số lần nộp lại cấu hình trong đợt.</summary>
+    public static int MaxSubmissions(int maxResubmissions) => 1 + Math.Max(0, maxResubmissions);
+
+    // ----- Nộp và duyệt báo cáo (UC-27) -----
+
+    public static FinalReportCheck CanSubmit(
+        string? topicStatus, bool cancelled, string reportStatus, int submittedCount, int maxResubmissions)
+    {
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        if (topicStatus == TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy || reportStatus == PendingReview)
+            return FinalReportCheck.Deny("Báo cáo cuối kỳ đang chờ giảng viên hướng dẫn duyệt.");
+        if (reportStatus == Approved ||
+            topicStatus is TrangThaiDeTai.ChoChamBaoCaoCuoiKy or TrangThaiDeTai.DuDieuKienBaoVe)
+            return FinalReportCheck.Deny("Báo cáo cuối kỳ đã được duyệt, không nộp lại.");
+        if (topicStatus != TrangThaiDeTai.DangThucHien)
+            return FinalReportCheck.Deny("Đề tài chưa ở giai đoạn thực hiện nên chưa nộp báo cáo cuối kỳ.");
+        if (submittedCount >= MaxSubmissions(maxResubmissions))
+            return FinalReportCheck.Deny($"Nhóm đã dùng hết {MaxSubmissions(maxResubmissions)} lần nộp báo cáo cuối kỳ.");
+        return FinalReportCheck.Ok;
+    }
+
+    public static FinalReportCheck CanReview(string? topicStatus, bool cancelled, string reportStatus)
+    {
+        if (cancelled || topicStatus != TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy || reportStatus != PendingReview)
+            return FinalReportCheck.Deny("Không có báo cáo cuối kỳ nào đang chờ duyệt.");
+        return FinalReportCheck.Ok;
+    }
+
+    /// <summary>GVHD chỉ yêu cầu nộp lại khi nhóm còn lượt; hết lượt thì chỉ còn duyệt hoặc để Khoa quyết định.</summary>
+    public static FinalReportCheck CanRequestRevision(int submittedCount, int maxResubmissions) =>
+        submittedCount < MaxSubmissions(maxResubmissions)
+            ? FinalReportCheck.Ok
+            : FinalReportCheck.Deny($"Nhóm đã dùng hết {MaxSubmissions(maxResubmissions)} lần nộp nên không thể yêu cầu nộp lại. " +
+                "Hãy duyệt báo cáo, hoặc để Khoa xem xét.");
+
+    public static string TopicStatusAfterSubmit() => TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy;
+
+    public static string TopicStatusAfterReview(string result) =>
+        result == ResultApprove ? TrangThaiDeTai.ChoChamBaoCaoCuoiKy : TrangThaiDeTai.DangThucHien;
+
+    // ----- Gói nộp: báo cáo, source code (file zip hoặc liên kết) -----
+
+    /// <summary>Source code là bắt buộc: đúng một trong hai, file .zip hoặc liên kết (kèm mô tả phiên bản).</summary>
+    public static FinalReportCheck ValidateSourceChoice(bool hasZip, int linkCount, string? linkSnapshot)
+    {
+        if (hasZip && linkCount > 0) return FinalReportCheck.Invalid("Source code chỉ chọn một trong hai: file .zip hoặc liên kết.");
+        if (!hasZip && linkCount == 0) return FinalReportCheck.Invalid("Bắt buộc nộp source code (file .zip hoặc liên kết Drive/Git).");
+        if (linkCount > MidtermPolicy.MaxLinks) return FinalReportCheck.Invalid($"Chỉ nhận tối đa {MidtermPolicy.MaxLinks} liên kết.");
+        if (linkCount > 0)
+        {
+            var note = linkSnapshot?.Trim();
+            if (string.IsNullOrEmpty(note)) return FinalReportCheck.Invalid("Cần ghi mô tả phiên bản hoặc mã commit của liên kết source code.");
+            if (note.Length > MaxNoteLength) return FinalReportCheck.Invalid($"Mô tả phiên bản không quá {MaxNoteLength} ký tự.");
+        }
+        return FinalReportCheck.Ok;
+    }
+
+    // ----- Tài liệu dự án trong quá trình thực hiện (UC-25) -----
+
+    public static FinalReportCheck CanUploadProjectDocument(string? topicStatus, bool cancelled)
+    {
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        return topicStatus == TrangThaiDeTai.DangThucHien
+            ? FinalReportCheck.Ok
+            : FinalReportCheck.Deny("Chỉ nộp tài liệu dự án khi đề tài đang thực hiện.");
+    }
+
+    public static bool ValidateProjectFile(string? fileName, long length, ReadOnlySpan<byte> header, out string? error)
+    {
+        error = null;
+        var extension = Path.GetExtension(fileName ?? string.Empty).ToLowerInvariant();
+        if (!ProjectExtensions.Contains(extension))
+            error = "Chỉ nhận file PDF, DOCX, XLSX, ZIP, TXT, PNG hoặc JPG.";
+        else if (length <= 0) error = "File rỗng.";
+        else if (length > MaxProjectFileBytes) error = $"File vượt quá {MaxProjectFileBytes / (1024 * 1024)} MB.";
+        else if (!CompletionPolicy.MatchesFileSignature(extension, header)) error = "Nội dung file không khớp với đuôi file.";
+        return error is null;
+    }
+
+    public static string SafeName(string? fileName, string fallback) => MidtermPolicy.SafeName(fileName, fallback);
+
+    // ----- Bình luận trên file (UC-26) -----
+
+    /// <summary>Nhóm, GVHD, GVPB chấm báo cáo và Khoa bình luận; Admin chỉ xem. Không bình luận khi đề tài đã kết thúc.</summary>
+    public static FinalReportCheck CanComment(
+        VaiTroHeThong role, bool isMember, bool isSupervisor, bool isReviewer, string? topicStatus, bool cancelled)
+    {
+        if (cancelled || TrangThaiDeTai.IsTerminal(topicStatus))
+            return FinalReportCheck.Deny("Đề tài đã kết thúc, không bình luận thêm.");
+        var allowed = role switch
+        {
+            VaiTroHeThong.SinhVien => isMember,
+            VaiTroHeThong.GiangVien => isSupervisor || isReviewer,
+            VaiTroHeThong.Khoa => true,
+            _ => false
+        };
+        return allowed ? FinalReportCheck.Ok : FinalReportCheck.Forbid("Bạn không có quyền bình luận trên tài liệu này.");
+    }
+
+    /// <summary>Chỉ GVHD ẩn được bình luận (kèm lý do); không ai xóa bình luận.</summary>
+    public static bool CanHideComment(VaiTroHeThong role, bool isSupervisor) => role == VaiTroHeThong.GiangVien && isSupervisor;
+
+    // ----- Chấm điểm (UC-28, UC-29) -----
+
+    public static bool IsValidScoreType(string? type) => type is ScoreSupervisor or ScoreReviewer;
+
+    public static string MilestoneForScore(string scoreType) =>
+        scoreType == ScoreSupervisor ? MilestoneCodes.GradeSupervisor : MilestoneCodes.GradeReviewer;
+
+    public static string ScoreStepName(string scoreType) =>
+        scoreType == ScoreSupervisor ? "chấm điểm quá trình" : "chấm báo cáo cuối kỳ";
+
+    public static bool GradingOpen(string? topicStatus, bool cancelled) =>
+        !cancelled && topicStatus == TrangThaiDeTai.ChoChamBaoCaoCuoiKy;
+
+    public static FinalReportCheck CanGrade(
+        string scoreType, string? topicStatus, bool cancelled, bool alreadyLocked, MilestoneWindowState window)
+    {
+        if (!IsValidScoreType(scoreType)) return FinalReportCheck.Invalid("Loại điểm không hợp lệ.");
+        if (!GradingOpen(topicStatus, cancelled))
+            return FinalReportCheck.Deny("Chỉ chấm điểm khi giảng viên hướng dẫn đã duyệt báo cáo cuối kỳ và đề tài chưa đủ điểm.");
+        if (alreadyLocked) return FinalReportCheck.Deny("Điểm đã chốt, không sửa được nữa.");
+        if (!MilestoneWindowPolicy.IsAllowed(window))
+            return FinalReportCheck.Deny(MilestoneWindowPolicy.BlockedMessage(window, ScoreStepName(scoreType)) ?? "Chưa thể chấm điểm lúc này.");
+        return FinalReportCheck.Ok;
+    }
+
+    /// <summary>Điểm một điểm tổng 0–10 làm tròn 2 chữ số; nhận xét bắt buộc.</summary>
+    public static FinalReportCheck ValidateScore(decimal? score, string? comment, out decimal rounded)
+    {
+        rounded = 0;
+        if (score is null) return FinalReportCheck.Invalid("Cần nhập điểm.");
+        if (score < 0 || score > 10) return FinalReportCheck.Invalid("Điểm phải từ 0 đến 10.");
+        rounded = Math.Round(score.Value, 2, MidpointRounding.AwayFromZero);
+        var note = comment?.Trim();
+        if (string.IsNullOrEmpty(note)) return FinalReportCheck.Invalid("Cần nhập nhận xét.");
+        if (note.Length > MaxScoreCommentLength) return FinalReportCheck.Invalid($"Nhận xét không quá {MaxScoreCommentLength} ký tự.");
+        return FinalReportCheck.Ok;
+    }
+
+    /// <summary>Hai điểm độc lập: người chấm chỉ thấy điểm của mình; Khoa thấy cả hai; Admin chỉ thấy trạng thái; SV thấy sau công bố.</summary>
+    public static bool CanSeeScore(VaiTroHeThong role, bool isOwner, bool published) => role switch
+    {
+        VaiTroHeThong.Khoa => true,
+        VaiTroHeThong.GiangVien => isOwner,
+        VaiTroHeThong.SinhVien => published,
+        _ => false
+    };
+
+    /// <summary>Đủ điều kiện bảo vệ khi GVHD đã duyệt báo cáo và cả hai điểm đã chốt.</summary>
+    public static bool IsEligibleForDefense(bool reportApproved, bool supervisorLocked, bool reviewerLocked) =>
+        reportApproved && supervisorLocked && reviewerLocked;
+
+    // ----- Quá hạn, gia hạn, không đủ điều kiện (UC-30) -----
+
+    public static FinalReportCheck CanDeclareIneligible(string? topicStatus, bool cancelled)
+    {
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        return topicStatus is TrangThaiDeTai.DangThucHien or TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy or TrangThaiDeTai.ChoChamBaoCaoCuoiKy
+            ? FinalReportCheck.Ok
+            : FinalReportCheck.Deny("Chỉ xác định không đủ điều kiện khi đề tài chưa đủ điểm và chưa xếp lịch bảo vệ.");
+    }
+
+    /// <summary>Gia hạn nộp báo cáo khi nhóm còn đang nộp hoặc chờ duyệt; gia hạn chấm khi đang chờ chấm.</summary>
+    public static FinalReportCheck CanExtend(string milestoneCode, string? topicStatus, bool cancelled)
+    {
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        if (MilestoneExtensions.RequestTypeFor(milestoneCode) is null) return FinalReportCheck.Invalid("Mốc này không gia hạn theo đề tài.");
+        var ok = milestoneCode == MilestoneCodes.FinalReport
+            ? topicStatus is TrangThaiDeTai.DangThucHien or TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy
+            : topicStatus == TrangThaiDeTai.ChoChamBaoCaoCuoiKy;
+        return ok ? FinalReportCheck.Ok : FinalReportCheck.Deny("Trạng thái đề tài hiện tại không cần gia hạn mốc này.");
+    }
+
+    /// <summary>Phân công GVPB chấm báo cáo: khác GVHD; làm được khi đề tài đã bắt đầu thực hiện và chưa chốt điểm GVPB.</summary>
+    public static FinalReportCheck CanAssignReviewer(string? topicStatus, bool cancelled, int supervisorId, int reviewerId, bool reviewerScoreLocked)
+    {
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        if (reviewerId <= 0) return FinalReportCheck.Invalid("Vui lòng chọn giảng viên chấm báo cáo.");
+        if (reviewerId == supervisorId) return FinalReportCheck.Invalid("GVPB không được đồng thời là GVHD của đề tài.");
+        if (reviewerScoreLocked) return FinalReportCheck.Deny("GVPB hiện tại đã chốt điểm, không đổi người chấm.");
+        return topicStatus is TrangThaiDeTai.DangThucHien or TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy or TrangThaiDeTai.ChoChamBaoCaoCuoiKy
+            ? FinalReportCheck.Ok
+            : FinalReportCheck.Deny("Chỉ phân công GVPB chấm báo cáo khi đề tài đang thực hiện hoặc đang chờ chấm.");
+    }
+
+    // ----- Nhắc hạn -----
+
+    public static readonly int[] ReminderDays = [7, 3, 1];
+
+    /// <summary>Số ngày còn lại (làm tròn lên) nếu rơi đúng mốc nhắc T-7, T-3, T-1; ngược lại <c>null</c>.</summary>
+    public static int? ReminderDay(DateTimeOffset now, DateTimeOffset deadline)
+    {
+        if (now > deadline) return null;
+        var days = (int)Math.Ceiling((deadline - now).TotalDays);
+        return ReminderDays.Contains(days) ? days : null;
+    }
+
+    public static string ReminderKey(string prefix, int topicId, string milestone, DateTimeOffset deadline, string suffix) =>
+        $"{prefix}:{topicId}:{milestone}:{deadline.UtcTicks}:{suffix}";
+}
