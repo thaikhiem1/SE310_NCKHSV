@@ -110,3 +110,45 @@ public sealed class FinalReportAccessService(AppDbContext db)
         return access;
     }
 }
+
+/// <summary>
+/// Hạn của các mốc báo cáo cuối kỳ cho nhiều đề tài trong vài truy vấn: hạn của đợt, cộng gia hạn đã duyệt cho từng đề tài
+/// (lấy hạn lớn hơn). Dùng cho danh sách của Khoa và tiến trình nhắc hạn.
+/// </summary>
+internal sealed class FinalDeadlines
+{
+    public static readonly string[] Codes =
+        [Outlines.MilestoneCodes.FinalReport, Outlines.MilestoneCodes.GradeSupervisor, Outlines.MilestoneCodes.GradeReviewer];
+
+    private readonly Dictionary<(int Dot, string Code), DateTimeOffset> baseDeadlines = [];
+    private readonly Dictionary<(int Topic, string Code), DateTimeOffset> extensions = [];
+
+    public static async Task<FinalDeadlines> LoadAsync(AppDbContext db, List<int> roundIds, List<int> topicIds, CancellationToken ct)
+    {
+        var book = new FinalDeadlines();
+        var milestones = await db.MocThoiGians.AsNoTracking()
+            .Where(m => roundIds.Contains(m.MaDot) && Codes.Contains(m.LoaiMoc))
+            .Select(m => new { m.MaDot, m.LoaiMoc, m.HanChot }).ToListAsync(ct);
+        foreach (var m in milestones) book.baseDeadlines[(m.MaDot, m.LoaiMoc)] = m.HanChot;
+        var requests = await db.YeuCaus.AsNoTracking()
+            .Where(y => y.MaDeTai != null && topicIds.Contains(y.MaDeTai.Value) && Outlines.MilestoneExtensions.AllTypes.Contains(y.LoaiYeuCau) &&
+                y.TrangThai == TrangThaiYeuCau.DaDuyet && y.HanMoi != null)
+            .Select(y => new { MaDeTai = y.MaDeTai!.Value, y.LoaiYeuCau, HanMoi = y.HanMoi!.Value }).ToListAsync(ct);
+        foreach (var r in requests)
+        {
+            if (Outlines.MilestoneExtensions.MilestoneFor(r.LoaiYeuCau) is not { } code) continue;
+            var key = (r.MaDeTai, code);
+            if (!book.extensions.TryGetValue(key, out var current) || r.HanMoi > current) book.extensions[key] = r.HanMoi;
+        }
+        return book;
+    }
+
+    public DateTimeOffset? Effective(int topicId, int dot, string code)
+    {
+        if (!baseDeadlines.TryGetValue((dot, code), out var deadline)) return null;
+        return extensions.TryGetValue((topicId, code), out var extended) && extended > deadline ? extended : deadline;
+    }
+
+    public bool Extended(int topicId, int dot, string code) =>
+        baseDeadlines.TryGetValue((dot, code), out var deadline) && extensions.TryGetValue((topicId, code), out var extended) && extended > deadline;
+}

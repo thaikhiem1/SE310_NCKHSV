@@ -70,6 +70,9 @@ builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportAc
 builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.DocumentCommentService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalGradingService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalEligibilityService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportReminderService>();
+builder.Services.AddHostedService<NckhManagement.Api.Services.FinalReport.FinalReportReminderWorker>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);
