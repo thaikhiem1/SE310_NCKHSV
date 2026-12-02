@@ -142,12 +142,12 @@ export default function FacultyEligibilityPage() {
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${report.chip}`}>{report.label}</span>
                     <p className="mt-1 text-xs text-slate-500">Đã nộp {x.soLanNop}/{x.soLanToiDa} lần{x.nopMuon ? ' · nộp muộn' : ''}</p>
                   </td>
-                  <td className={`${td} text-xs`}>
+                  <td className={`${td} whitespace-nowrap text-xs`}>
                     {dueLine('Nộp', x.hanNop, x.giaHanNop, x.quaHanNop)}
                     {dueLine('GVHD', x.hanChamGVHD, x.giaHanChamGVHD, x.quaHanCham && x.trangThaiDiemGVHD !== 'DaChot')}
                     {dueLine('GVPB', x.hanChamGVPB, x.giaHanChamGVPB, x.quaHanCham && x.trangThaiDiemGVPB !== 'DaChot')}
                   </td>
-                  <td className={`${td} text-xs`}>
+                  <td className={`${td} whitespace-nowrap text-xs`}>
                     <p>GVHD: <span className={`rounded-full px-2 py-0.5 font-semibold ${SCORE_STATE[x.trangThaiDiemGVHD].chip}`}>{SCORE_STATE[x.trangThaiDiemGVHD].label}</span>{x.diemGVHD !== null && <strong className="ml-1 tabular-nums">{x.diemGVHD.toFixed(2)}</strong>}</p>
                     <p className="mt-1">GVPB: <span className={`rounded-full px-2 py-0.5 font-semibold ${SCORE_STATE[x.trangThaiDiemGVPB].chip}`}>{SCORE_STATE[x.trangThaiDiemGVPB].label}</span>{x.diemGVPB !== null && <strong className="ml-1 tabular-nums">{x.diemGVPB.toFixed(2)}</strong>}</p>
                   </td>
