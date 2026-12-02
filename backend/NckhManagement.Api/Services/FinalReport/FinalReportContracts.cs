@@ -70,8 +70,8 @@ public sealed record GradingListItem(
 
 public sealed record SaveScoreRequest(decimal? DiemSo, string? NhanXet, bool Chot);
 
-/// <param name="DuDieuKienBaoVe">Lần chốt này làm đề tài đủ điều kiện bảo vệ.</param>
-public sealed record SaveScoreResult(GradingView View, bool DuDieuKienBaoVe);
+/// <param name="ChoKhoaDuyet">Lần chốt này làm đủ cả hai điểm: đề tài chờ Khoa duyệt cho bảo vệ (không tự chuyển).</param>
+public sealed record SaveScoreResult(GradingView View, bool ChoKhoaDuyet);
 
 // ===== Khoa: phân công GVPB, xét điều kiện, gia hạn =====
 
@@ -82,15 +82,29 @@ public sealed record FinalReviewerItem(
 
 public sealed record FinalAssignRequest(int MaGiangVien, string? LyDo);
 
+/// <param name="ChoKhoaDuyet">Đã đủ hai điểm chốt, đề tài đang chờ Khoa duyệt cho bảo vệ.</param>
+/// <param name="DoLech">Độ lệch |điểm GVHD − điểm GVPB| khi đủ hai điểm; chỉ Khoa thấy.</param>
+/// <param name="VuotNguong">Độ lệch lớn hơn ngưỡng của đợt (Khoa duyệt phải ghi lý do).</param>
+/// <param name="CoTheDuyet">Khoa duyệt được cho bảo vệ.</param>
+/// <param name="CoTheMoKhoa">Khoa mở khóa điểm đã chốt để người chấm chấm lại.</param>
 public sealed record EligibilityItem(
     int MaDeTai, string TenDeTai, string TruongNhom, string GVHD, string? GVPB, string TrangThaiDeTai, string TrangThaiBaoCao,
     int SoLanNop, int SoLanToiDa, bool NopMuon, DateTimeOffset? HanNop, bool GiaHanNop, DateTimeOffset? HanChamGVHD, bool GiaHanChamGVHD,
     DateTimeOffset? HanChamGVPB, bool GiaHanChamGVPB, string TrangThaiDiemGVHD, string TrangThaiDiemGVPB, decimal? DiemGVHD,
-    decimal? DiemGVPB, bool QuaHanNop, bool QuaHanCham, bool CoTheGiaHan, bool CoTheKhongDuDieuKien, bool DuDieuKien);
+    decimal? DiemGVPB, bool QuaHanNop, bool QuaHanCham, bool CoTheGiaHan, bool CoTheKhongDuDieuKien, bool DuDieuKien,
+    bool ChoKhoaDuyet, decimal? DoLech, bool VuotNguong, bool CoTheDuyet, bool CoTheMoKhoa);
 
-public sealed record EligibilitySummary(int Tong, int ChuaNop, int ChoDuyet, int ChoCham, int DuDieuKien, int KhongDuDieuKien, int QuaHan);
+/// <param name="ChoCham">Còn thiếu điểm của ít nhất một người chấm.</param>
+/// <param name="ChoKhoaDuyet">Đủ hai điểm, chờ Khoa duyệt.</param>
+public sealed record EligibilitySummary(
+    int Tong, int ChuaNop, int ChoDuyet, int ChoCham, int ChoKhoaDuyet, int DuDieuKien, int KhongDuDieuKien, int QuaHan);
 
-public sealed record EligibilityPage(int MaDot, EligibilitySummary TongHop, EligibilityItem[] Items);
+/// <param name="NguongChenhLech">Ngưỡng chênh lệch điểm GVHD, GVPB của đợt (cấu hình đợt).</param>
+public sealed record EligibilityPage(int MaDot, decimal NguongChenhLech, EligibilitySummary TongHop, EligibilityItem[] Items);
 
 public sealed record ExtendRequest(string? Moc, DateTimeOffset? HanMoi, string? LyDo);
 public sealed record DeclareIneligibleRequest(string? LyDo);
+public sealed record ApproveDefenseRequest(string? LyDo);
+
+/// <param name="Loai">DiemGVHD hoặc DiemGVPB.</param>
+public sealed record ReopenScoreRequest(string? Loai, string? LyDo);

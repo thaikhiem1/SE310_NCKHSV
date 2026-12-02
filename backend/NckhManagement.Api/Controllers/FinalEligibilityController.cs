@@ -22,6 +22,24 @@ public sealed class FinalEligibilityController(FinalEligibilityService service) 
         return Ok(new { message = "Đã gia hạn." });
     });
 
+    /// <summary>Duyệt đề tài đã đủ điểm GVHD và GVPB cho bảo vệ (đề tài không tự chuyển). Lệch điểm vượt ngưỡng thì bắt buộc có lý do.</summary>
+    [Authorize(Roles = "Khoa")]
+    [HttpPost("topics/{topicId:int}/approve-defense")]
+    public Task<IActionResult> ApproveDefense(int topicId, [FromBody] ApproveDefenseRequest request, CancellationToken ct) => Run(async () =>
+    {
+        await service.ApproveDefenseAsync(topicId, request.LyDo, Actor, Role, ct);
+        return Ok(new { message = "Đã duyệt đề tài đủ điều kiện bảo vệ." });
+    });
+
+    /// <summary>Mở khóa điểm đã chốt của GVHD (<c>DiemGVHD</c>) hoặc GVPB (<c>DiemGVPB</c>) để chấm lại.</summary>
+    [Authorize(Roles = "Khoa")]
+    [HttpPost("topics/{topicId:int}/reopen-score")]
+    public Task<IActionResult> ReopenScore(int topicId, [FromBody] ReopenScoreRequest request, CancellationToken ct) => Run(async () =>
+    {
+        var canGradeNow = await service.ReopenScoreAsync(topicId, request.Loai, request.LyDo, Actor, Role, ct);
+        return Ok(new { canGradeNow, message = canGradeNow ? "Đã mở khóa điểm." : "Đã mở khóa điểm. Hạn chấm đã qua, cần gia hạn để người chấm chấm lại." });
+    });
+
     [Authorize(Roles = "Khoa")]
     [HttpPost("topics/{topicId:int}/declare-ineligible")]
     public Task<IActionResult> DeclareIneligible(int topicId, [FromBody] DeclareIneligibleRequest request, CancellationToken ct) => Run(async () =>

@@ -10,7 +10,7 @@ namespace NckhManagement.Api.Services.FinalReport;
 /// <summary>
 /// Chấm điểm trước bảo vệ (UC-28, UC-29) và phân công GVPB chấm báo cáo. GVHD chấm quá trình, GVPB chấm báo cáo; mỗi người
 /// một điểm tổng 0–10 kèm nhận xét, lưu nháp được và khóa khi chốt. Hai người không thấy điểm của nhau. Khi báo cáo đã duyệt
-/// và cả hai điểm đã chốt, đề tài tự chuyển sang <c>DuDieuKienBaoVe</c>.
+/// và cả hai điểm đã chốt, đề tài vẫn ở <c>ChoChamBaoCaoCuoiKy</c> chờ Khoa duyệt (không tự chuyển sang <c>DuDieuKienBaoVe</c>).
 /// </summary>
 public sealed class FinalGradingService(
     AppDbContext db, IMilestoneProvider milestones, FinalReportAccessService accessService, FinalReportService reports,
@@ -173,10 +173,10 @@ public sealed class FinalGradingService(
         var note = Trim(comment)!;
 
         var now = clock.GetUtcNow();
-        var eligible = false;
+        var awaitingFaculty = false;
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
-            // Khóa dòng đề tài: hai người chốt cùng lúc phải tuần tự để chỉ một lần chuyển sang đủ điều kiện bảo vệ.
+            // Khóa dòng đề tài: hai người chốt cùng lúc phải tuần tự để chỉ một lần báo Khoa là đã đủ hai điểm.
             var topic = (await db.DeTais.FromSql($"SELECT * FROM detai WHERE madetai = {topicId} FOR UPDATE").AsNoTracking().ToListAsync(ct))
                 .FirstOrDefault() ?? throw Problem(404, "Không tìm thấy đề tài.");
             var rows = await db.DiemDanhGias
@@ -205,33 +205,31 @@ public sealed class FinalGradingService(
                           : (type == FinalReportPolicy.ScoreSupervisor ? "LuuNhapDiemGVHD" : "LuuNhapDiemGVPB"),
                 new { diemSo = rounded, daChot = lockScore }, now, null, before);
 
+            // Đủ hai điểm đã chốt: đề tài KHÔNG tự chuyển trạng thái, chờ Khoa duyệt cho bảo vệ. Độ lệch chỉ để cảnh báo Khoa.
             if (lockScore)
             {
-                var otherLocked = rows.Any(r => r.LoaiDiem != type && r.ThoiGianChot is not null);
-                if (FinalReportPolicy.IsEligibleForDefense(topic.TrangThai == TrangThaiDeTai.ChoChamBaoCaoCuoiKy, otherLocked, true))
+                var other = rows.FirstOrDefault(r => r.LoaiDiem != type && r.ThoiGianChot is not null);
+                if (other is not null && FinalReportPolicy.IsReadyForFacultyApproval(topic.TrangThai == TrangThaiDeTai.ChoChamBaoCaoCuoiKy, true, true))
                 {
-                    var moved = await db.DeTais.Where(t => t.MaDeTai == topicId && t.TrangThai == TrangThaiDeTai.ChoChamBaoCaoCuoiKy)
-                        .ExecuteUpdateAsync(s => s.SetProperty(t => t.TrangThai, TrangThaiDeTai.DuDieuKienBaoVe).SetProperty(t => t.NgayCapNhat, now), ct);
-                    eligible = moved == 1;
-                    if (eligible)
-                    {
-                        Audit(db, null, topicId, HanhDongNhatKy.Update, "DuDieuKienBaoVe", new { trangThai = TrangThaiDeTai.DuDieuKienBaoVe }, now,
-                            "Đã duyệt báo cáo cuối kỳ và chốt đủ điểm GVHD, GVPB.");
-                        foreach (var userId in await StudentIdsAsync(db, topicId, ct))
-                            Notify(db, userId, "Đề tài đủ điều kiện bảo vệ",
-                                $"Đề tài \"{topic.TenDeTai}\" đã hoàn tất chấm điểm trước bảo vệ và đủ điều kiện bảo vệ. Điểm chỉ hiển thị sau khi Khoa công bố.",
-                                topicId, now);
-                        foreach (var userId in await FacultyIdsAsync(db, ct))
-                            Notify(db, userId, "Đề tài đủ điều kiện bảo vệ",
-                                $"Đề tài \"{topic.TenDeTai}\" đã đủ điểm GVHD và GVPB, chờ xếp lịch bảo vệ.", topicId, now);
-                    }
+                    awaitingFaculty = true;
+                    var threshold = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == topic.MaDot)
+                        .Select(c => c.NguongChenhLechDiem).FirstOrDefaultAsync(ct);
+                    var gap = FinalReportPolicy.ScoreGap(rounded, other.DiemSo);
+                    var exceeded = FinalReportPolicy.GapExceedsThreshold(gap, threshold);
+                    Audit(db, null, topicId, HanhDongNhatKy.Update, "DuHaiDiemChoKhoaDuyet",
+                        new { doLech = gap, nguong = threshold, vuotNguong = exceeded }, now,
+                        "GVHD và GVPB đã chốt đủ điểm, chờ Khoa duyệt cho bảo vệ.");
+                    var warning = exceeded ? " Hai điểm lệch nhau vượt ngưỡng của đợt, cần xem lại trước khi duyệt." : "";
+                    foreach (var userId in await FacultyIdsAsync(db, ct))
+                        Notify(db, userId, "Đề tài chờ duyệt cho bảo vệ",
+                            $"Đề tài \"{topic.TenDeTai}\" đã đủ điểm GVHD và GVPB, chờ Khoa duyệt cho bảo vệ.{warning}", topicId, now);
                 }
             }
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
         var fresh = await accessService.LoadAsync(topicId, actor, role, ct);
-        return new SaveScoreResult(await BuildViewAsync(fresh, ct), eligible);
+        return new SaveScoreResult(await BuildViewAsync(fresh, ct), awaitingFaculty);
     }
 
     // ===== Phân công GVPB chấm báo cáo (Khoa, K04) =====

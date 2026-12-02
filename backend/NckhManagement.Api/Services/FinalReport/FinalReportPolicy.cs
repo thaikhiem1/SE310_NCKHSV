@@ -23,7 +23,9 @@ public sealed record FinalReportCheck(bool Allowed, string? Error = null, int St
 /// DangThucHien -- CNĐT nộp bản chốt --> ChoGVHDDuyetBaoCaoCuoiKy
 /// ChoGVHDDuyetBaoCaoCuoiKy -- GVHD duyệt --> ChoChamBaoCaoCuoiKy
 /// ChoGVHDDuyetBaoCaoCuoiKy -- GVHD yêu cầu nộp lại --> DangThucHien (còn lượt nộp lại)
-/// ChoChamBaoCaoCuoiKy -- GVHD và GVPB đã chốt điểm --> DuDieuKienBaoVe
+/// ChoChamBaoCaoCuoiKy -- GVHD và GVPB đã chốt điểm: đề tài vẫn ở đây, chờ Khoa duyệt (không tự chuyển)
+/// ChoChamBaoCaoCuoiKy -- Khoa duyệt cho bảo vệ --> DuDieuKienBaoVe (lệch điểm vượt ngưỡng thì bắt buộc ghi lý do)
+/// ChoChamBaoCaoCuoiKy -- Khoa mở khóa điểm của một người --> người đó chấm lại
 /// DangThucHien | ChoGVHDDuyetBaoCaoCuoiKy | ChoChamBaoCaoCuoiKy -- Khoa quyết định --> KhongDuDieuKienBaoVe (kết thúc)
 /// </code>
 /// </summary>
@@ -214,9 +216,51 @@ public static class FinalReportPolicy
         _ => false
     };
 
-    /// <summary>Đủ điều kiện bảo vệ khi GVHD đã duyệt báo cáo và cả hai điểm đã chốt.</summary>
-    public static bool IsEligibleForDefense(bool reportApproved, bool supervisorLocked, bool reviewerLocked) =>
+    /// <summary>
+    /// Đủ cơ sở để Khoa duyệt cho bảo vệ: GVHD đã duyệt báo cáo và cả hai điểm đã chốt. Đề tài không tự chuyển trạng thái,
+    /// luôn chờ Khoa duyệt.
+    /// </summary>
+    public static bool IsReadyForFacultyApproval(bool reportApproved, bool supervisorLocked, bool reviewerLocked) =>
         reportApproved && supervisorLocked && reviewerLocked;
+
+    /// <summary>Độ lệch tuyệt đối giữa điểm GVHD và điểm GVPB.</summary>
+    public static decimal ScoreGap(decimal supervisorScore, decimal reviewerScore) => Math.Abs(supervisorScore - reviewerScore);
+
+    /// <summary>Lệch điểm vượt ngưỡng của đợt (lệch đúng bằng ngưỡng thì chưa vượt). Chỉ để cảnh báo, không chặn.</summary>
+    public static bool GapExceedsThreshold(decimal gap, decimal threshold) => gap > threshold;
+
+    /// <summary>
+    /// Khoa duyệt cho bảo vệ: đề tài đang chờ chấm, cả hai điểm đã chốt (GVHD đã duyệt báo cáo vì đã qua bước chờ chấm).
+    /// Lệch điểm vượt ngưỡng thì bắt buộc ghi lý do.
+    /// </summary>
+    public static FinalReportCheck CanApproveDefense(
+        string? topicStatus, bool cancelled, bool supervisorLocked, bool reviewerLocked, bool gapExceeded, string? reason)
+    {
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        if (topicStatus != TrangThaiDeTai.ChoChamBaoCaoCuoiKy)
+            return FinalReportCheck.Deny("Chỉ duyệt cho bảo vệ khi đề tài đang chờ chấm báo cáo cuối kỳ.");
+        if (!IsReadyForFacultyApproval(true, supervisorLocked, reviewerLocked))
+            return FinalReportCheck.Deny("Cần cả GVHD và GVPB chốt điểm trước khi duyệt cho bảo vệ.");
+        var note = reason?.Trim();
+        if (gapExceeded && string.IsNullOrEmpty(note))
+            return FinalReportCheck.Invalid("Điểm GVHD và GVPB lệch nhau vượt ngưỡng của đợt, cần nhập lý do khi duyệt.");
+        if (note is { Length: > MaxReasonLength }) return FinalReportCheck.Invalid($"Lý do không quá {MaxReasonLength} ký tự.");
+        return FinalReportCheck.Ok;
+    }
+
+    /// <summary>Khoa mở khóa điểm đã chốt của một người để chấm lại: chỉ khi đề tài còn chờ chấm và bắt buộc có lý do.</summary>
+    public static FinalReportCheck CanReopenScore(string scoreType, string? topicStatus, bool cancelled, bool scoreLocked, string? reason)
+    {
+        if (!IsValidScoreType(scoreType)) return FinalReportCheck.Invalid("Loại điểm không hợp lệ.");
+        if (cancelled) return FinalReportCheck.Deny("Đề tài đã bị hủy.");
+        if (topicStatus != TrangThaiDeTai.ChoChamBaoCaoCuoiKy)
+            return FinalReportCheck.Deny("Chỉ mở khóa điểm khi đề tài đang chờ chấm báo cáo cuối kỳ, chưa duyệt cho bảo vệ.");
+        if (!scoreLocked) return FinalReportCheck.Deny("Điểm này chưa được chốt.");
+        var note = reason?.Trim();
+        if (string.IsNullOrEmpty(note)) return FinalReportCheck.Invalid("Cần nhập lý do mở khóa điểm.");
+        if (note.Length > MaxReasonLength) return FinalReportCheck.Invalid($"Lý do không quá {MaxReasonLength} ký tự.");
+        return FinalReportCheck.Ok;
+    }
 
     // ----- Quá hạn, gia hạn, không đủ điều kiện (UC-30) -----
 

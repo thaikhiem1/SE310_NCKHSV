@@ -230,8 +230,65 @@ public sealed class FinalReportPolicyTests
     [InlineData(true, true, false, false)]
     [InlineData(true, false, true, false)]
     [InlineData(false, true, true, false)]
-    public void EligibilityNeedsApprovalAndBothLockedScores(bool approved, bool supervisor, bool reviewer, bool expected) =>
-        Assert.Equal(expected, FinalReportPolicy.IsEligibleForDefense(approved, supervisor, reviewer));
+    public void FacultyApprovalNeedsApprovalAndBothLockedScores(bool approved, bool supervisor, bool reviewer, bool expected) =>
+        Assert.Equal(expected, FinalReportPolicy.IsReadyForFacultyApproval(approved, supervisor, reviewer));
+
+    [Theory]
+    [InlineData(8, 6, 2)]
+    [InlineData(6, 8, 2)]
+    [InlineData(7.5, 7.5, 0)]
+    public void ScoreGapIsAbsolute(double a, double b, double expected) =>
+        Assert.Equal((decimal)expected, FinalReportPolicy.ScoreGap((decimal)a, (decimal)b));
+
+    [Theory]
+    [InlineData(2.5, 2.0, true)]
+    [InlineData(2.0, 2.0, false)]
+    [InlineData(1.5, 2.0, false)]
+    [InlineData(0.01, 0.0, true)]
+    [InlineData(0.0, 0.0, false)]
+    public void GapOnlyExceedsWhenStrictlyAboveThreshold(double gap, double threshold, bool expected) =>
+        Assert.Equal(expected, FinalReportPolicy.GapExceedsThreshold((decimal)gap, (decimal)threshold));
+
+    [Fact]
+    public void FacultyApprovalNeverHappensAutomaticallyAndNeedsBothScores()
+    {
+        const string waiting = "ChoChamBaoCaoCuoiKy";
+        Assert.True(FinalReportPolicy.CanApproveDefense(waiting, false, true, true, false, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, false, true, false, false, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, false, false, true, false, null).Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, true, true, true, false, null).Allowed);
+    }
+
+    [Theory]
+    [InlineData("DangThucHien")]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy")]
+    [InlineData("DuDieuKienBaoVe")]
+    [InlineData("KhongDuDieuKienBaoVe")]
+    public void FacultyApprovalOnlyFromTheGradingStage(string status) =>
+        Assert.False(FinalReportPolicy.CanApproveDefense(status, false, true, true, false, "ok").Allowed);
+
+    [Fact]
+    public void ExceededGapNeedsAReasonToApprove()
+    {
+        const string waiting = "ChoChamBaoCaoCuoiKy";
+        var missing = FinalReportPolicy.CanApproveDefense(waiting, false, true, true, true, "  ");
+        Assert.False(missing.Allowed);
+        Assert.Equal(422, missing.Status);
+        Assert.True(FinalReportPolicy.CanApproveDefense(waiting, false, true, true, true, "Đã xem lại cả hai nhận xét").Allowed);
+        Assert.False(FinalReportPolicy.CanApproveDefense(waiting, false, true, true, true, new string('a', FinalReportPolicy.MaxReasonLength + 1)).Allowed);
+    }
+
+    [Fact]
+    public void ReopeningAScoreNeedsLockedScoreWaitingStageAndReason()
+    {
+        const string waiting = "ChoChamBaoCaoCuoiKy";
+        Assert.True(FinalReportPolicy.CanReopenScore("DiemGVPB", waiting, false, true, "Chênh lệch lớn, cần xem lại").Allowed);
+        Assert.False(FinalReportPolicy.CanReopenScore("DiemGVPB", waiting, false, false, "lý do").Allowed);
+        Assert.False(FinalReportPolicy.CanReopenScore("DiemGVPB", waiting, false, true, " ").Allowed);
+        Assert.False(FinalReportPolicy.CanReopenScore("DiemGVPB", "DuDieuKienBaoVe", false, true, "lý do").Allowed);
+        Assert.False(FinalReportPolicy.CanReopenScore("DiemGVPB", waiting, true, true, "lý do").Allowed);
+        Assert.False(FinalReportPolicy.CanReopenScore("DiemHoiDong", waiting, false, true, "lý do").Allowed);
+    }
 
     // ----- Khoa: quá hạn, gia hạn, không đủ điều kiện -----
 
