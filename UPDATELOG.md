@@ -167,7 +167,9 @@ Nhánh `feature/bao-cao-cuoi-ky`, tạo từ `dev` sau khi merge PR #54 (Kanban)
 DangThucHien -- CNĐT nộp bản chốt (báo cáo + source code) --> ChoGVHDDuyetBaoCaoCuoiKy
 ChoGVHDDuyetBaoCaoCuoiKy -- GVHD duyệt --> ChoChamBaoCaoCuoiKy
 ChoGVHDDuyetBaoCaoCuoiKy -- GVHD yêu cầu nộp lại (còn lượt) --> DangThucHien
-ChoChamBaoCaoCuoiKy -- GVHD và GVPB cùng chốt điểm (tự động) --> DuDieuKienBaoVe
+ChoChamBaoCaoCuoiKy -- GVHD và GVPB cùng chốt điểm --> vẫn ở ChoChamBaoCaoCuoiKy, chờ Khoa duyệt (không tự chuyển)
+ChoChamBaoCaoCuoiKy -- Khoa duyệt cho bảo vệ (lệch điểm vượt ngưỡng đợt thì bắt buộc lý do) --> DuDieuKienBaoVe
+ChoChamBaoCaoCuoiKy -- Khoa mở khóa điểm của một người (lý do bắt buộc) --> người đó chấm lại
 DangThucHien | ChoGVHDDuyet… | ChoChamBaoCaoCuoiKy -- Khoa xác định --> KhongDuDieuKienBaoVe (kết thúc, không cấm đăng ký)
 ```
 
@@ -182,17 +184,17 @@ Khác với đặc tả ban đầu (đã thống nhất): thêm bước GVHD duy
 | GVHD duyệt báo cáo | Chưa có | Duyệt, hoặc yêu cầu nộp lại (bắt buộc nhận xét, chỉ khi nhóm còn lượt) |
 | Bình luận trên file (UC-26) | Chỉ bình luận trên task | Luồng hai tầng trên báo cáo, source code và tài liệu dự án; không xóa; chỉ GVHD ẩn (kèm lý do, có nhật ký) |
 | Chấm điểm (UC-28, 29) | Có bảng, chưa có chức năng | GVHD chấm quá trình, GVPB chấm báo cáo: một điểm 0–10 (làm tròn 2 số) kèm nhận xét, lưu nháp rồi chốt; hai người không thấy điểm của nhau; Khoa thấy cả hai; Admin chỉ thấy trạng thái; sinh viên chưa thấy |
-| Đủ điều kiện bảo vệ (UC-30) | Trạng thái dùng chuỗi cứng, không đề tài nào vào được | Tự chuyển khi GVHD đã duyệt báo cáo và cả hai điểm đã chốt, có thông báo (không kèm điểm) |
+| Đủ điều kiện bảo vệ (UC-30) | Trạng thái dùng chuỗi cứng, không đề tài nào vào được | Khi cả hai điểm đã chốt, đề tài không tự chuyển mà chờ Khoa duyệt cho bảo vệ (thông báo Khoa, không kèm điểm). Độ lệch |điểm GVHD − điểm GVPB| so với `nguongchenhlechdiem` của đợt chỉ để cảnh báo: lớn hơn ngưỡng thì Khoa phải ghi lý do khi duyệt. Khoa cũng có thể mở khóa điểm của một người để chấm lại hoặc xác định không đủ điều kiện |
 | Phân công GVPB chấm báo cáo | Chỉ GVPB đề cương | Khoa giữ hoặc đổi GVPB cho giai đoạn chấm báo cáo (`ChamBaoCao`); vẫn một GVPB đang hiệu lực mỗi đề tài; bản nháp điểm của GVPB cũ bị bỏ khi đổi người |
 | Quá hạn | Không xử lý | Khoa gia hạn riêng từng đề tài (hạn nộp, hạn duyệt và chấm của GVHD, hạn chấm của GVPB) hoặc xác định không đủ điều kiện; worker nhắc T-7/T-3/T-1 và cảnh báo Khoa khi quá hạn hoặc chưa có GVPB |
-| Trang xét điều kiện K08 | Danh sách chỉ đọc, "chưa đủ cơ sở xác minh" | Bảng thật: trạng thái báo cáo, số lần nộp, hạn (có gia hạn), hai trạng thái điểm, cờ quá hạn, nút gia hạn và không đủ điều kiện |
+| Trang xét điều kiện K08 | Danh sách chỉ đọc, "chưa đủ cơ sở xác minh" | Bảng thật: trạng thái báo cáo, số lần nộp, hạn (có gia hạn), hai trạng thái điểm, độ lệch và cờ vượt ngưỡng, cờ quá hạn, nút duyệt cho bảo vệ, mở khóa điểm, gia hạn và không đủ điều kiện |
 
 ## Backend
 
 - **`Models/Enums`:** thêm trạng thái `ChoGVHDDuyetBaoCaoCuoiKy`; `BuocDuyetTaiLieu.GVHDDuyetCuoiKy`.
 - **Migration `AddFinalReportReviewStep`:** mở rộng ràng buộc `ck_phanbientailieu_buocduyet`. Không thêm bảng hay cột. Các bảng điểm có sẵn đủ dùng.
 - **`Services/Outlines/MilestoneProvider.cs`:** thêm mã mốc `BaoCaoCuoiKy`, `ChamGVHD`, `ChamGVPB`; `GetForTopicAsync` và `CheckForTopicAsync` tính gia hạn đã duyệt của từng đề tài; `MilestoneExtensions`.
-- **`Services/FinalReport/`:** `FinalReportPolicy` (luật thuần logic), `FinalReportService` (nộp, duyệt, tài liệu dự án, tải file), `DocumentCommentService`, `FinalGradingService` (chấm điểm, phân công GVPB), `FinalEligibilityService` (K08, gia hạn, không đủ điều kiện), `FinalReportReminderService` và `FinalReportReminderWorker`, `FinalReportSupport` (quyền truy cập, thông báo, nhật ký, sổ hạn).
+- **`Services/FinalReport/`:** `FinalReportPolicy` (luật thuần logic), `FinalReportService` (nộp, duyệt, tài liệu dự án, tải file), `DocumentCommentService`, `FinalGradingService` (chấm điểm, phân công GVPB; chốt đủ hai điểm chỉ báo Khoa, không đổi trạng thái đề tài), `FinalEligibilityService` (K08, duyệt cho bảo vệ, mở khóa điểm, gia hạn, không đủ điều kiện), `FinalReportReminderService` và `FinalReportReminderWorker`, `FinalReportSupport` (quyền truy cập, thông báo, nhật ký, sổ hạn).
 - **Controller mới:** `FinalReportsController`, `DocumentCommentsController`, `FinalGradingController`, `FinalEligibilityController`, tất cả dưới `api/final-reports`.
 - **Quyền xem file:** GVPB chấm báo cáo chỉ đọc sau khi GVHD duyệt.
 - **Xóa:** `GET api/research-operations/faculty/eligibility` (không thấy được điểm, đã thay bằng `api/final-reports/faculty/eligibility`).
@@ -204,7 +206,7 @@ Khác với đặc tả ban đầu (đã thống nhất): thêm bước GVHD duy
 - **GV08 `/giangvien/supervisor/process-grading`:** `ProcessGradingPage` duyệt báo cáo, xem thẻ tóm tắt Kanban và tài liệu dự án, chấm điểm quá trình. Menu đổi nhãn thành "Duyệt báo cáo & chấm quá trình".
 - **GV09 `/giangvien/reviewer/final-review-grading`:** `FinalReviewGradingPage` đọc báo cáo và chấm.
 - **K04 `/khoa/approvals/reviewer-assignment`:** thêm tab "GVPB chấm báo cáo cuối kỳ" (`ReviewerAssignmentPage` bọc `OutlineAssignmentPage` và `FinalReviewerAssignmentPage`).
-- **K08 `/khoa/progress/defense-eligibility`:** `FacultyEligibilityPage` thay `FacultyProgressPage` (đã xóa).
+- **K08 `/khoa/progress/defense-eligibility`:** `FacultyEligibilityPage` thay `FacultyProgressPage` (đã xóa); thêm ô "Chờ Khoa duyệt", cột độ lệch, hộp thoại duyệt cho bảo vệ và mở khóa điểm.
 - **`/topics/:id`:** thêm tab "Báo cáo cuối kỳ & tài liệu" từ khi đề tài bắt đầu thực hiện.
 - **Dùng chung:** `components/finalReport/` (`DocumentComments`, `FinalVersionList`, `ProjectDocuments`, `ScoreForm`, `FinalReportSection`), `services/finalReportService.ts`.
 - Không thêm route mới ngoài các route đã có trong menu.
@@ -217,6 +219,7 @@ Khác với đặc tả ban đầu (đã thống nhất): thêm bước GVHD duy
 
 - `dotnet test`: 563 đạt, 4 bỏ qua (trước nhánh: 476). Thêm test cho `FinalReportPolicy`, `MilestoneExtensions` và các trạng thái mới.
 - Frontend: `tsc -b` và `npm run build` đạt; thêm `tests/finalReportWiring.test.cjs` (7 ca đạt). `oxlint` thêm 8 cảnh báo `set-state-in-effect` cùng kiểu với 61 cảnh báo sẵn có (mẫu `useEffect(() => { void load() })` của dự án).
+- Điều chỉnh sau đó (Khoa duyệt thay cho tự chuyển, mục "Đủ điều kiện bảo vệ"): đã có unit test và `tsc`, test wiring đạt (`dotnet test` 578 đạt, 4 bỏ qua); chưa chạy lại API và giao diện thật cho các hành động duyệt cho bảo vệ và mở khóa điểm. Hai dòng kiểm thử dưới đây ghi trạng thái trước điều chỉnh (lúc đó đề tài tự đủ điều kiện).
 - Chạy API thật trên bản sao database: nộp (thiếu source, file sai nội dung, nộp trùng khi đang chờ), GVHD yêu cầu nộp lại rồi duyệt, GVPB đọc trước khi duyệt bị chặn, phân công GVPB, chấm điểm (ngoài khoảng, thiếu nhận xét, sửa sau khi chốt), ẩn điểm giữa hai người, tự đủ điều kiện, bình luận và ẩn, tải file, gia hạn (sớm hơn, vượt đợt, thiếu lý do), không đủ điều kiện (không sinh lệnh cấm), nhắc hạn.
 - Chạy giao diện trên trình duyệt: SV nộp, GVHD duyệt và lưu nháp, Khoa phân công GVPB, GVPB chốt, GVHD chốt và đề tài tự đủ điều kiện, K08 gia hạn và không đủ điều kiện, tài liệu dự án và bình luận, tab trên `/topics/:id`.
 - Test frontend còn lỗi sẵn từ trước, không do nhánh này: `registrationResponses` (7), `registrationNavigation` (1), `topicExceptionRequests` (1).
@@ -225,4 +228,6 @@ Khác với đặc tả ban đầu (đã thống nhất): thêm bước GVHD duy
 
 - Nhắc hạn T-7/T-3/T-1 mới làm cho giai đoạn báo cáo cuối kỳ (nhóm, GVHD, GVPB). Các mốc khác của đợt vẫn dùng cơ chế riêng của từng phân hệ.
 - Danh sách loại trừ của kiểm tra trùng lặp (`DuplicateCheckOptions`) có chuỗi `KhongDuDieuKien`, chưa khớp tên trạng thái `KhongDuDieuKienBaoVe`. Chưa sửa theo yêu cầu.
+- `NguongChenhLechDiem` chỉ dùng để cảnh báo Khoa ở bước duyệt cho bảo vệ; lệch đúng bằng ngưỡng thì chưa vượt, ngưỡng 0 nghĩa là mọi chênh lệch đều bị cảnh báo. `DiemDat` và các trọng số chưa dùng ở bước này.
+- Mở khóa điểm giữ điểm và nhận xét cũ làm bản nháp; giá trị đã chốt, thời điểm chốt và lý do lưu trong nhật ký hệ thống (`MoKhoaDiemGVHD`, `MoKhoaDiemGVPB`), không có bảng lịch sử. Nếu mốc chấm đã hết hạn, Khoa phải gia hạn thì người chấm mới chấm lại được.
 - Công bố điểm cho sinh viên, tổng hợp theo trọng số và xếp loại thuộc phân hệ Hội đồng và kết quả (Nhóm 7), chưa làm ở đây.
