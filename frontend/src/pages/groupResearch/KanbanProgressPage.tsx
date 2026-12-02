@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import KanbanBoard from '../../components/kanban/KanbanBoard'
+import KanbanSummaryPanel from '../../components/kanban/KanbanSummaryPanel'
 import { formatDate, panel, primary, secondary } from './shared'
 import {
   kanbanService, type KanbanProgressFilters, type KanbanProgressItem, type KanbanProgressPage, type KanbanProgressQuery,
@@ -77,12 +78,13 @@ export default function KanbanProgressPage() {
             <p className="text-sm text-slate-600">Chủ nhiệm: {selected.truongNhom} · GVHD: {selected.gvhd || 'Chưa có'} · {selected.tenDot}</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-800">Chế độ xem, không chỉnh sửa</span>
+            <span className="rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-800">Chỉ xem, được bình luận trên task</span>
             <button className={secondary} disabled={exporting} onClick={() => void exportFile({ maDeTai: selected.maDeTai, maDot: undefined, maGiangVien: undefined, tuKhoa: undefined, chiQuaHan: false, chuaCoSprint: false })}>
               {exporting ? 'Đang xuất...' : 'Xuất Excel nhóm này'}
             </button>
           </div>
         </div>
+        <KanbanSummaryPanel topicId={selected.maDeTai} />
         <KanbanBoard topicId={selected.maDeTai} />
       </div>
     )

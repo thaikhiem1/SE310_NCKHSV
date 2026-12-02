@@ -3,9 +3,10 @@ import KanbanBoard from '../../components/kanban/KanbanBoard'
 import { kanbanService, type KanbanTopic } from '../../services/kanbanService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
+import { topicStatusLabel } from '../../utils/topicDisplay'
 import { panel, secondary } from '../groupResearch/shared'
 
-/** Kanban của sinh viên: bảng của đề tài đang thực hiện của nhóm. */
+/** Kanban của sinh viên: bảng của đề tài của nhóm; sau giai đoạn thực hiện bảng chỉ còn xem. */
 export default function KanbanPage() {
   const [topics, setTopics] = useState<KanbanTopic[] | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -33,6 +34,7 @@ export default function KanbanPage() {
         <div>
           <p className="text-sm font-medium uppercase tracking-wide text-slate-500">Đề tài</p>
           <h2 className="mt-1 text-xl font-semibold leading-snug">{topic?.tenDeTai ?? 'Kanban'}</h2>
+          {topic && !topic.bangMo && <p className="mt-1 text-sm text-slate-600">{topicStatusLabel(topic.trangThaiDeTai)} · bảng Kanban chỉ còn xem</p>}
         </div>
         <button type="button" className={secondary} disabled={refreshing || topics === null} onClick={() => void refresh()}>{refreshing ? 'Đang tải…' : '↻ Làm mới'}</button>
       </div>

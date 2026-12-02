@@ -92,3 +92,67 @@
 ## Lưu ý
 
 - Chưa có đăng nhập thật: giao diện Khoa truy cập qua `/khoa`; quyền thật do backend chặn (gửi chỉ Admin, duyệt và từ chối chỉ Khoa). `LocalAdminAuthenticationHandler` hiện chỉ tạo tài khoản Admin nên chưa thử được thao tác của Khoa trên giao diện ở máy local.
+
+# UPDATE LOG – Hoàn thiện Kanban (UC-21–24) và trạng thái chuẩn bị cho báo cáo cuối kỳ - 01/12/2026
+
+Nhánh `feature/kanban-hoan-thien`, tạo từ `dev` sau khi merge PR #52 (lưu trữ và nghiệm thu). Không thay đổi phần kiểm tra trùng lặp đề tài. Không thêm migration.
+
+## So với bản ban đầu
+
+| Hạng mục | Trước | Sau |
+|---|---|---|
+| Khung thời gian milestone/sprint | Chỉ kiểm tra ngày kết thúc sau ngày bắt đầu; sprint nằm trong milestone cha | Thêm: milestone và sprint (kể cả sprint lẻ) phải nằm trong thời gian của đợt, báo lỗi 422 kèm khoảng ngày của đợt |
+| Bảng sau giai đoạn thực hiện | Danh sách Kanban chỉ có đề tài `DangThucHien`; sang trạng thái sau thì bảng biến mất | Đề tài đã qua xác nhận thực hiện vẫn hiện trong danh sách, bảng ở chế độ chỉ xem kèm lý do; chỉ `DangThucHien` mới sửa được |
+| Đưa task sang Hoàn thành (UC-22) | Chỉ GVHD | Chủ nhiệm đề tài (CNĐT) duyệt Chờ duyệt → Hoàn thành; GVHD vẫn duyệt hoặc trả về (bắt buộc lý do) nếu muốn; thành viên không tự duyệt; Hoàn thành chỉ đi từ Chờ duyệt kể cả khi đợt cho bỏ bước |
+| Khoa trên bảng Kanban (UC-26) | Chỉ xem | Xem và bình luận trên task; không tạo, sửa, chuyển hay xóa. Admin vẫn chỉ xem |
+| Kết thúc sprint | Chỉ đổi trạng thái; task chưa xong kẹt lại trong sprint đã kết thúc | Chọn sprint nhận task chưa xong (hoặc để lại); ghi tiến độ sprint vào nhật ký; báo GVHD % sprint và % chung của đề tài |
+| Nhắc hạn (UC-23) | Chỉ tính quá hạn khi mở trang | Tiến trình nền 15 phút/lần: task sắp đến hạn (24 giờ) báo người phụ trách; task quá hạn báo người phụ trách, CNĐT, GVHD; sprint quá ngày kết thúc mà chưa kết thúc báo CNĐT, GVHD. Mỗi sự kiện chỉ gửi một lần; đổi hạn chót thì nhắc lại |
+| Căn cứ chấm điểm quá trình | Không có | API tóm tắt Kanban theo đề tài, theo sprint và theo thành viên; hiển thị ở GV05 và trang chi tiết của Khoa |
+| Phân quyền milestone (UC-21) | GVHD: milestone, CNĐT: sprint | Giữ nguyên (đã thống nhất) |
+
+## Backend
+
+- **`Models/Enums/TrangThaiDeTai.cs`:** thêm `ChoChamBaoCaoCuoiKy`, `DuDieuKienBaoVe`, `KhongDuDieuKienBaoVe`. Hai trạng thái đầu thuộc `LockedStatuses` (vẫn gửi được yêu cầu ngoại lệ đến trước khi xếp lịch); `KhongDuDieuKienBaoVe` là trạng thái kết thúc. Thêm `ExecutionStartedStatuses` và `HasStartedExecution`.
+- **`Controllers/ResearchOperationsController.cs`:** dùng hằng `TrangThaiDeTai.DuDieuKienBaoVe` thay chuỗi cứng.
+- **`Services/Kanban/KanbanPolicy.cs`:** thêm `KanbanRole.Faculty`, `BoardIsVisible`, `ClosedReason`, `PhaseFitsRound`, `CanApproveTask`, `TaskReminder`, `TaskReminderKey`, `SprintOverdue`, `SprintOverdueKey`, `CanCarryOverTo`; sửa `CheckMove` theo quyền duyệt mới.
+- **`Services/Kanban/KanbanService.cs`:**
+  - Ngữ cảnh bảng mang theo khung thời gian của đợt; Khoa nhận vai trò `Faculty`.
+  - `TopicsAsync` lấy mọi đề tài đã bắt đầu thực hiện, trả thêm `trangThaiDeTai`, `bangMo`; đề tài đang mở xếp trước.
+  - `EndSprintAsync` nhận `maSprintTiepTheo`, chuyển task chưa xong trong cùng transaction, ghi nhật ký kết quả sprint, báo GVHD.
+  - `SummaryAsync` mới: tổng task, xong, chờ duyệt, quá hạn, % tiến độ, số lần bị trả về, theo sprint và theo thành viên.
+  - CNĐT duyệt task thì người phụ trách task nhận thông báo.
+- **`Services/Kanban/KanbanReminderService.cs` (mới):** `KanbanReminderService` và `KanbanReminderWorker`, đăng ký trong `Program.cs`. Chống gửi trùng bằng `thongbao.masukien` (unique theo người nhận và kênh).
+- **`Controllers/KanbanController.cs`:** thêm `GET /api/kanban/topics/{id}/summary`; `POST /api/kanban/sprints/{id}/end` nhận body tùy chọn `{ "maSprintTiepTheo": number | null }`; `POST /api/kanban/tasks/{id}/comments` mở cho `Khoa`.
+- **Hợp đồng dữ liệu (`KanbanContracts.cs`):** `KanbanBoardView` thêm `coTheBinhLuan`, `coTheDuyetTask`, vai trò `Khoa`; `KanbanTopicItem` thêm `trangThaiDeTai`, `bangMo`; thêm `EndSprintRequest`, `KanbanSummaryView`, `KanbanSummarySprint`, `KanbanSummaryMember`.
+
+## Frontend
+
+- **`components/kanban/KanbanBoard.tsx`:** bảng đã qua giai đoạn thực hiện hiện ở chế độ chỉ xem kèm lý do (trước đây chỉ hiện một dòng thông báo); nút "Kết thúc sprint" mở `EndSprintDialog`.
+- **`components/kanban/KanbanForms.tsx`:** thêm `EndSprintDialog` (kết quả sprint, chọn sprint nhận task chưa xong).
+- **`components/kanban/KanbanSummaryPanel.tsx` (mới):** thẻ tóm tắt tiến độ, bảng theo sprint và theo thành viên.
+- **`components/kanban/TaskDrawer.tsx`:** quyền bình luận lấy từ `coTheBinhLuan` của API.
+- **Trang theo route:**
+  - `/giangvien/supervisor/progress` (GV05, `TeamProgressPage`): thêm tóm tắt tiến độ trên bảng; danh sách đánh dấu nhóm "Chỉ xem" kèm trạng thái đề tài.
+  - `/khoa/progress/progress-midterm` (K07, `KanbanProgressPage`): trang chi tiết nhóm thêm tóm tắt tiến độ; nhãn đổi thành "Chỉ xem, được bình luận trên task".
+  - `/sinhvien/kanban` (`KanbanPage`): hiện trạng thái đề tài khi bảng chỉ còn xem.
+  - Không thêm route mới.
+- **`services/kanbanService.ts`:** thêm `summary()`, `endSprint(id, maSprintTiepTheo)` và các kiểu dữ liệu mới.
+- **`utils/topicDisplay.ts`:** nhãn, danh sách khóa/kết thúc và thanh giai đoạn cho ba trạng thái mới.
+
+## Sửa lỗi sau merge PR #52
+
+- **`pages/operations/ArchiveLookupPage.tsx`:** bỏ import `Callout` không dùng (làm `tsc -b` và `npm run build` lỗi).
+- **`tests/completionV3Safety.test.cjs`:** hai ca đọc `scripts/uc41-47/` (chưa được commit) được bỏ qua khi thiếu thư mục, thay vì báo lỗi.
+
+## Kiểm thử
+
+- `dotnet test`: 476 đạt, 4 bỏ qua (trước nhánh: 459). Thêm test cho trạng thái mới, khung đợt, bảng chỉ xem, quyền duyệt của CNĐT, quyền của Khoa, nhắc hạn, mã sự kiện và chuyển task khi kết thúc sprint.
+- Frontend: `tsc -b` và `npm run build` đạt; `oxlint` không thêm cảnh báo (61 trước và sau).
+- Chạy API thật trên database local với dữ liệu demo: danh sách đề tài, cờ quyền trên bảng (CNĐT, Khoa), tóm tắt, chặn milestone/sprint ngoài đợt (422), CNĐT duyệt task, chặn Cần làm → Hoàn thành (409), Khoa bình luận được và bị chặn chuyển task (403), kết thúc sprint có chuyển task, nhắc hạn tạo thông báo đúng.
+- Chạy thử giao diện trên trình duyệt với các vai trò CNĐT, GVHD, Khoa và sinh viên đề tài chỉ xem: chặn sprint ngoài đợt, CNĐT duyệt task, hộp thoại kết thúc sprint chuyển task sang sprint khác, thông báo cho GVHD, thẻ tóm tắt, Khoa bình luận, bảng chỉ xem và thanh giai đoạn. Sửa thêm: ẩn gợi ý "Bắt đầu sprint" trên bảng chỉ xem, bảng tóm tắt không bị cắt cột, hộp thoại chọn sẵn sprint kế tiếp.
+- Test frontend còn lỗi sẵn từ trước, không do nhánh này: `registrationResponses` (7), `registrationNavigation` (1), `topicExceptionRequests` (1).
+
+## Lưu ý
+
+- Trang tiến độ của Khoa (K07) vẫn chỉ liệt kê đề tài `DangThucHien`; đề tài đã nộp báo cáo cuối kỳ sẽ theo dõi ở K08 (giai đoạn sau).
+- Task chuyển sang sprint mới giữ nguyên hạn chót cũ; nếu hạn nằm ngoài sprint mới, lần sửa task kế tiếp sẽ yêu cầu chỉnh hạn.

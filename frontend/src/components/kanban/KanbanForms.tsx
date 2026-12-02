@@ -147,6 +147,60 @@ export function TaskDialog({ open, task, sprints, defaultSprintId, members, myId
   )
 }
 
+/**
+ * Kết thúc sprint đang chạy. Còn task chưa xong thì chọn sprint nhận (chưa kết thúc) hoặc để lại trong sprint cũ.
+ * Hệ thống ghi tiến độ sprint vào nhật ký và báo cho GVHD.
+ */
+export function EndSprintDialog({ open, sprint, unfinished, candidates, onClose, onSubmit }: {
+  open: boolean
+  sprint: KanbanSprint
+  /** Số task chưa hoàn thành trong sprint. */
+  unfinished: number
+  /** Sprint nhận được task: cùng đề tài, chưa kết thúc, khác sprint đang kết thúc. */
+  candidates: KanbanSprint[]
+  onClose: () => void
+  onSubmit: (nextSprintId: number | null) => Promise<void>
+}) {
+  // Mặc định là sprint chưa bắt đầu đầu tiên tính từ ngày kết thúc của sprint này (sprint "kế tiếp"), không có thì sprint đầu danh sách.
+  const next = candidates.find(s => s.trangThai === 'ChuaBatDau' && Date.parse(s.ngayBatDau) >= Date.parse(sprint.ngayKetThuc)) ?? candidates[0]
+  const [target, setTarget] = useState(next ? String(next.maGiaiDoan) : '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true); setError('')
+    try { await onSubmit(unfinished > 0 && target ? Number(target) : null); onClose() }
+    catch (e) { setError(getErrorMessage(e)) }
+    finally { setBusy(false) }
+  }
+  const percent = sprint.tongTask === 0 ? 0 : Math.round((sprint.taskXong * 100) / sprint.tongTask)
+  return (
+    <Modal open={open} title={`Kết thúc sprint "${sprint.ten}"`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3 text-base">
+        <p>Kết quả sprint: <strong>{sprint.taskXong}/{sprint.tongTask}</strong> task hoàn thành ({percent}%). Kết quả này được gửi cho GVHD.</p>
+        {unfinished > 0 ? (
+          candidates.length > 0 ? (
+            <label className="block font-medium">Chuyển {unfinished} task chưa xong sang
+              <select className={field} value={target} onChange={e => setTarget(e.target.value)}>
+                {candidates.map(s => <option key={s.maGiaiDoan} value={s.maGiaiDoan}>{s.ten}</option>)}
+                <option value="">Không chuyển, để lại trong sprint đã kết thúc</option>
+              </select>
+            </label>
+          ) : (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+              Còn {unfinished} task chưa xong nhưng chưa có sprint nào khác để nhận. Các task này sẽ nằm lại trong sprint đã kết thúc
+              (không chuyển cột được nữa). Hãy tạo sprint tiếp theo trước nếu muốn chuyển.
+            </p>
+          )
+        ) : <p className="text-emerald-700">Mọi task trong sprint đã hoàn thành.</p>}
+        <p className="text-sm text-slate-600">Sprint đã kết thúc không sửa được nữa.</p>
+        <ErrorLine message={error} />
+        <Actions busy={busy} label="Kết thúc sprint" onCancel={onClose} />
+      </form>
+    </Modal>
+  )
+}
+
 /** Hộp nhập lý do bắt buộc (GVHD trả task về, ẩn bình luận). */
 export function ReasonDialog({ open, title, label, confirmLabel, onClose, onSubmit }: {
   open: boolean; title: string; label: string; confirmLabel: string

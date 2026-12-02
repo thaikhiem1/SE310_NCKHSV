@@ -19,7 +19,7 @@ namespace NckhManagement.Api.Controllers;
 [Route("api/research-operations")]
 public sealed class ResearchOperationsController(AppDbContext db) : GroupResearchControllerBase
 {
-    private const string EligibleForDefense = "DuDieuKienBaoVe";
+    private const string EligibleForDefense = TrangThaiDeTai.DuDieuKienBaoVe;
     private const string ScheduleChange = "DoiLichBaoVe";
     private const string ScheduledDraft = "DuKien";
     private const string ScheduledOfficial = "ChinhThuc";

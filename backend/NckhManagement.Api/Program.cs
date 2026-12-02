@@ -63,6 +63,8 @@ builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineFacultySe
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.OutlineExecutionService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanProgressService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanReminderService>();
+builder.Services.AddHostedService<NckhManagement.Api.Services.Kanban.KanbanReminderWorker>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Midterm.MidtermService>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
