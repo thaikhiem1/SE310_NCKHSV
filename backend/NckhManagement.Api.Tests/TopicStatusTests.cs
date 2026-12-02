@@ -69,6 +69,7 @@ public sealed class TopicStatusTests
     [InlineData("ChoKhoaXacNhanDeCuong", true)]
     [InlineData("ChoXacNhanThucHien", true)]
     [InlineData("DangThucHien", true)]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy", true)]
     [InlineData("ChoChamBaoCaoCuoiKy", true)]
     [InlineData("DuDieuKienBaoVe", true)]
     [InlineData("KhongDuDieuKienBaoVe", false)]
@@ -87,6 +88,7 @@ public sealed class TopicStatusTests
     [InlineData("KhongDuDieuKienBaoVe", true)]
     [InlineData("ChoPhanBien", false)]
     [InlineData("DangThucHien", false)]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy", false)]
     [InlineData("ChoChamBaoCaoCuoiKy", false)]
     [InlineData("DuDieuKienBaoVe", false)]
     public void TerminalStatusesAreFinal(string status, bool terminal) =>
@@ -131,6 +133,7 @@ public sealed class TopicStatusTests
     [Theory]
     [InlineData("ChoXacNhanThucHien", false)]
     [InlineData("DangThucHien", true)]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy", true)]
     [InlineData("ChoChamBaoCaoCuoiKy", true)]
     [InlineData("DuDieuKienBaoVe", true)]
     [InlineData("KhongDuDieuKienBaoVe", true)]

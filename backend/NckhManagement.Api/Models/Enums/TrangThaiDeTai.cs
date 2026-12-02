@@ -17,7 +17,8 @@ namespace NckhManagement.Api.Models.Enums;
 /// <item>ChoKhoaXacNhanDeCuong: GVPB đã có kết quả Đạt hoặc Không đạt, chờ Khoa xác nhận.</item>
 /// <item>ChoXacNhanThucHien: đề cương đạt, chờ chủ nhiệm và GVHD xác nhận thực hiện.</item>
 /// <item>DangThucHien: đang thực hiện (đã khóa tên đề tài, mở Kanban).</item>
-/// <item>ChoChamBaoCaoCuoiKy: đã nộp báo cáo cuối kỳ, chờ GVHD và GVPB chấm. DuDieuKienBaoVe: đủ điểm, chờ xếp lịch.
+/// <item>ChoGVHDDuyetBaoCaoCuoiKy: đã nộp báo cáo cuối kỳ, chờ GVHD duyệt (yêu cầu nộp lại thì về DangThucHien).
+/// ChoChamBaoCaoCuoiKy: GVHD đã duyệt, chờ GVHD và GVPB chấm. DuDieuKienBaoVe: đủ điểm, chờ xếp lịch.
 /// KhongDuDieuKienBaoVe: Khoa xác định không đủ điều kiện bảo vệ (kết thúc).</item>
 /// <item>ChoNopHoSoLuuTru, ChoNghiemThu, NghiemThuDat, HoanTat, LuuTru, KhongDatNghiemThu: giai đoạn hồ sơ và nghiệm thu.</item>
 /// <item>BiTuChoi: Khoa từ chối đề xuất (kết thúc). DeCuongKhongDat: đề cương không đạt (kết thúc). Rut: rút sau khóa qua ngoại lệ (kết thúc).</item>
@@ -39,7 +40,9 @@ public static class TrangThaiDeTai
     public const string ChoKhoaXacNhanDeCuong = "ChoKhoaXacNhanDeCuong";
     public const string ChoXacNhanThucHien = "ChoXacNhanThucHien";
     public const string DangThucHien = "DangThucHien";
-    /// <summary>CNĐT đã nộp báo cáo cuối kỳ (bản chốt), chờ GVHD và GVPB chấm.</summary>
+    /// <summary>CNĐT đã nộp báo cáo cuối kỳ (bản chốt), chờ GVHD duyệt. GVHD yêu cầu nộp lại thì quay về DangThucHien.</summary>
+    public const string ChoGVHDDuyetBaoCaoCuoiKy = "ChoGVHDDuyetBaoCaoCuoiKy";
+    /// <summary>GVHD đã duyệt báo cáo cuối kỳ, chờ GVHD và GVPB chấm điểm.</summary>
     public const string ChoChamBaoCaoCuoiKy = "ChoChamBaoCaoCuoiKy";
     /// <summary>Đã có đủ điểm GVHD và GVPB: chờ xếp lịch bảo vệ.</summary>
     public const string DuDieuKienBaoVe = "DuDieuKienBaoVe";
@@ -59,13 +62,13 @@ public static class TrangThaiDeTai
     public static readonly IReadOnlyList<string> LockedStatuses =
     [
         ChoNopDeCuong, ChoGVHDKiemTra, DeCuongCanSua, ChoPhanCongGVPB, ChoPhanBien,
-        ChoKhoaXacNhanDeCuong, ChoXacNhanThucHien, DangThucHien, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe
+        ChoKhoaXacNhanDeCuong, ChoXacNhanThucHien, DangThucHien, ChoGVHDDuyetBaoCaoCuoiKy, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe
     ];
 
     /// <summary>Đề tài đã qua bước xác nhận thực hiện: board Kanban còn xem được (chỉ sửa khi đang thực hiện).</summary>
     public static readonly IReadOnlyList<string> ExecutionStartedStatuses =
     [
-        DangThucHien, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe, KhongDuDieuKienBaoVe,
+        DangThucHien, ChoGVHDDuyetBaoCaoCuoiKy, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe, KhongDuDieuKienBaoVe,
         ChoNopHoSoLuuTru, ChoNghiemThu, NghiemThuDat, KhongDatNghiemThu, HoanTat, LuuTru
     ];
 
