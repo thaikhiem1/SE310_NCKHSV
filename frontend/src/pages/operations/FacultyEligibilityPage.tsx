@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import Modal from '../../components/common/Modal'
 import { ReasonDialog } from '../../components/kanban/KanbanForms'
 import {
-  FINAL_REPORT_STATUS, SCORE_STATE, finalReportService, type EligibilityItem, type EligibilityPage, type ExtendMilestone, type ScoreType,
+  FINAL_REPORT_STATUS, FINAL_VERDICT, SCORE_STATE, finalReportService, type EligibilityItem, type EligibilityPage, type ExtendMilestone, type ScoreType,
 } from '../../services/finalReportService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
@@ -73,13 +73,13 @@ function ExtendDialog({ item, onClose, onDone }: { item: EligibilityItem; onClos
 }
 
 /** Duyệt cho bảo vệ: lý do bắt buộc khi hai điểm lệch nhau vượt ngưỡng của đợt, còn lại là tùy chọn. */
-function ApproveDialog({ item, threshold, onClose, onDone }: { item: EligibilityItem; threshold: number; onClose: () => void; onDone: () => Promise<void> }) {
+function ApproveDialog({ item, threshold, passScore, onClose, onDone }: { item: EligibilityItem; threshold: number; passScore: number; onClose: () => void; onDone: () => Promise<void> }) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (item.vuotNguong && !reason.trim()) { setError('Hai điểm lệch nhau vượt ngưỡng, cần nhập lý do khi duyệt.'); return }
+    if (item.canLyDo && !reason.trim()) { setError('Cần nhập lý do khi duyệt trường hợp này.'); return }
     setBusy(true); setError('')
     try {
       await finalReportService.approveDefense(item.maDeTai, reason.trim())
@@ -93,10 +93,10 @@ function ApproveDialog({ item, threshold, onClose, onDone }: { item: Eligibility
       <form onSubmit={submit} className="space-y-3">
         <p className="text-sm text-slate-700">
           Điểm GVHD <strong className="tabular-nums">{item.diemGVHD?.toFixed(2)}</strong> · điểm GVPB <strong className="tabular-nums">{item.diemGVPB?.toFixed(2)}</strong>
-          {item.doLech !== null && <> · lệch <strong className="tabular-nums">{item.doLech.toFixed(2)}</strong> (ngưỡng {threshold.toFixed(2)})</>}
+          {item.doLech !== null && <> · lệch <strong className="tabular-nums">{item.doLech.toFixed(2)}</strong> (ngưỡng {threshold.toFixed(2)}, điểm đạt {passScore.toFixed(2)})</>}
         </p>
-        {item.vuotNguong && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">Hai điểm lệch nhau vượt ngưỡng của đợt. Hãy xem lại nhận xét của cả hai người chấm, hoặc mở khóa điểm để chấm lại.</p>}
-        <label className="block text-sm font-medium text-slate-700">Lý do duyệt {item.vuotNguong ? <span className="text-rose-600">(bắt buộc)</span> : <span className="text-slate-500">(tùy chọn)</span>}
+        {item.ketLuan && item.ketLuan !== 'DongThuan' && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{FINAL_VERDICT[item.ketLuan].hint} Hãy xem lại nhận xét của cả hai người chấm, hoặc mở khóa điểm để chấm lại.</p>}
+        <label className="block text-sm font-medium text-slate-700">Lý do duyệt {item.canLyDo ? <span className="text-rose-600">(bắt buộc)</span> : <span className="text-slate-500">(tùy chọn)</span>}
           <textarea className={`${field} mt-1`} rows={3} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
         </label>
         {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
@@ -195,7 +195,7 @@ export default function FacultyEligibilityPage() {
         <Metric label="Chưa nộp / nộp lại" value={summary?.chuaNop ?? '—'} />
         <Metric label="Chờ GVHD duyệt" value={summary?.choDuyet ?? '—'} />
         <Metric label="Chờ chấm điểm" value={summary?.choCham ?? '—'} />
-        <Metric label="Chờ Khoa duyệt" value={summary?.choKhoaDuyet ?? '—'} note={page ? `Ngưỡng lệch điểm ${page.nguongChenhLech.toFixed(2)}` : undefined} />
+        <Metric label="Chờ Khoa duyệt" value={summary?.choKhoaDuyet ?? '—'} note={page ? `Điểm đạt ${page.diemDat.toFixed(2)} · ngưỡng lệch ${page.nguongChenhLech.toFixed(2)}` : undefined} />
         <Metric label="Đủ điều kiện bảo vệ" value={summary?.duDieuKien ?? '—'} note={summary && summary.quaHan > 0 ? `${summary.quaHan} đề tài quá hạn` : undefined} />
       </div>
 
@@ -231,9 +231,10 @@ export default function FacultyEligibilityPage() {
                   <td className={`${td} whitespace-nowrap text-xs`}>
                     <p>GVHD: <span className={`rounded-full px-2 py-0.5 font-semibold ${SCORE_STATE[x.trangThaiDiemGVHD].chip}`}>{SCORE_STATE[x.trangThaiDiemGVHD].label}</span>{x.diemGVHD !== null && <strong className="ml-1 tabular-nums">{x.diemGVHD.toFixed(2)}</strong>}</p>
                     <p className="mt-1">GVPB: <span className={`rounded-full px-2 py-0.5 font-semibold ${SCORE_STATE[x.trangThaiDiemGVPB].chip}`}>{SCORE_STATE[x.trangThaiDiemGVPB].label}</span>{x.diemGVPB !== null && <strong className="ml-1 tabular-nums">{x.diemGVPB.toFixed(2)}</strong>}</p>
-                    {x.doLech !== null && (
-                      <p className={`mt-1 font-semibold ${x.vuotNguong ? 'text-amber-800' : 'text-slate-600'}`}>
-                        Lệch {x.doLech.toFixed(2)}{x.vuotNguong ? ' · vượt ngưỡng' : ''}
+                    {x.doLech !== null && x.ketLuan && (
+                      <p className="mt-1" title={FINAL_VERDICT[x.ketLuan].hint}>
+                        <span className={`rounded-full px-2 py-0.5 font-semibold ${FINAL_VERDICT[x.ketLuan].chip}`}>{FINAL_VERDICT[x.ketLuan].label}</span>
+                        <span className="ml-1 text-slate-600">lệch {x.doLech.toFixed(2)}</span>
                       </p>
                     )}
                   </td>
@@ -257,7 +258,7 @@ export default function FacultyEligibilityPage() {
       </div>
 
       {extending && <ExtendDialog item={extending} onClose={() => setExtending(null)} onDone={load} />}
-      {approving && <ApproveDialog item={approving} threshold={page?.nguongChenhLech ?? 0} onClose={() => setApproving(null)} onDone={load} />}
+      {approving && <ApproveDialog item={approving} threshold={page?.nguongChenhLech ?? 0} passScore={page?.diemDat ?? 0} onClose={() => setApproving(null)} onDone={load} />}
       {reopening && <ReopenDialog item={reopening} onClose={() => setReopening(null)} onDone={load} />}
       {declaring && (
         <ReasonDialog open title={`Không đủ điều kiện bảo vệ · ${declaring.tenDeTai}`} label="Lý do" confirmLabel="Xác định không đủ điều kiện"

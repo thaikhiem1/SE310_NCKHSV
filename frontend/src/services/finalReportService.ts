@@ -201,15 +201,30 @@ export type EligibilityItem = {
   choKhoaDuyet: boolean
   /** |điểm GVHD − điểm GVPB|; chỉ Khoa thấy, chỉ có khi đã đủ hai điểm. */
   doLech: number | null
-  /** Độ lệch lớn hơn ngưỡng của đợt: Khoa duyệt phải ghi lý do. */
+  /** Độ lệch lớn hơn ngưỡng của đợt. */
   vuotNguong: boolean
+  /** Đối chiếu hai điểm với điểm đạt và ngưỡng lệch của đợt; chỉ Khoa thấy, chỉ khi đã đủ hai điểm. */
+  ketLuan: FinalVerdict | null
+  /** Khoa phải ghi lý do khi duyệt (bất đồng kết luận hoặc lệch lớn). */
+  canLyDo: boolean
+  /** false khi cùng không đạt: chỉ còn mở khóa chấm lại hoặc không đủ điều kiện. */
   coTheDuyet: boolean
   coTheMoKhoa: boolean
+}
+
+export type FinalVerdict = 'DongThuan' | 'LechLon' | 'BatDongKetLuan' | 'CungKhongDat'
+
+export const FINAL_VERDICT: Record<FinalVerdict, { label: string; hint: string; chip: string }> = {
+  DongThuan: { label: 'Đồng thuận', hint: 'Cả hai điểm đạt và lệch trong ngưỡng.', chip: 'bg-emerald-100 text-emerald-800' },
+  LechLon: { label: 'Lệch lớn', hint: 'Cả hai điểm đạt nhưng lệch vượt ngưỡng: duyệt cần lý do.', chip: 'bg-amber-100 text-amber-900' },
+  BatDongKetLuan: { label: 'Bất đồng kết luận', hint: 'Một người đạt, một người không đạt: duyệt cần lý do.', chip: 'bg-amber-100 text-amber-900' },
+  CungKhongDat: { label: 'Cùng không đạt', hint: 'Cả hai điểm dưới điểm đạt: không duyệt được, chỉ mở khóa chấm lại hoặc xác định không đủ điều kiện.', chip: 'bg-rose-100 text-rose-800' },
 }
 
 export type EligibilityPage = {
   maDot: number
   nguongChenhLech: number
+  diemDat: number
   tongHop: { tong: number; chuaNop: number; choDuyet: number; choCham: number; choKhoaDuyet: number; duDieuKien: number; khongDuDieuKien: number; quaHan: number }
   items: EligibilityItem[]
 }

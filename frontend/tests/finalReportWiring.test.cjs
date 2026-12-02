@@ -50,7 +50,11 @@ test('the topic never advances by itself: Khoa approves or reopens a score from 
   const page = read('pages/operations/FacultyEligibilityPage.tsx')
   assert.match(page, /approveDefense/)
   assert.match(page, /reopenScore/)
-  assert.match(page, /vuotNguong/)
+  assert.match(page, /ketLuan/)
+  assert.match(page, /canLyDo/)
+  for (const verdict of ['DongThuan', 'LechLon', 'BatDongKetLuan', 'CungKhongDat']) {
+    assert.ok(read('services/finalReportService.ts').includes(verdict), `${verdict} is missing`)
+  }
   assert.match(page, /Duyệt cho bảo vệ/)
   assert.match(page, /Mở khóa điểm/)
   assert.doesNotMatch(read('components/finalReport/ScoreForm.tsx'), /duDieuKienBaoVe/)
