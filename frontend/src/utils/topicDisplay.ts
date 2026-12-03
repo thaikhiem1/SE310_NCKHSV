@@ -20,6 +20,10 @@ const STATUS: Record<string, StatusInfo> = {
   DangThucHien: { label: 'Đang thực hiện', short: 'Đang thực hiện', hint: 'Đề tài đang được thực hiện.', tone: 'success' },
   ChoChamBaoCaoCuoiKy: { label: 'Chờ chấm báo cáo cuối kỳ', short: 'Chờ chấm BC', hint: 'Đã nộp báo cáo cuối kỳ, chờ GVHD và GVPB chấm.', tone: 'warning' },
   DuDieuKienBaoVe: { label: 'Đủ điều kiện bảo vệ', short: 'Đủ điều kiện BV', hint: 'Đã có đủ điểm GVHD và GVPB, chờ xếp lịch và bảo vệ.', tone: 'info' },
+  DaXepLichBaoVe: { label: 'Đã xếp lịch bảo vệ', short: 'Đã xếp lịch BV', hint: 'Khoa đã công bố lịch bảo vệ chính thức.', tone: 'info' },
+  DaBaoVe: { label: 'Đã bảo vệ, chờ công bố', short: 'Đã bảo vệ', hint: 'Hội đồng đã chốt điểm, chờ Khoa tổng hợp và công bố.', tone: 'warning' },
+  DaCongBoKetQua: { label: 'Đã công bố kết quả', short: 'Đã công bố KQ', hint: 'Khoa đã công bố điểm tổng và xếp loại chính thức.', tone: 'success' },
+  ChoChinhSuaSauBaoVe: { label: 'Chờ chỉnh sửa sau bảo vệ', short: 'Sửa sau BV', hint: 'Đạt có chỉnh sửa; nhóm nộp bản sửa để Hội đồng xác nhận.', tone: 'warning' },
   KhongDuDieuKienBaoVe: { label: 'Không đủ điều kiện bảo vệ', short: 'Không đủ ĐK BV', hint: 'Khoa xác định đề tài không đủ điều kiện bảo vệ, đề tài kết thúc.', tone: 'danger' },
   ChoNopHoSoLuuTru: { label: 'Chờ nộp hồ sơ lưu trữ', short: 'Chờ hồ sơ', hint: 'Chủ nhiệm nộp hồ sơ và sản phẩm đầu ra.', tone: 'warning' },
   ChoNghiemThu: { label: 'Chờ nghiệm thu', short: 'Chờ nghiệm thu', hint: 'Khoa đã kiểm tra hồ sơ.', tone: 'warning' },
@@ -177,8 +181,19 @@ export function buildStages(status: string, opts: { passedSupervisor: boolean; l
       current = 5
       break
     case 'DuDieuKienBaoVe':
-      // Khoa đã xác nhận đủ điều kiện: đề tài đang ở giai đoạn Bảo vệ.
+    case 'DaXepLichBaoVe':
+    case 'DaBaoVe':
+    case 'DaCongBoKetQua':
+    case 'ChoChinhSuaSauBaoVe':
       current = 5
+      break
+    case 'ChoNopHoSoLuuTru':
+    case 'ChoNghiemThu':
+    case 'NghiemThuDat':
+      current = 6
+      break
+    case 'KhongDatNghiemThu':
+      failedAt = 6
       break
     case 'HoanTat':
     case 'LuuTru':
@@ -227,6 +242,10 @@ export function nextAction(status: string, supervisorName?: string): string {
     case 'DangThucHien': return 'Đề tài đang được thực hiện.'
     case 'ChoChamBaoCaoCuoiKy': return 'Đã nộp báo cáo cuối kỳ. Chờ GVHD và GVPB chấm điểm.'
     case 'DuDieuKienBaoVe': return 'Đề tài đủ điều kiện bảo vệ. Chờ Khoa xếp lịch và Hội đồng chấm.'
+    case 'DaXepLichBaoVe': return 'Đã có lịch bảo vệ chính thức. Chờ đến giờ bảo vệ để Hội đồng chấm điểm.'
+    case 'DaBaoVe': return 'Hội đồng đã chốt điểm. Chờ Khoa kiểm tra tổng hợp và công bố kết quả.'
+    case 'DaCongBoKetQua': return 'Đã công bố kết quả. Sinh viên có thể xem bảng điểm hoặc gửi phúc khảo trong hạn.'
+    case 'ChoChinhSuaSauBaoVe': return 'Nhóm nộp bản chỉnh sửa sau bảo vệ trong hạn để Chủ tịch/Thư ký Hội đồng xác nhận.'
     case 'KhongDuDieuKienBaoVe': return 'Đề tài không đủ điều kiện bảo vệ. Không còn bước tiếp theo.'
     case 'HoanTat': return 'Đề tài đã hoàn tất. Hồ sơ sẽ được lưu trữ.'
     case 'LuuTru': return 'Đề tài đã hoàn tất và được lưu trữ. Không còn bước tiếp theo.'

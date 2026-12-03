@@ -46,6 +46,8 @@ builder.Services.AddHostedService<NckhManagement.Api.Services.Completion.Complet
 builder.Services.AddScoped<GroupResearchService>();
 builder.Services.AddScoped<TopicApprovalService>();
 builder.Services.AddScoped<TopicExceptionService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.DefenseResults.DefenseScoringService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.DefenseResults.AppealService>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Outlines.IMilestoneProvider, NckhManagement.Api.Services.Outlines.MilestoneProvider>();
 builder.Services.AddScoped<IAcademicEligibilityAdapter, AcademicEligibilityAdapter>();
 builder.Services.Configure<NckhManagement.Api.Services.Files.FileStorageOptions>(

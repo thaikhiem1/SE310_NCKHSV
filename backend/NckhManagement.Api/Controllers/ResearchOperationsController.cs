@@ -348,8 +348,8 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
         if (topic.DaHuy || topic.TrangThai != EligibleForDefense)
             throw new RegistrationProblem(409, "Đề tài chưa được xác nhận đủ điều kiện bảo vệ; không thể xếp lịch.");
         await CheckCouncilAsync(council.MaHoiDong, topic.MaDeTai, council.MaDot, ct);
-        if (await db.LichBaoVes.AnyAsync(l => l.MaDeTai == topic.MaDeTai && l.TrangThai != "DaHuy", ct))
-            throw new RegistrationProblem(409, "Đề tài đã có lịch bảo vệ; không thể tạo thêm lịch cho cùng lượt bảo vệ.");
+        if (await db.LichBaoVes.AnyAsync(l => l.MaDeTai == topic.MaDeTai && l.TrangThai != "DaHuy" && l.NgayChotDiem == null, ct))
+            throw new RegistrationProblem(409, "Đề tài đã có lịch bảo vệ đang mở; không thể tạo thêm lịch cho cùng lượt bảo vệ.");
         await CheckConflictAsync(input.MaHoiDong, topic.MaDeTai, input.PhongBaoVe.Trim(),
             input.ThoiGianBatDau, input.ThoiGianKetThuc, null, ct);
         var attempt = await db.LichBaoVes.Where(l => l.MaDeTai == input.MaDeTai)

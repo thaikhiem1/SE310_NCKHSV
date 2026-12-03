@@ -8,6 +8,9 @@ import {
   type ProposalVersion,
 } from '../../services/groupResearchService'
 import { topicExceptionService } from '../../services/topicExceptionService'
+import { defenseResultsService } from '../../services/defenseResultsService'
+import type { TopicResultDetail } from '../../types/defenseResults'
+import { conclusionLabel, conclusionTone, councilRoleLabel, formatScore, scoreSourceLabel, summaryStatusLabel, summaryStatusTone } from '../defenseResults/defenseResultHelpers'
 import TopicProgress from '../../components/topics/TopicProgress'
 import TopicStatusBadge from '../../components/topics/TopicStatusBadge'
 import { isLockedStatus, memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
@@ -28,7 +31,7 @@ import {
   secondary,
 } from './shared'
 
-type DetailTab = 'overview' | 'members' | 'versions' | 'exceptions' | 'history'
+type DetailTab = 'overview' | 'members' | 'versions' | 'scores' | 'exceptions' | 'history'
 
 export default function TopicDetailPage() {
   const { topicId: rawTopicId } = useParams<{ topicId: string }>()
@@ -44,6 +47,7 @@ export default function TopicDetailPage() {
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [exceptions, setExceptions] = useState<TopicExceptionItem[]>([])
   const [eligibleTopic, setEligibleTopic] = useState<EligibleExceptionTopic | null>(null)
+  const [topicScoreResult, setTopicScoreResult] = useState<TopicResultDetail | null>(null)
 
   const [activeTab, setActiveTab] = useState<DetailTab>('overview')
 
@@ -79,18 +83,20 @@ export default function TopicDetailPage() {
       setNewDescription((prev) => prev || (p.moTa ?? ''))
       setNewObjective((prev) => prev || (p.mucTieu ?? ''))
 
-      const [g, v, h, exList, myTopics] = await Promise.all([
+      const [g, v, h, exList, myTopics, scoreRes] = await Promise.all([
         groupResearchService.group(p.maNhom),
         groupResearchService.proposalVersions(topicId),
         groupResearchService.proposalHistory(topicId),
         topicExceptionService.list({ topicId }),
         topicExceptionService.myLockedTopics(p.maDot).catch(() => [] as EligibleExceptionTopic[]),
+        defenseResultsService.topicResult(topicId).catch(() => null),
       ])
       setGroup(g)
       setVersions(v)
       setHistory(h)
       setExceptions(exList)
       setEligibleTopic(myTopics.find((t) => t.maDeTai === topicId) ?? null)
+      setTopicScoreResult(scoreRes)
       setError('')
     } catch (e) {
       setError(problem(e))
@@ -305,6 +311,7 @@ export default function TopicDetailPage() {
                 ['overview', 'Mô tả đề tài'],
                 ['members', `Thành viên (${group?.thanhVien.length ?? 0})`],
                 ['versions', `Phiên bản (${versions.length})`],
+                ['scores', 'Điểm & kết quả'],
                 ['exceptions', `Yêu cầu ngoại lệ (${exceptions.length})`],
                 ['history', `Lịch sử hoạt động (${history.length})`],
               ] as Array<[DetailTab, string]>
@@ -701,7 +708,92 @@ export default function TopicDetailPage() {
             </div>
           )}
 
-          {/* Tab 5: History */}
+          {/* Tab 5: Scores & Results (S04) */}
+          {activeTab === 'scores' && (
+            <section className={`${panel} space-y-4`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold text-slate-900">Điểm bảo vệ &amp; kết quả tổng hợp</h3>
+                {topicScoreResult?.ketQuaHienTai?.diemTong !== null && topicScoreResult?.ketQuaHienTai?.diemTong !== undefined && (
+                  <button
+                    type="button"
+                    className={secondary}
+                    onClick={() => void defenseResultsService.exportTopicPdf(proposal.maDeTai).catch((err) => setError(problem(err)))}
+                  >
+                    Tải phiếu điểm PDF
+                  </button>
+                )}
+              </div>
+              {!topicScoreResult || !topicScoreResult.ketQuaHienTai ? (
+                <p className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+                  {topicScoreResult && !topicScoreResult.daCongBo
+                    ? 'Kết quả và bảng điểm chưa được Khoa công bố.'
+                    : 'Đề tài chưa có dữ liệu điểm bảo vệ.'}
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-5">
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <span className="block text-xs text-slate-500">GVHD ({topicScoreResult.trongSoGVHD}%)</span>
+                      <strong className="text-xl tabular-nums text-slate-900">{formatScore(topicScoreResult.ketQuaHienTai.diemGVHD)}</strong>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <span className="block text-xs text-slate-500">GVPB ({topicScoreResult.trongSoGVPB}%)</span>
+                      <strong className="text-xl tabular-nums text-slate-900">{formatScore(topicScoreResult.ketQuaHienTai.diemGVPB)}</strong>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <span className="block text-xs text-slate-500">Hội đồng ({topicScoreResult.trongSoHoiDong}%)</span>
+                      <strong className="text-xl tabular-nums text-slate-900">{formatScore(topicScoreResult.ketQuaHienTai.diemHoiDong)}</strong>
+                    </div>
+                    <div className="rounded-lg bg-blue-50 p-3">
+                      <span className="block text-xs font-semibold text-blue-700">Điểm tổng</span>
+                      <strong className="text-2xl tabular-nums text-blue-800">{formatScore(topicScoreResult.ketQuaHienTai.diemTong)}</strong>
+                    </div>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <span className="block text-xs text-slate-500">Xếp loại</span>
+                      <strong className="text-lg text-slate-900">{topicScoreResult.ketQuaHienTai.xepLoai ?? '—'}</strong>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className={`inline-flex rounded-full border px-2.5 py-0.5 font-medium ${summaryStatusTone(topicScoreResult.ketQuaHienTai.trangThaiTongHop)}`}>
+                      {summaryStatusLabel(topicScoreResult.ketQuaHienTai.trangThaiTongHop)}
+                    </span>
+                    <span className={`inline-flex rounded-full border px-2.5 py-0.5 font-medium ${conclusionTone(topicScoreResult.ketQuaHienTai.ketLuanHD)}`}>
+                      HĐ: {conclusionLabel(topicScoreResult.ketQuaHienTai.ketLuanHD)}
+                    </span>
+                  </div>
+                  {topicScoreResult.nguonDiem.length > 0 && (
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                            <th className="px-3 py-2">Nguồn chấm</th>
+                            <th className="px-3 py-2">Người chấm</th>
+                            <th className="px-3 py-2 text-right">Điểm</th>
+                            <th className="px-3 py-2">Nhận xét</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {topicScoreResult.nguonDiem.map((src) => (
+                            <tr key={src.maDiem}>
+                              <td className="px-3 py-2 font-medium text-slate-900">
+                                {scoreSourceLabel(src.loaiDiem)}
+                                {src.vaiTroHoiDong ? ` (${councilRoleLabel(src.vaiTroHoiDong)})` : ''}
+                              </td>
+                              <td className="px-3 py-2">{src.tenNguoiCham}</td>
+                              <td className="px-3 py-2 text-right font-semibold tabular-nums">{formatScore(src.diemSo)}</td>
+                              <td className="px-3 py-2 text-slate-600">{src.nhanXet ?? '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Tab 6: History */}
           {activeTab === 'history' && (
             <section className={`${panel} space-y-3`}>
               <h3 className="font-semibold text-slate-900">
