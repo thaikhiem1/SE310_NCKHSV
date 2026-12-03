@@ -9,25 +9,34 @@ import { conclusionLabel, conclusionTone, councilRoleLabel, formatScore, scoreSo
 
 export default function StudentResultsPage() {
   const [results, setResults] = useState<TopicResultDetail[]>([])
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const load = useCallback(async () => {
+  const reload = useCallback(() => {
     setLoading(true)
-    try {
-      const data = await defenseResultsService.studentResults()
-      setResults(data)
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    let cancelled = false
+    void defenseResultsService
+      .studentResults()
+      .then((data) => {
+        if (cancelled) return
+        setResults(data)
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
 
   return (
     <div className="space-y-5">
@@ -35,7 +44,7 @@ export default function StudentResultsPage() {
         title="Kết quả & bảng điểm bảo vệ (SV11)"
         description="Điểm tổng hợp 3 nguồn (GVHD, GVPB, Hội đồng), xếp loại và nhận xét chính thức. Điểm chỉ hiển thị sau khi Khoa công bố (UC-37)."
         busy={loading}
-        onRefresh={() => void load()}
+        onRefresh={reload}
       />
 
       {error && (

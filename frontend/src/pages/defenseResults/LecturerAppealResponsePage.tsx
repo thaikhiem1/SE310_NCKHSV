@@ -14,47 +14,57 @@ export default function LecturerAppealResponsePage() {
   const [responseText, setResponseText] = useState('')
   const [suggestedScore, setSuggestedScore] = useState('')
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadList = useCallback(async () => {
+  const reloadAll = useCallback(() => {
     setLoading(true)
-    try {
-      const data = await appealService.list()
-      setAppeals(data)
-      setSelectedId((prev) => (data.some((a) => a.maPhucKhao === prev) ? prev : data[0]?.maPhucKhao ?? 0))
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const loadDetail = useCallback(async (id: number) => {
-    if (!id) {
-      setDetail(null)
-      return
-    }
-    try {
-      const d = await appealService.detail(id)
-      setDetail(d)
-      setResponseText(d.phucKhao.phanHoi ?? '')
-      setSuggestedScore('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void loadList()
-  }, [loadList])
+    let cancelled = false
+    void appealService
+      .list()
+      .then((data) => {
+        if (cancelled) return
+        setAppeals(data)
+        setSelectedId((prev) => (data.some((a) => a.maPhucKhao === prev) ? prev : data[0]?.maPhucKhao ?? 0))
+        if (data.length === 0) setDetail(null)
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
 
   useEffect(() => {
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+    let cancelled = false
+    if (!selectedId) return () => { cancelled = true }
+    void appealService
+      .detail(selectedId)
+      .then((d) => {
+        if (cancelled) return
+        setDetail(d)
+        setResponseText(d.phucKhao.phanHoi ?? '')
+        setSuggestedScore('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId, refreshKey])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -72,12 +82,16 @@ export default function LecturerAppealResponsePage() {
         setError('Điểm đề xuất phải trong khoảng 0–10.')
         return
       }
+      if (Math.round(parsedSuggested * 100) !== Math.round(parsedSuggested * 10000) / 100) {
+        setError('Điểm đề xuất chỉ được tối đa 2 chữ số thập phân.')
+        return
+      }
     }
     setSaving(true)
     try {
       await appealService.respond(detail.phucKhao.maPhucKhao, responseText.trim(), parsedSuggested)
       setNotice('Đã gửi phản hồi phúc khảo cho Khoa xem xét quyết định.')
-      await Promise.all([loadList(), loadDetail(detail.phucKhao.maPhucKhao)])
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -91,7 +105,7 @@ export default function LecturerAppealResponsePage() {
         title="Giảng viên · Phản hồi phúc khảo (GV13)"
         description="Xem yêu cầu phúc khảo do Khoa chuyển đến, kiểm tra minh chứng của sinh viên và gửi ý kiến phản hồi cho Khoa (UC-40)."
         busy={loading}
-        onRefresh={() => void Promise.all([loadList(), loadDetail(selectedId)])}
+        onRefresh={reloadAll}
       />
 
       {error && (

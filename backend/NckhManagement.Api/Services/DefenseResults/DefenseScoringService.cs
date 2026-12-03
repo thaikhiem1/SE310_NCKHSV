@@ -540,6 +540,7 @@ public sealed class DefenseScoringService(
         Require(schedule.TrangThai == DefenseScoringPolicy.ScheduleOfficial,
             "Lịch bảo vệ không ở trạng thái chính thức để chốt điểm.");
         Require(schedule.NgayChotDiem is null, "Phiên bảo vệ này đã được chốt điểm trước đó.");
+        Require(Now >= schedule.ThoiGianBatDau, "Chưa đến giờ bảo vệ theo lịch; không thể chốt điểm.");
 
         Require(Enum.TryParse<KetLuanBaoVe>(request.KetLuan?.Trim(), true, out var conclusion),
             "Kết luận Hội đồng phải là Dat, DatCoChinhSua hoặc KhongDat.", 422);
@@ -615,7 +616,7 @@ public sealed class DefenseScoringService(
             beforeSchedule,
             new
             {
-                schedule.TrangThai,
+                trangThaiLich = schedule.TrangThai,
                 ketLuan = conclusion.ToString(),
                 schedule.NgayChotDiem,
                 diemHoiDong = councilAvg,
@@ -624,7 +625,7 @@ public sealed class DefenseScoringService(
                 summary.DiemTong,
                 summary.XepLoai,
                 summary.KetQuaCuoi,
-                summary.TrangThai,
+                trangThaiTongHop = summary.TrangThai,
                 ghiChuChot = request.GhiChuChot?.Trim()
             },
             string.IsNullOrWhiteSpace(request.GhiChuChot) ? "ChotDiemHoiDong" : request.GhiChuChot.Trim());
@@ -664,7 +665,7 @@ public sealed class DefenseScoringService(
             .SingleOrDefaultAsync(ct);
 
         var topics = await db.DeTais.AsNoTracking()
-            .Where(d => d.MaDot == roundId && !d.DaHuy && d.KhoaNhomVaGVHD
+            .Where(d => d.MaDot == roundId && !d.DaHuy
                 && (d.LichBaoVes.Any(l => l.TrangThai != DefenseScoringPolicy.ScheduleCancelled)
                     || d.TongHopDiems.Any()))
             .OrderByDescending(d => d.NgayCapNhat)
@@ -878,7 +879,11 @@ public sealed class DefenseScoringService(
         if (targetIds is { Length: > 0 })
             summaryQuery = summaryQuery.Where(s => targetIds.Contains(s.MaDeTai));
 
-        var summaries = await summaryQuery.ToListAsync(ct);
+        var summaries = (await summaryQuery.ToListAsync(ct))
+            .Where(s => !TrangThaiDeTai.IsTerminal(s.DeTai.TrangThai))
+            .GroupBy(s => s.MaDeTai)
+            .Select(g => g.OrderByDescending(x => x.LanBaoVe).First())
+            .ToList();
         Require(summaries.Count > 0, "Không có đề tài nào ở trạng thái đã tổng hợp đủ 3 nguồn điểm để công bố.");
 
         var now = Now;
@@ -1191,9 +1196,17 @@ public sealed class DefenseScoringService(
             .OrderByDescending(s => s.LanBaoVe)
             .ToListAsync(ct);
 
-        var latestSummary = summaries.FirstOrDefault();
-        var latestSchedule = schedules.FirstOrDefault();
-        var isPublished = DefenseScoringPolicy.IsPublishedForStudent(latestSummary?.TrangThai, latestSummary?.NgayCongBo);
+        var publishedSummaries = summaries
+            .Where(s => DefenseScoringPolicy.IsPublishedForStudent(s.TrangThai, s.NgayCongBo))
+            .ToList();
+        var effectiveSummary = role == VaiTroHeThong.SinhVien
+            ? publishedSummaries.FirstOrDefault()
+            : summaries.FirstOrDefault();
+        var effectiveSchedule = effectiveSummary is not null
+            ? schedules.FirstOrDefault(s => s.LanBaoVe == effectiveSummary.LanBaoVe) ?? schedules.FirstOrDefault()
+            : schedules.FirstOrDefault();
+        var isPublished = effectiveSummary is not null
+            && DefenseScoringPolicy.IsPublishedForStudent(effectiveSummary.TrangThai, effectiveSummary.NgayCongBo);
         var canViewScores = role != VaiTroHeThong.SinhVien || isPublished;
 
         var history = new List<DefenseAttemptHistoryDto>();
@@ -1241,7 +1254,7 @@ public sealed class DefenseScoringService(
                     r => new RubricCriterionDto(r.MaTieuChi, r.ThuTu, r.TenTieuChi, r.TrongSo, r.NguongDiemLiet),
                     ct);
 
-            var latestScheduleId = latestSchedule?.MaLich;
+            var latestScheduleId = effectiveSchedule?.MaLich;
             var rawScores = await db.DiemDanhGias.AsNoTracking()
                 .Where(d => d.MaDeTai == topicId && d.ThoiGianChot != null
                     && (d.LoaiDiem != DefenseScoringPolicy.ScoreCouncil || d.MaLich == latestScheduleId))
@@ -1261,11 +1274,13 @@ public sealed class DefenseScoringService(
                 })
                 .ToListAsync(ct);
 
-            var councilRoleMap = latestScheduleId.HasValue
+            var councilRoleRows = latestScheduleId.HasValue
                 ? await db.ThanhVienHoiDongs.AsNoTracking()
                     .Where(m => db.LichBaoVes.Any(l => l.MaLich == latestScheduleId.Value && l.MaHoiDong == m.MaHoiDong))
-                    .ToDictionaryAsync(m => m.MaGiangVien, m => m.LoaiVaiTro.ToString(), ct)
-                : new Dictionary<int, string>();
+                    .Select(m => new { m.MaGiangVien, m.LoaiVaiTro })
+                    .ToListAsync(ct)
+                : [];
+            var councilRoleMap = councilRoleRows.ToDictionary(m => m.MaGiangVien, m => m.LoaiVaiTro.ToString());
 
             foreach (var sc in rawScores.OrderBy(x => x.LoaiDiem == DefenseScoringPolicy.ScoreSupervisor ? 0 : x.LoaiDiem == DefenseScoringPolicy.ScoreReviewer ? 1 : 2))
             {
@@ -1287,8 +1302,8 @@ public sealed class DefenseScoringService(
         var hasActiveAppeal = await db.PhucKhaos.AnyAsync(p => p.MaDeTai == topicId && p.NgayXuLy == null, ct);
         var docs = canViewScores ? await LoadDefenseDocumentsAsync(topicId, ct) : new List<DefenseDocumentDto>();
 
-        var needsCorrection = isPublished && latestSchedule is not null
-            && (latestSchedule.KetLuan == KetLuanBaoVe.DatCoChinhSua || !string.IsNullOrWhiteSpace(latestSchedule.NoiDungCanChinhSua));
+        var needsCorrection = isPublished && effectiveSchedule is not null
+            && (effectiveSchedule.KetLuan == KetLuanBaoVe.DatCoChinhSua || !string.IsNullOrWhiteSpace(effectiveSchedule.NoiDungCanChinhSua));
 
         return new TopicResultDetailDto(
             MaDeTai: topic.MaDeTai,
@@ -1297,18 +1312,18 @@ public sealed class DefenseScoringService(
             MaDot: topic.MaDot,
             TenDot: topic.TenDot,
             DaCongBo: isPublished,
-            NgayCongBo: isPublished ? latestSummary!.NgayCongBo : null,
+            NgayCongBo: isPublished ? effectiveSummary!.NgayCongBo : null,
             TrongSoGVHD: config?.TrongSoGVHD ?? 0m,
             TrongSoGVPB: config?.TrongSoGVPB ?? 0m,
             TrongSoHoiDong: config?.TrongSoHoiDong ?? 0m,
             DiemDat: config?.DiemDat ?? 5m,
             HanPhucKhao: appealDeadline,
-            CoTheGuiPhucKhao: role == VaiTroHeThong.SinhVien && DefenseScoringPolicy.CanSubmitAppeal(latestSummary?.TrangThai, latestSummary?.NgayCongBo, appealDeadline, Now, hasActiveAppeal),
+            CoTheGuiPhucKhao: role == VaiTroHeThong.SinhVien && DefenseScoringPolicy.CanSubmitAppeal(effectiveSummary?.TrangThai, effectiveSummary?.NgayCongBo, appealDeadline, Now, hasActiveAppeal),
             CanChinhSuaSauBaoVe: needsCorrection,
-            DaXacNhanChinhSua: latestSchedule?.NgayXacNhanChinhSua != null,
-            HanChinhSua: needsCorrection ? latestSchedule!.HanChinhSua : null,
-            NoiDungCanChinhSua: needsCorrection ? latestSchedule!.NoiDungCanChinhSua : null,
-            MaLichHienTai: latestSchedule?.MaLich,
+            DaXacNhanChinhSua: effectiveSchedule?.NgayXacNhanChinhSua != null,
+            HanChinhSua: needsCorrection ? effectiveSchedule!.HanChinhSua : null,
+            NoiDungCanChinhSua: needsCorrection ? effectiveSchedule!.NoiDungCanChinhSua : null,
+            MaLichHienTai: effectiveSchedule?.MaLich,
             KetQuaHienTai: history.FirstOrDefault(),
             LichSuBaoVe: history,
             NguonDiem: sourceScores,
@@ -1335,6 +1350,7 @@ public sealed class DefenseScoringService(
             .SingleOrDefaultAsync(m => m.MaHoiDong == schedule.MaHoiDong && m.MaGiangVien == actor, ct);
         Require(member is { LoaiVaiTro: LoaiVaiTroHoiDong.ThuKy or LoaiVaiTroHoiDong.ChuTich },
             "Chỉ Thư ký hoặc Chủ tịch Hội đồng mới có quyền lập biên bản và yêu cầu chỉnh sửa.", 403);
+        Require(schedule.TrangThai != DefenseScoringPolicy.ScheduleCancelled, "Lịch bảo vệ đã bị hủy.");
 
         var hasMinutesText = !string.IsNullOrWhiteSpace(request.NoiDungBienBan);
         var hasLink = !string.IsNullOrWhiteSpace(request.LinkTaiLieu);
@@ -1610,6 +1626,13 @@ public sealed class DefenseScoringService(
             ?? throw Problem(404, "Không tìm thấy tài liệu bảo vệ.");
 
         await EnsureCanReadTopicResultAsync(doc.MaDeTai, actor, role, ct);
+        if (role == VaiTroHeThong.SinhVien)
+        {
+            var published = await db.TongHopDiems.AsNoTracking()
+                .AnyAsync(s => s.MaDeTai == doc.MaDeTai && s.NgayCongBo != null
+                    && (s.TrangThai == DefenseScoringPolicy.SummaryPublished || s.TrangThai == DefenseScoringPolicy.SummaryAdjusted), ct);
+            Require(published, "Chỉ được tải tài liệu bảo vệ sau khi Khoa công bố kết quả.", 403);
+        }
         return doc;
     }
 
@@ -1683,69 +1706,87 @@ public sealed class DefenseScoringService(
             .OrderByDescending(t => t.PhienBan)
             .FirstOrDefaultAsync(ct);
 
+        Require(snapshot is null || snapshot.Length <= 1000, "Thông tin snapshot tối đa 1000 ký tự.", 422);
+        Require(note.Length <= 2000, "Ghi chú tài liệu tối đa 2000 ký tự.", 422);
+
         string path;
         string meta;
         KieuNguonTaiLieu source;
+        string? uploadedObjectKey = null;
 
-        if (file is not null)
+        try
         {
-            var fileName = Path.GetFileName(file.FileName);
-            var ext = Path.GetExtension(fileName).ToLowerInvariant();
-            Require(file.Length is > 0 and <= 25 * 1024 * 1024 && AllowedFileExtensions.Contains(ext),
-                "Tệp không hợp lệ (tối đa 25 MB; định dạng PDF, DOCX, XLSX, ZIP, RAR, TXT, PNG, JPG).", 422);
+            if (file is not null)
+            {
+                var fileName = Path.GetFileName(file.FileName);
+                var ext = Path.GetExtension(fileName).ToLowerInvariant();
+                Require(file.Length is > 0 and <= 25 * 1024 * 1024 && AllowedFileExtensions.Contains(ext),
+                    "Tệp không hợp lệ (tối đa 25 MB; định dạng PDF, DOCX, XLSX, ZIP, RAR, TXT, PNG, JPG).", 422);
 
-            await using var stream = file.OpenReadStream();
-            var header = new byte[8];
-            var read = await stream.ReadAtLeastAsync(header.AsMemory(), header.Length, false, ct);
-            stream.Position = 0;
-            Require(CompletionPolicy.MatchesFileSignature(ext, header.AsSpan(0, read)),
-                "Nội dung tệp không khớp với định dạng mở rộng.", 422);
+                await using var stream = file.OpenReadStream();
+                var header = new byte[8];
+                var read = await stream.ReadAtLeastAsync(header.AsMemory(), header.Length, false, ct);
+                stream.Position = 0;
+                Require(CompletionPolicy.MatchesFileSignature(ext, header.AsSpan(0, read)),
+                    "Nội dung tệp không khớp với định dạng mở rộng.", 422);
 
-            var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
-            stream.Position = 0;
-            path = $"defense/{topic.MaDeTai}/{docType.ToLowerInvariant()}-{Guid.NewGuid():N}{ext}";
-            await storage.PutAsync(path, stream, ext == ".pdf" ? "application/pdf" : "application/octet-stream", ct);
-            meta = JsonSerializer.Serialize(new { fileName, size = file.Length, checksum = hash }, Json);
-            source = KieuNguonTaiLieu.Tep;
+                var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
+                stream.Position = 0;
+                path = $"defense/{topic.MaDeTai}/{docType.ToLowerInvariant()}-{Guid.NewGuid():N}{ext}";
+                await storage.PutAsync(path, stream, ext == ".pdf" ? "application/pdf" : "application/octet-stream", ct);
+                uploadedObjectKey = path;
+                meta = JsonSerializer.Serialize(new { fileName, size = file.Length, checksum = hash }, Json);
+                source = KieuNguonTaiLieu.Tep;
+            }
+            else if (!string.IsNullOrWhiteSpace(link))
+            {
+                var cleanLink = link.Trim();
+                Require(CompletionPolicy.IsSafeLink(cleanLink), "Liên kết HTTP/HTTPS không hợp lệ.", 422);
+                path = cleanLink;
+                meta = JsonSerializer.Serialize(new { url = cleanLink, reference = snapshot?.Trim() }, Json);
+                source = KieuNguonTaiLieu.LienKet;
+            }
+            else
+            {
+                var cleanText = RequireText(textContent, "Nội dung biên bản", 5, 20000);
+                var bytes = Encoding.UTF8.GetBytes(cleanText);
+                var hash = Convert.ToHexString(SHA256.HashData(bytes));
+                path = $"defense/{topic.MaDeTai}/bien-ban-{Guid.NewGuid():N}.txt";
+                await using var mem = new MemoryStream(bytes);
+                await storage.PutAsync(path, mem, "text/plain; charset=utf-8", ct);
+                uploadedObjectKey = path;
+                meta = JsonSerializer.Serialize(new { fileName = $"bien-ban-v{(previous?.PhienBan ?? 0) + 1}.txt", size = bytes.Length, checksum = hash, noiDung = cleanText }, Json);
+                source = KieuNguonTaiLieu.Tep;
+            }
+
+            var doc = new TaiLieu
+            {
+                MaDeTai = topic.MaDeTai,
+                MaNguoiNop = actor,
+                LoaiTaiLieu = docType,
+                KieuNguon = source,
+                DuongDan = path,
+                PhienBan = (previous?.PhienBan ?? 0) + 1,
+                MaTaiLieuThayThe = previous?.MaTaiLieu,
+                TrangThai = "DaNop",
+                QuaHan = false,
+                Snapshot = meta,
+                GhiChu = note,
+                NgayNop = Now
+            };
+            db.TaiLieus.Add(doc);
+            await db.SaveChangesAsync(ct);
+            return doc;
         }
-        else if (!string.IsNullOrWhiteSpace(link))
+        catch
         {
-            var cleanLink = link.Trim();
-            Require(CompletionPolicy.IsSafeLink(cleanLink), "Liên kết HTTP/HTTPS không hợp lệ.", 422);
-            path = cleanLink;
-            meta = JsonSerializer.Serialize(new { url = cleanLink, reference = snapshot?.Trim() }, Json);
-            source = KieuNguonTaiLieu.LienKet;
+            if (uploadedObjectKey is not null)
+            {
+                try { await storage.DeleteAsync(uploadedObjectKey, CancellationToken.None); }
+                catch { /* best-effort cleanup */ }
+            }
+            throw;
         }
-        else
-        {
-            var cleanText = RequireText(textContent, "Nội dung biên bản", 5, 20000);
-            var bytes = Encoding.UTF8.GetBytes(cleanText);
-            var hash = Convert.ToHexString(SHA256.HashData(bytes));
-            path = $"defense/{topic.MaDeTai}/bien-ban-{Guid.NewGuid():N}.txt";
-            await using var mem = new MemoryStream(bytes);
-            await storage.PutAsync(path, mem, "text/plain; charset=utf-8", ct);
-            meta = JsonSerializer.Serialize(new { fileName = $"bien-ban-v{(previous?.PhienBan ?? 0) + 1}.txt", size = bytes.Length, checksum = hash, noiDung = cleanText }, Json);
-            source = KieuNguonTaiLieu.Tep;
-        }
-
-        var doc = new TaiLieu
-        {
-            MaDeTai = topic.MaDeTai,
-            MaNguoiNop = actor,
-            LoaiTaiLieu = docType,
-            KieuNguon = source,
-            DuongDan = path,
-            PhienBan = (previous?.PhienBan ?? 0) + 1,
-            MaTaiLieuThayThe = previous?.MaTaiLieu,
-            TrangThai = "DaNop",
-            QuaHan = false,
-            Snapshot = meta,
-            GhiChu = note,
-            NgayNop = Now
-        };
-        db.TaiLieus.Add(doc);
-        await db.SaveChangesAsync(ct);
-        return doc;
     }
 
     private async Task EnsureCanReadTopicResultAsync(int topicId, int actor, VaiTroHeThong role, CancellationToken ct)

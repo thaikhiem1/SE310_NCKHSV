@@ -19,62 +19,74 @@ export default function CouncilScoringPage() {
   const [failReason, setFailReason] = useState('')
   const [search, setSearch] = useState('')
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadSessions = useCallback(async () => {
+  const reloadAll = useCallback(() => {
     setLoading(true)
-    try {
-      const list = await defenseResultsService.lecturerSessions()
-      setSessions(list)
-      setSelectedId((prev) => (list.some((s) => s.maLich === prev) ? prev : list[0]?.maLich ?? 0))
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
-  const loadDetail = useCallback(async (sessionId: number) => {
-    if (!sessionId) {
-      setDetail(null)
-      return
+  useEffect(() => {
+    let cancelled = false
+    void defenseResultsService
+      .lecturerSessions()
+      .then((list) => {
+        if (cancelled) return
+        setSessions(list)
+        setSelectedId((prev) => (list.some((s) => s.maLich === prev) ? prev : list[0]?.maLich ?? 0))
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
-    setLoadingDetail(true)
-    try {
-      const data = await defenseResultsService.sessionDetail(sessionId)
-      setDetail(data)
-      const nextDrafts: Record<number, CriterionDraft> = {}
-      for (const criterion of data.rubric) {
-        const existing = data.diemCuaToi?.chiTiet.find((c) => c.maTieuChi === criterion.maTieuChi)
-        nextDrafts[criterion.maTieuChi] = {
-          diem: existing ? String(existing.diem) : '',
-          nhanXet: existing?.nhanXet ?? '',
+  }, [refreshKey])
+
+  useEffect(() => {
+    let cancelled = false
+    if (!selectedId) return () => { cancelled = true }
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoadingDetail(true)
+        return defenseResultsService.sessionDetail(selectedId)
+      })
+      .then((data) => {
+        if (cancelled) return
+        setDetail(data)
+        const nextDrafts: Record<number, CriterionDraft> = {}
+        for (const criterion of data.rubric) {
+          const existing = data.diemCuaToi?.chiTiet.find((c) => c.maTieuChi === criterion.maTieuChi)
+          nextDrafts[criterion.maTieuChi] = {
+            diem: existing ? String(existing.diem) : '',
+            nhanXet: existing?.nhanXet ?? '',
+          }
         }
-      }
-      setDrafts(nextDrafts)
-      setGeneralComment(data.diemCuaToi?.nhanXet ?? '')
-      setConfirmFail(Boolean(data.diemCuaToi?.diemLiet))
-      setFailReason(data.diemCuaToi?.lyDoDiemLiet ?? '')
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoadingDetail(false)
+        setDrafts(nextDrafts)
+        setGeneralComment(data.diemCuaToi?.nhanXet ?? '')
+        setConfirmFail(Boolean(data.diemCuaToi?.diemLiet))
+        setFailReason(data.diemCuaToi?.lyDoDiemLiet ?? '')
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetail(false)
+      })
+    return () => {
+      cancelled = true
     }
-  }, [])
-
-  useEffect(() => {
-    void loadSessions()
-  }, [loadSessions])
-
-  useEffect(() => {
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+  }, [selectedId, refreshKey])
 
   const filteredSessions = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('vi-VN')
@@ -91,6 +103,7 @@ export default function CouncilScoringPage() {
     const weightSum = detail.rubric.reduce((sum, r) => sum + r.trongSo, 0)
     let weighted = 0
     let allFilled = true
+    let hasInvalidPrecision = false
     const failedCriteria: string[] = []
     for (const r of detail.rubric) {
       const raw = drafts[r.maTieuChi]?.diem ?? ''
@@ -98,6 +111,9 @@ export default function CouncilScoringPage() {
       if (raw.trim() === '' || Number.isNaN(val) || val < 0 || val > 10) {
         allFilled = false
         continue
+      }
+      if (Math.round(val * 100) !== Math.round(val * 10000) / 100) {
+        hasInvalidPrecision = true
       }
       weighted += (val * r.trongSo) / (weightSum || 100)
       if (r.nguongDiemLiet !== null && val < r.nguongDiemLiet) {
@@ -108,6 +124,7 @@ export default function CouncilScoringPage() {
       weighted: allFilled ? Math.round(weighted * 100) / 100 : null,
       failedCriteria,
       allFilled,
+      hasInvalidPrecision,
     }
   }, [detail, drafts])
 
@@ -119,6 +136,10 @@ export default function CouncilScoringPage() {
 
     if (!rubricPreview.allFilled) {
       setError('Vui lòng nhập đầy đủ điểm hợp lệ (0–10) cho tất cả tiêu chí Rubric.')
+      return
+    }
+    if (rubricPreview.hasInvalidPrecision) {
+      setError('Điểm từng tiêu chí chỉ được tối đa 2 chữ số thập phân.')
       return
     }
     if (generalComment.trim().length < 3) {
@@ -149,7 +170,7 @@ export default function CouncilScoringPage() {
         lyDoDiemLiet: rubricPreview.failedCriteria.length > 0 ? failReason.trim() : null,
       })
       setNotice('Đã lưu điểm Hội đồng thành công. Điểm của bạn được ẩn với các thành viên khác cho đến khi Chủ tịch chốt điểm.')
-      await Promise.all([loadSessions(), loadDetail(detail.phien.maLich)])
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -163,7 +184,7 @@ export default function CouncilScoringPage() {
         title="Hội đồng · Nhập điểm độc lập (GV10)"
         description="Chấm điểm bảo vệ theo Rubric của đợt. Chỉ mở khi đến giờ bảo vệ; ẩn điểm các thành viên khác trước khi Chủ tịch chốt."
         busy={loading || loadingDetail}
-        onRefresh={() => void Promise.all([loadSessions(), loadDetail(selectedId)])}
+        onRefresh={reloadAll}
       />
 
       {error && (
@@ -205,6 +226,7 @@ export default function CouncilScoringPage() {
                     onClick={() => {
                       setSelectedId(s.maLich)
                       setNotice('')
+                      setError('')
                     }}
                     className={`w-full rounded-xl border p-3.5 text-left transition ${
                       active ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-200' : 'border-slate-200 bg-white hover:bg-slate-50'

@@ -20,53 +20,65 @@ export default function FacultyAppealsPage() {
   const [newScore, setNewScore] = useState('')
   const [decisionReason, setDecisionReason] = useState('')
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadList = useCallback(async () => {
-    setLoading(true)
-    try {
-      const data = await appealService.list({
-        roundId: roundId || undefined,
-        status: statusFilter || undefined,
-      })
-      setAppeals(data)
-      setSelectedId((prev) => (data.some((a) => a.maPhucKhao === prev) ? prev : data[0]?.maPhucKhao ?? 0))
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [roundId, statusFilter])
-
-  const loadDetail = useCallback(async (id: number) => {
-    if (!id) {
-      setDetail(null)
-      return
-    }
-    try {
-      const d = await appealService.detail(id)
-      setDetail(d)
-      setAssigneeId(d.phucKhao.maNguoiDuocChuyen ?? d.giangVienLienQuan[0]?.maNguoiDung ?? 0)
-      setAssignNote('')
-      setDecision('GiuNguyen')
-      setNewScore(String(d.phucKhao.diemCu))
-      setDecisionReason('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    }
+  const reloadAll = useCallback(() => {
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void loadList()
-  }, [loadList])
+    let cancelled = false
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoading(true)
+        return appealService.list({
+          roundId: roundId || undefined,
+          status: statusFilter || undefined,
+        })
+      })
+      .then((data) => {
+        if (cancelled) return
+        setAppeals(data)
+        setSelectedId((prev) => (data.some((a) => a.maPhucKhao === prev) ? prev : data[0]?.maPhucKhao ?? 0))
+        if (data.length === 0) setDetail(null)
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [roundId, statusFilter, refreshKey])
 
   useEffect(() => {
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+    let cancelled = false
+    if (!selectedId) return () => { cancelled = true }
+    void appealService
+      .detail(selectedId)
+      .then((d) => {
+        if (cancelled) return
+        setDetail(d)
+        setAssigneeId(d.phucKhao.maNguoiDuocChuyen ?? d.giangVienLienQuan[0]?.maNguoiDung ?? 0)
+        setAssignNote('')
+        setDecision('GiuNguyen')
+        setNewScore(String(d.phucKhao.diemCu))
+        setDecisionReason('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId, refreshKey])
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -77,7 +89,7 @@ export default function FacultyAppealsPage() {
     try {
       await appealService.assign(detail.phucKhao.maPhucKhao, assigneeId, assignNote.trim() || undefined)
       setNotice('Đã chuyển yêu cầu phúc khảo đến giảng viên/Hội đồng liên quan để xem xét phản hồi.')
-      await Promise.all([loadList(), loadDetail(detail.phucKhao.maPhucKhao)])
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -101,6 +113,10 @@ export default function FacultyAppealsPage() {
         setError('Điểm mới điều chỉnh phải nằm trong khoảng 0–10.')
         return
       }
+      if (Math.round(parsedScore * 100) !== Math.round(parsedScore * 10000) / 100) {
+        setError('Điểm mới chỉ được tối đa 2 chữ số thập phân.')
+        return
+      }
     }
     setSaving(true)
     try {
@@ -111,7 +127,7 @@ export default function FacultyAppealsPage() {
           ? `Đã điều chỉnh điểm từ ${formatScore(updated.phucKhao.diemCu)} → ${formatScore(updated.phucKhao.diemMoi)} và tự động tổng hợp lại bảng điểm!`
           : 'Đã chốt kết quả phúc khảo: Giữ nguyên điểm và thông báo cho sinh viên.',
       )
-      await loadList()
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -125,7 +141,10 @@ export default function FacultyAppealsPage() {
         title="Khoa · Xử lý phúc khảo điểm (K13)"
         description="Tiếp nhận yêu cầu phúc khảo từ sinh viên, chuyển GV/Hội đồng liên quan phản hồi, phê duyệt giữ nguyên hoặc điều chỉnh điểm kèm log trước/sau (UC-40)."
         busy={loading || loadingRounds}
-        onRefresh={() => void Promise.all([reloadRounds(), loadList(), loadDetail(selectedId)])}
+        onRefresh={() => {
+          void reloadRounds()
+          reloadAll()
+        }}
       />
 
       {(error || roundError) && (

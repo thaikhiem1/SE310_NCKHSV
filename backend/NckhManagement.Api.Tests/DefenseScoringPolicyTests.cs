@@ -134,8 +134,22 @@ public class DefenseScoringPolicyTests
         Assert.False(DefenseScoringPolicy.CanRequestRetake("DaTinh", null, "KhongDat", 1, 1, false));
 
         Assert.True(DefenseScoringPolicy.CanSubmitAppeal("DaCongBo", publishedAt, deadline, now, false));
+        Assert.True(DefenseScoringPolicy.CanSubmitAppeal("DaDieuChinh", publishedAt, deadline, now, false));
         Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaTinh", null, deadline, now, false));
         Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaCongBo", publishedAt, now.AddMinutes(-5), now, false));
         Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaCongBo", publishedAt, deadline, now, true));
+    }
+
+    [Fact]
+    public void ResolveGrade_HandlesUpperBoundExactTen_AndPrecisionValidation()
+    {
+        Assert.Equal("Xuất sắc", DefenseScoringPolicy.ResolveGrade(10.0m, "Dat", StandardGradeBands));
+        Assert.Equal("Đạt", DefenseScoringPolicy.ResolveGrade(5.0m, "Dat", StandardGradeBands));
+        Assert.Equal("Không đạt", DefenseScoringPolicy.ResolveGrade(9.8m, "KhongDat", StandardGradeBands));
+
+        Assert.True(DefenseScoringPolicy.IsScoreInRange(8.75m));
+        Assert.False(DefenseScoringPolicy.IsScoreInRange(8.125m));
+        Assert.False(DefenseScoringPolicy.IsScoreInRange(-0.5m));
+        Assert.False(DefenseScoringPolicy.IsScoreInRange(10.01m));
     }
 }

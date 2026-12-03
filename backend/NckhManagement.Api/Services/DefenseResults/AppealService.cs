@@ -238,6 +238,15 @@ public sealed class AppealService(
             var score = await db.DiemDanhGias.AsNoTracking()
                 .SingleOrDefaultAsync(d => d.MaDiem == request.MaDiem.Value && d.MaDeTai == topic.MaDeTai && d.ThoiGianChot != null, ct)
                 ?? throw Problem(404, "Không tìm thấy bản ghi điểm thành phần hợp lệ của đề tài.");
+            if (score.LoaiDiem == DefenseScoringPolicy.ScoreCouncil)
+            {
+                var latestScheduleId = await db.LichBaoVes.AsNoTracking()
+                    .Where(l => l.MaDeTai == topic.MaDeTai && l.LanBaoVe == latestSummary.LanBaoVe)
+                    .Select(l => (int?)l.MaLich)
+                    .FirstOrDefaultAsync(ct);
+                Require(latestScheduleId.HasValue && score.MaLich == latestScheduleId.Value,
+                    "Chỉ được phúc khảo điểm Hội đồng của lần bảo vệ mới nhất đã công bố.", 422);
+            }
             targetScoreId = score.MaDiem;
             oldScore = score.DiemSo;
         }
@@ -246,6 +255,8 @@ public sealed class AppealService(
             var summary = await db.TongHopDiems.AsNoTracking()
                 .SingleOrDefaultAsync(s => s.MaTongHop == request.MaTongHop!.Value && s.MaDeTai == topic.MaDeTai, ct)
                 ?? throw Problem(404, "Không tìm thấy bảng điểm tổng hợp của đề tài.");
+            Require(summary.MaTongHop == latestSummary.MaTongHop,
+                "Chỉ được phúc khảo bảng điểm của lần bảo vệ mới nhất.", 422);
             Require(summary.DiemTong.HasValue && DefenseScoringPolicy.IsPublishedForStudent(summary.TrangThai, summary.NgayCongBo),
                 "Bảng điểm tổng hợp chưa được công bố.");
             targetSummaryId = summary.MaTongHop;
@@ -253,70 +264,84 @@ public sealed class AppealService(
         }
 
         string? evidenceValue = null;
-        if (evidenceFile is not null)
+        string? uploadedEvidenceKey = null;
+        try
         {
-            var fileName = Path.GetFileName(evidenceFile.FileName);
-            var ext = Path.GetExtension(fileName).ToLowerInvariant();
-            Require(evidenceFile.Length is > 0 and <= 25 * 1024 * 1024 && AllowedExtensions.Contains(ext),
-                "Tệp minh chứng không hợp lệ (tối đa 25 MB; PDF, DOCX, XLSX, ZIP, RAR, TXT, PNG, JPG).", 422);
+            if (evidenceFile is not null)
+            {
+                var fileName = Path.GetFileName(evidenceFile.FileName);
+                var ext = Path.GetExtension(fileName).ToLowerInvariant();
+                Require(evidenceFile.Length is > 0 and <= 25 * 1024 * 1024 && AllowedExtensions.Contains(ext),
+                    "Tệp minh chứng không hợp lệ (tối đa 25 MB; PDF, DOCX, XLSX, ZIP, RAR, TXT, PNG, JPG).", 422);
 
-            await using var stream = evidenceFile.OpenReadStream();
-            var header = new byte[8];
-            var read = await stream.ReadAtLeastAsync(header.AsMemory(), header.Length, false, ct);
-            stream.Position = 0;
-            Require(CompletionPolicy.MatchesFileSignature(ext, header.AsSpan(0, read)),
-                "Nội dung tệp minh chứng không khớp định dạng khai báo.", 422);
+                await using var stream = evidenceFile.OpenReadStream();
+                var header = new byte[8];
+                var read = await stream.ReadAtLeastAsync(header.AsMemory(), header.Length, false, ct);
+                stream.Position = 0;
+                Require(CompletionPolicy.MatchesFileSignature(ext, header.AsSpan(0, read)),
+                    "Nội dung tệp minh chứng không khớp định dạng khai báo.", 422);
 
-            evidenceValue = $"appeals/{topic.MaDeTai}/{Guid.NewGuid():N}{ext}";
-            await storage.PutAsync(evidenceValue, stream, ext == ".pdf" ? "application/pdf" : "application/octet-stream", ct);
+                evidenceValue = $"appeals/{topic.MaDeTai}/{Guid.NewGuid():N}{ext}";
+                await storage.PutAsync(evidenceValue, stream, ext == ".pdf" ? "application/pdf" : "application/octet-stream", ct);
+                uploadedEvidenceKey = evidenceValue;
+            }
+            else if (!string.IsNullOrWhiteSpace(request.MinhChungLink))
+            {
+                var link = request.MinhChungLink.Trim();
+                Require(CompletionPolicy.IsSafeLink(link), "Liên kết minh chứng HTTP/HTTPS không hợp lệ.", 422);
+                evidenceValue = link;
+            }
+            else
+            {
+                throw Problem(422, "Vui lòng đính kèm tệp minh chứng hoặc liên kết minh chứng.");
+            }
+
+            var now = Now;
+            var appeal = new PhucKhao
+            {
+                MaDeTai = topic.MaDeTai,
+                MaDiem = targetScoreId,
+                MaTongHop = targetSummaryId,
+                MaNguoiGui = actor,
+                LyDo = reason,
+                MinhChung = evidenceValue,
+                TrangThai = DefenseScoringPolicy.AppealPending,
+                NgayGui = now,
+                DiemCu = oldScore
+            };
+
+            db.PhucKhaos.Add(appeal);
+            await db.SaveChangesAsync(ct);
+
+            AddAudit(actor, topic.MaDeTai, HanhDongNhatKy.Add, "PhucKhao", appeal.MaPhucKhao,
+                null,
+                new { appeal.MaPhucKhao, appeal.MaDiem, appeal.MaTongHop, appeal.DiemCu, appeal.MinhChung },
+                $"GuiPhucKhao: {reason}");
+
+            var facultyIds = await db.NguoiDungs.AsNoTracking()
+                .Where(u => u.VaiTroHeThong == VaiTroHeThong.Khoa && !u.DaXoa && !u.DaKhoa)
+                .Select(u => u.MaNguoiDung)
+                .ToArrayAsync(ct);
+
+            await NotifyAsync(facultyIds, topic.MaDeTai,
+                "Có yêu cầu phúc khảo điểm mới",
+                $"{topic.TenDeTai} · Điểm hiện tại: {oldScore:0.00}. Vui lòng tiếp nhận tại màn hình K13.",
+                ct);
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+
+            return (await DetailAsync(appeal.MaPhucKhao, actor, VaiTroHeThong.SinhVien, ct)).PhucKhao;
         }
-        else if (!string.IsNullOrWhiteSpace(request.MinhChungLink))
+        catch
         {
-            var link = request.MinhChungLink.Trim();
-            Require(CompletionPolicy.IsSafeLink(link), "Liên kết minh chứng HTTP/HTTPS không hợp lệ.", 422);
-            evidenceValue = link;
+            if (uploadedEvidenceKey is not null)
+            {
+                try { await storage.DeleteAsync(uploadedEvidenceKey, CancellationToken.None); }
+                catch { /* best-effort cleanup */ }
+            }
+            throw;
         }
-        else
-        {
-            throw Problem(422, "Vui lòng đính kèm tệp minh chứng hoặc liên kết minh chứng.");
-        }
-
-        var now = Now;
-        var appeal = new PhucKhao
-        {
-            MaDeTai = topic.MaDeTai,
-            MaDiem = targetScoreId,
-            MaTongHop = targetSummaryId,
-            MaNguoiGui = actor,
-            LyDo = reason,
-            MinhChung = evidenceValue,
-            TrangThai = DefenseScoringPolicy.AppealPending,
-            NgayGui = now,
-            DiemCu = oldScore
-        };
-
-        db.PhucKhaos.Add(appeal);
-        await db.SaveChangesAsync(ct);
-
-        AddAudit(actor, topic.MaDeTai, HanhDongNhatKy.Add, "PhucKhao", appeal.MaPhucKhao,
-            null,
-            new { appeal.MaPhucKhao, appeal.MaDiem, appeal.MaTongHop, appeal.DiemCu, appeal.MinhChung },
-            $"GuiPhucKhao: {reason}");
-
-        var facultyIds = await db.NguoiDungs.AsNoTracking()
-            .Where(u => u.VaiTroHeThong == VaiTroHeThong.Khoa && !u.DaXoa && !u.DaKhoa)
-            .Select(u => u.MaNguoiDung)
-            .ToArrayAsync(ct);
-
-        await NotifyAsync(facultyIds, topic.MaDeTai,
-            "Có yêu cầu phúc khảo điểm mới",
-            $"{topic.TenDeTai} · Điểm hiện tại: {oldScore:0.00}. Vui lòng tiếp nhận tại màn hình K13.",
-            ct);
-
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-
-        return (await DetailAsync(appeal.MaPhucKhao, actor, VaiTroHeThong.SinhVien, ct)).PhucKhao;
     }
 
     // =========================================================================
@@ -335,10 +360,17 @@ public sealed class AppealService(
         Require(appeal.NgayXuLy is null && appeal.TrangThai != DefenseScoringPolicy.AppealResolved,
             "Yêu cầu phúc khảo đã được xử lý xong.");
 
+        Require(request.GhiChu is null || request.GhiChu.Length <= 2000, "Ghi chú chuyển tối đa 2000 ký tự.", 422);
+
         var lecturer = await db.NguoiDungs.AsNoTracking()
             .SingleOrDefaultAsync(u => u.MaNguoiDung == request.MaNguoiDuocChuyen
                 && u.VaiTroHeThong == VaiTroHeThong.GiangVien && !u.DaXoa && !u.DaKhoa, ct)
             ?? throw Problem(422, "Người được chuyển không phải giảng viên đang hoạt động.");
+
+        var isRelated = await db.VaiTroGiangViens.AnyAsync(v => v.MaDeTai == appeal.MaDeTai && v.MaGiangVien == lecturer.MaNguoiDung, ct)
+            || await db.LichBaoVes.AnyAsync(l => l.MaDeTai == appeal.MaDeTai && l.TrangThai != DefenseScoringPolicy.ScheduleCancelled
+                && l.HoiDong.ThanhVienHoiDongs.Any(m => m.MaGiangVien == lecturer.MaNguoiDung), ct);
+        Require(isRelated, "Chỉ được chuyển phúc khảo cho GVHD, GVPB hoặc thành viên Hội đồng liên quan đến đề tài này.", 422);
 
         var before = new { appeal.TrangThai, appeal.MaNguoiDuocChuyen };
         appeal.MaNguoiDuocChuyen = lecturer.MaNguoiDung;

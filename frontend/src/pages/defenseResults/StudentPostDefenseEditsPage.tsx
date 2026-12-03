@@ -18,27 +18,37 @@ const emptyDraft: DraftSubmission = { ghiChu: '', linkTaiLieu: '', snapshot: '',
 export default function StudentPostDefenseEditsPage() {
   const [items, setItems] = useState<PostDefenseEditItem[]>([])
   const [drafts, setDrafts] = useState<Record<number, DraftSubmission>>({})
+  const [fileInputKey, setFileInputKey] = useState(0)
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submittingId, setSubmittingId] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const load = useCallback(async () => {
+  const reload = useCallback(() => {
     setLoading(true)
-    try {
-      const data = await defenseResultsService.studentPostDefenseEdits()
-      setItems(data)
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    let cancelled = false
+    void defenseResultsService
+      .studentPostDefenseEdits()
+      .then((data) => {
+        if (cancelled) return
+        setItems(data)
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
 
   const getDraft = (sessionId: number) => drafts[sessionId] ?? emptyDraft
   const patchDraft = (sessionId: number, patch: Partial<DraftSubmission>) =>
@@ -66,7 +76,8 @@ export default function StudentPostDefenseEditsPage() {
       )
       setNotice(`${res.message} (Phiên bản v${res.document.phienBan})`)
       setDrafts((prev) => ({ ...prev, [item.maLich]: emptyDraft }))
-      await load()
+      setFileInputKey((k) => k + 1)
+      reload()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -80,7 +91,7 @@ export default function StudentPostDefenseEditsPage() {
         title="Chỉnh sửa sau bảo vệ (SV12)"
         description="Xem yêu cầu chỉnh sửa và hạn chót từ Hội đồng, nộp bản chỉnh sửa (lưu đầy đủ lịch sử phiên bản) và theo dõi xác nhận từ Chủ tịch/Thư ký (UC-38)."
         busy={loading}
-        onRefresh={() => void load()}
+        onRefresh={reload}
       />
 
       {error && (
@@ -161,6 +172,7 @@ export default function StudentPostDefenseEditsPage() {
                       <label className="block text-sm font-medium text-slate-700">
                         Tải tệp bản chỉnh sửa (PDF/DOCX/ZIP, ≤ 25 MB)
                         <input
+                          key={`${item.maLich}-${fileInputKey}`}
                           type="file"
                           className={`${field} mt-1`}
                           onChange={(e) => patchDraft(item.maLich, { file: e.target.files?.[0] ?? null })}

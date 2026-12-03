@@ -17,53 +17,57 @@ export default function StudentAppealsPage() {
   const [reason, setReason] = useState('')
   const [evidenceLink, setEvidenceLink] = useState('')
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null)
+  const [fileInputKey, setFileInputKey] = useState(0)
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const load = useCallback(async () => {
+  const reload = useCallback(() => {
     setLoading(true)
-    try {
-      const [resList, appList] = await Promise.all([
-        defenseResultsService.studentResults(),
-        appealService.list(),
-      ])
-      setResults(resList)
-      setAppeals(appList)
-      const eligible = resList.find((r) => r.coTheGuiPhucKhao) ?? resList[0]
-      setSelectedTopicId((prev) => (resList.some((r) => r.maDeTai === prev) ? prev : eligible?.maDeTai ?? 0))
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    let cancelled = false
+    void Promise.all([defenseResultsService.studentResults(), appealService.list()])
+      .then(([resList, appList]) => {
+        if (cancelled) return
+        setResults(resList)
+        setAppeals(appList)
+        const eligible = resList.find((r) => r.coTheGuiPhucKhao) ?? resList[0]
+        setSelectedTopicId((prev) => (resList.some((r) => r.maDeTai === prev) ? prev : eligible?.maDeTai ?? 0))
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
 
   const selectedTopic = useMemo(
     () => results.find((r) => r.maDeTai === selectedTopicId) ?? null,
     [results, selectedTopicId],
   )
 
-  useEffect(() => {
-    if (!selectedTopic) {
-      setTargetChoice('')
-      return
-    }
-    if (selectedTopic.ketQuaHienTai?.maTongHop) {
-      setTargetChoice(`summary:${selectedTopic.ketQuaHienTai.maTongHop}`)
-    } else if (selectedTopic.nguonDiem[0]) {
-      setTargetChoice(`score:${selectedTopic.nguonDiem[0].maDiem}`)
-    } else {
-      setTargetChoice('')
-    }
+  const validTargetChoices = useMemo(() => {
+    if (!selectedTopic) return [] as string[]
+    const list: string[] = []
+    if (selectedTopic.ketQuaHienTai?.maTongHop) list.push(`summary:${selectedTopic.ketQuaHienTai.maTongHop}`)
+    for (const s of selectedTopic.nguonDiem) list.push(`score:${s.maDiem}`)
+    return list
   }, [selectedTopic])
+
+  const effectiveTargetChoice = validTargetChoices.includes(targetChoice)
+    ? targetChoice
+    : validTargetChoices[0] ?? ''
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -79,13 +83,13 @@ export default function StudentAppealsPage() {
       setError('Vui lòng đính kèm tệp minh chứng hoặc liên kết minh chứng HTTPS.')
       return
     }
-    if (!targetChoice) {
+    if (!effectiveTargetChoice) {
       setError('Vui lòng chọn điểm cần phúc khảo.')
       return
     }
 
-    const isScore = targetChoice.startsWith('score:')
-    const idNum = Number(targetChoice.split(':')[1])
+    const isScore = effectiveTargetChoice.startsWith('score:')
+    const idNum = Number(effectiveTargetChoice.split(':')[1])
 
     setSubmitting(true)
     try {
@@ -103,7 +107,8 @@ export default function StudentAppealsPage() {
       setReason('')
       setEvidenceLink('')
       setEvidenceFile(null)
-      await load()
+      setFileInputKey((k) => k + 1)
+      reload()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -117,7 +122,7 @@ export default function StudentAppealsPage() {
         title="Gửi phúc khảo điểm (SV13)"
         description="Gửi yêu cầu phúc khảo / khiếu nại điểm trong thời hạn quy định kèm lý do và minh chứng, theo dõi tiến trình xử lý từ Khoa và giảng viên (UC-40)."
         busy={loading}
-        onRefresh={() => void load()}
+        onRefresh={reload}
       />
 
       {error && (
@@ -186,7 +191,7 @@ export default function StudentAppealsPage() {
                   Chọn đối tượng điểm cần phúc khảo *
                   <select
                     className={`${field} mt-1`}
-                    value={targetChoice}
+                    value={effectiveTargetChoice}
                     onChange={(e) => setTargetChoice(e.target.value)}
                   >
                     {selectedTopic.ketQuaHienTai?.maTongHop && (
@@ -218,6 +223,7 @@ export default function StudentAppealsPage() {
                   <label className="block text-sm font-medium text-slate-700">
                     Đính kèm tệp minh chứng (PDF/DOCX/PNG/JPG/ZIP, ≤ 25 MB)
                     <input
+                      key={fileInputKey}
                       type="file"
                       className={`${field} mt-1`}
                       onChange={(e) => setEvidenceFile(e.target.files?.[0] ?? null)}

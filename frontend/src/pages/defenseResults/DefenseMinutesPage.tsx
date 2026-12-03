@@ -15,56 +15,67 @@ export default function DefenseMinutesPage() {
   const [minutesText, setMinutesText] = useState('')
   const [minutesLink, setMinutesLink] = useState('')
   const [minutesFile, setMinutesFile] = useState<File | null>(null)
+  const [fileInputKey, setFileInputKey] = useState(0)
   const [editContent, setEditContent] = useState('')
   const [editDeadline, setEditDeadline] = useState('')
   const [reviewComment, setReviewComment] = useState('')
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadSessions = useCallback(async () => {
+  const reloadAll = useCallback(() => {
     setLoading(true)
-    try {
-      const list = await defenseResultsService.lecturerSessions()
-      setSessions(list)
-      setSelectedId((prev) => (list.some((s) => s.maLich === prev) ? prev : list[0]?.maLich ?? 0))
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const loadDetail = useCallback(async (sessionId: number) => {
-    if (!sessionId) {
-      setDetail(null)
-      return
-    }
-    try {
-      const data = await defenseResultsService.sessionDetail(sessionId)
-      setDetail(data)
-      setEditContent(data.phien.noiDungCanChinhSua ?? '')
-      setEditDeadline(localInputValue(data.phien.hanChinhSua ?? undefined))
-      setMinutesText('')
-      setMinutesLink('')
-      setMinutesFile(null)
-      setReviewComment('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void loadSessions()
-  }, [loadSessions])
+    let cancelled = false
+    void defenseResultsService
+      .lecturerSessions()
+      .then((list) => {
+        if (cancelled) return
+        setSessions(list)
+        setSelectedId((prev) => (list.some((s) => s.maLich === prev) ? prev : list[0]?.maLich ?? 0))
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
 
   useEffect(() => {
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+    let cancelled = false
+    if (!selectedId) return () => { cancelled = true }
+    void defenseResultsService
+      .sessionDetail(selectedId)
+      .then((data) => {
+        if (cancelled) return
+        setDetail(data)
+        setEditContent(data.phien.noiDungCanChinhSua ?? '')
+        setEditDeadline(localInputValue(data.phien.hanChinhSua ?? undefined))
+        setMinutesText('')
+        setMinutesLink('')
+        setMinutesFile(null)
+        setFileInputKey((k) => k + 1)
+        setReviewComment('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId, refreshKey])
 
   const canManage = detail?.phien.vaiTroCuaToi === 'ThuKy' || detail?.phien.vaiTroCuaToi === 'ChuTich'
 
@@ -86,7 +97,7 @@ export default function DefenseMinutesPage() {
         minutesFile,
       )
       setNotice(res.message)
-      await Promise.all([loadSessions(), loadDetail(detail.phien.maLich)])
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -106,7 +117,7 @@ export default function DefenseMinutesPage() {
     try {
       const res = await defenseResultsService.confirmPostDefenseEdit(detail.phien.maLich, accept, reviewComment.trim())
       setNotice(res.message)
-      await Promise.all([loadSessions(), loadDetail(detail.phien.maLich)])
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -120,7 +131,7 @@ export default function DefenseMinutesPage() {
         title="Hội đồng · Biên bản & xác nhận chỉnh sửa sau BV (GV12)"
         description="Thư ký / Chủ tịch ghi hoặc tải biên bản bảo vệ, cập nhật yêu cầu chỉnh sửa và xác nhận bản chỉnh sửa nhóm sinh viên nộp lại (UC-38)."
         busy={loading}
-        onRefresh={() => void Promise.all([loadSessions(), loadDetail(selectedId)])}
+        onRefresh={reloadAll}
       />
 
       {error && (
@@ -215,6 +226,7 @@ export default function DefenseMinutesPage() {
                       <label className="block text-sm font-medium text-slate-700">
                         Tải tệp biên bản (PDF/DOCX, ≤ 25 MB)
                         <input
+                          key={fileInputKey}
                           type="file"
                           className={`${field} mt-1`}
                           onChange={(e) => setMinutesFile(e.target.files?.[0] ?? null)}

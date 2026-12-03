@@ -18,55 +18,67 @@ export default function CouncilFinalizePage() {
   const [ackDiscrepancy, setAckDiscrepancy] = useState(false)
   const [note, setNote] = useState('')
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [finalizing, setFinalizing] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadSessions = useCallback(async () => {
+  const reloadAll = useCallback(() => {
     setLoading(true)
-    try {
-      const list = await defenseResultsService.lecturerSessions()
-      setSessions(list)
-      setSelectedId((prev) => (list.some((s) => s.maLich === prev) ? prev : list[0]?.maLich ?? 0))
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  const loadDetail = useCallback(async (sessionId: number) => {
-    if (!sessionId) {
-      setDetail(null)
-      return
-    }
-    setLoadingDetail(true)
-    try {
-      const data = await defenseResultsService.sessionDetail(sessionId)
-      setDetail(data)
-      setConclusion((data.phien.ketLuan as 'Dat' | 'DatCoChinhSua' | 'KhongDat') || 'Dat')
-      setEditContent(data.phien.noiDungCanChinhSua ?? '')
-      setEditDeadline(localInputValue(data.phien.hanChinhSua ?? undefined))
-      setAckDiscrepancy(false)
-      setNote('')
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoadingDetail(false)
-    }
+    setRefreshKey((k) => k + 1)
   }, [])
 
   useEffect(() => {
-    void loadSessions()
-  }, [loadSessions])
+    let cancelled = false
+    void defenseResultsService
+      .lecturerSessions()
+      .then((list) => {
+        if (cancelled) return
+        setSessions(list)
+        setSelectedId((prev) => (list.some((s) => s.maLich === prev) ? prev : list[0]?.maLich ?? 0))
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
 
   useEffect(() => {
-    void loadDetail(selectedId)
-  }, [selectedId, loadDetail])
+    let cancelled = false
+    if (!selectedId) return () => { cancelled = true }
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoadingDetail(true)
+        return defenseResultsService.sessionDetail(selectedId)
+      })
+      .then((data) => {
+        if (cancelled) return
+        setDetail(data)
+        setConclusion((data.phien.ketLuan as 'Dat' | 'DatCoChinhSua' | 'KhongDat') || 'Dat')
+        setEditContent(data.phien.noiDungCanChinhSua ?? '')
+        setEditDeadline(localInputValue(data.phien.hanChinhSua ?? undefined))
+        setAckDiscrepancy(false)
+        setNote('')
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetail(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedId, refreshKey])
 
   const isChair = detail?.phien.vaiTroCuaToi === 'ChuTich'
 
@@ -83,6 +95,10 @@ export default function CouncilFinalizePage() {
       }
       if (!editDeadline) {
         setError('Khi kết luận Đạt có chỉnh sửa, bắt buộc chọn hạn hoàn tất chỉnh sửa.')
+        return
+      }
+      if (new Date(editDeadline).getTime() <= Date.now()) {
+        setError('Hạn hoàn tất chỉnh sửa sau bảo vệ phải lớn hơn thời điểm hiện tại.')
         return
       }
     }
@@ -105,7 +121,7 @@ export default function CouncilFinalizePage() {
           ? `Đã chốt & khóa điểm Hội đồng! Hệ thống tự động tổng hợp điểm tổng: ${formatScore(summary.diemTong)} (${summary.xepLoai ?? '—'}), chờ Khoa công bố tại K12.`
           : `Đã chốt & khóa điểm Hội đồng (TB Hội đồng: ${formatScore(summary.diemHoiDong)}). Chưa đủ nguồn điểm (${summary.nguonThieu.join(', ')}) nên Khoa sẽ tổng hợp lại khi đủ nguồn.`,
       )
-      await Promise.all([loadSessions(), loadDetail(detail.phien.maLich)])
+      reloadAll()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -119,7 +135,7 @@ export default function CouncilFinalizePage() {
         title="Hội đồng · Chốt điểm & kết luận (GV11)"
         description="Kiểm tra đủ thành viên Hội đồng, cảnh báo chênh lệch điểm, nhập kết luận Hội đồng và khóa điểm. Chỉ Chủ tịch Hội đồng có thẩm quyền chốt."
         busy={loading || loadingDetail}
-        onRefresh={() => void Promise.all([loadSessions(), loadDetail(selectedId)])}
+        onRefresh={reloadAll}
       />
 
       {error && (

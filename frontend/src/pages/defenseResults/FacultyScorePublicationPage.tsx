@@ -17,32 +17,40 @@ export default function FacultyScorePublicationPage() {
   const [retakeTarget, setRetakeTarget] = useState<ScoreSummaryRow | null>(null)
   const [retakeReason, setRetakeReason] = useState('')
 
+  const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [busyKey, setBusyKey] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const loadBoard = useCallback(async () => {
-    if (!roundId) {
-      setBoard(null)
-      return
-    }
-    setLoading(true)
-    try {
-      const data = await defenseResultsService.roundScoreboard(roundId)
-      setBoard(data)
-      setSelectedTopicIds([])
-      setError('')
-    } catch (err) {
-      setError(getErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [roundId])
+  const reloadBoard = useCallback(() => {
+    setRefreshKey((k) => k + 1)
+  }, [])
 
   useEffect(() => {
-    void loadBoard()
-  }, [loadBoard])
+    let cancelled = false
+    if (!roundId) return () => { cancelled = true }
+    void Promise.resolve()
+      .then(() => {
+        if (!cancelled) setLoading(true)
+        return defenseResultsService.roundScoreboard(roundId)
+      })
+      .then((data) => {
+        if (cancelled) return
+        setBoard(data)
+        setSelectedTopicIds([])
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [roundId, refreshKey])
 
   const filteredRows = useMemo(() => {
     const rows = board?.danhSach ?? []
@@ -73,7 +81,7 @@ export default function FacultyScorePublicationPage() {
     try {
       const res = await defenseResultsService.publishResults(roundId, topicIds)
       setNotice(res.message)
-      await loadBoard()
+      reloadBoard()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -88,7 +96,7 @@ export default function FacultyScorePublicationPage() {
     try {
       const updated = await defenseResultsService.recalculateTopic(topicId)
       setNotice(`Đã tổng hợp điểm đề tài ${topicCode(topicId)}: Điểm tổng ${formatScore(updated.diemTong)} (${updated.xepLoai ?? '—'}).`)
-      await loadBoard()
+      reloadBoard()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -124,7 +132,7 @@ export default function FacultyScorePublicationPage() {
       setNotice(res.message)
       setRetakeTarget(null)
       setRetakeReason('')
-      await loadBoard()
+      reloadBoard()
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -140,7 +148,10 @@ export default function FacultyScorePublicationPage() {
         title="Khoa · Tổng hợp điểm & công bố kết quả (K12)"
         description="Xem điểm 3 nguồn GVHD – GVPB – Hội đồng, tự động tổng hợp điểm tổng & xếp loại, công bố kết quả, xuất bảng điểm PDF và duyệt bảo vệ lại (UC-36, UC-37, UC-39)."
         busy={loading || loadingRounds}
-        onRefresh={() => void Promise.all([reloadRounds(), loadBoard()])}
+        onRefresh={() => {
+          void reloadRounds()
+          reloadBoard()
+        }}
       />
 
       {(error || roundError) && (
