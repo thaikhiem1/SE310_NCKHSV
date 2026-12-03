@@ -6,11 +6,15 @@ export function getErrorMessage(error: unknown): string {
     if (!error.response) return 'Không kết nối được máy chủ.'
 
     const data = error.response.data as
-      | { message?: string; title?: string; errors?: Record<string, string[]> }
+      | { message?: string; title?: string; errors?: Record<string, string[]> |
+          { thongDiep?: string; thongdiep?: string }[] }
       | undefined
 
     if (data?.message) return data.message
-    if (data?.errors) {
+    if (Array.isArray(data?.errors)) {
+      const first = data.errors[0]
+      if (first?.thongDiep || first?.thongdiep) return first.thongDiep || first.thongdiep || 'Lịch vi phạm ràng buộc.'
+    } else if (data?.errors) {
       const first = Object.values(data.errors).flat()[0]
       if (first) return first
     }
