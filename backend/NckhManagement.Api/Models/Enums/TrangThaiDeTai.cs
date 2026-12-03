@@ -36,6 +36,8 @@ public static class TrangThaiDeTai
     public const string ChoKhoaXacNhanDeCuong = "ChoKhoaXacNhanDeCuong";
     public const string ChoXacNhanThucHien = "ChoXacNhanThucHien";
     public const string DangThucHien = "DangThucHien";
+    public const string DuDieuKienBaoVe = "DuDieuKienBaoVe";
+    public const string DaXepLichBaoVe = "DaXepLichBaoVe";
     public const string BiTuChoi = "BiTuChoi";
     public const string DeCuongKhongDat = "DeCuongKhongDat";
     public const string Rut = "Rut";

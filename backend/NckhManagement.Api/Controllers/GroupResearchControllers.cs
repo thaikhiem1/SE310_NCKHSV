@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Models.DTOs.GroupResearch;
+using NckhManagement.Api.Models.DTOs.DefenseScheduling;
 using NckhManagement.Api.Models.Enums;
 using NckhManagement.Api.Services.GroupResearch;
 using NckhManagement.Api.Services.Registrations;
@@ -25,6 +26,10 @@ public abstract class GroupResearchControllerBase : ControllerBase
         catch (RegistrationProblem error)
         {
             return StatusCode(error.Status, new { message = error.Message });
+        }
+        catch (ScheduleConflictException error)
+        {
+            return StatusCode(422, new { message = error.Message, errors = error.Conflicts });
         }
         catch (DbUpdateException error) when (error.InnerException is PostgresException p &&
             p.SqlState is "23505" or "23503" or "40001" or "40P01")

@@ -16,6 +16,7 @@ using NckhManagement.Api.Services.TopicRegistrations;
 using NckhManagement.Api.Services.GroupResearch;
 using NckhManagement.Api.Services.TopicApprovals;
 using NckhManagement.Api.Services.TopicExceptions;
+using NckhManagement.Api.Services.DefenseScheduling;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 // Resolve .env regardless of whether `dotnet run --project ...` is invoked from
@@ -68,6 +69,12 @@ builder.Services.AddScoped<NckhManagement.Api.Services.Topics.TopicService>();
 builder.Services.AddScoped<StudentGroupEligibilityService>();
 builder.Services.AddScoped<TopicRegistrationService>();
 builder.Services.AddScoped<StudentTopicProposalService>();
+builder.Services.AddScoped<DefenseCommitteeService>();
+builder.Services.AddScoped<DefenseResourceService>();
+builder.Services.AddScoped<ScheduleConstraintChecker>();
+builder.Services.AddScoped<ScheduleNotificationService>();
+builder.Services.AddScoped<ScheduleChangeService>();
+builder.Services.AddScoped<IDefenseSchedulingService, DefenseSchedulingService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
