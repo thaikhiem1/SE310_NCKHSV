@@ -98,6 +98,8 @@ public class ThongBaoConfiguration : IEntityTypeConfiguration<ThongBao>
         builder.Property(x => x.MaMau).HasColumnName("mamau");
         builder.Property(x => x.MaSuKien).HasColumnName("masukien").HasMaxLength(120);
         builder.Property(x => x.LoiGui).HasColumnName("loigui").HasMaxLength(1000);
+        builder.Property(x => x.SoLanThu).HasColumnName("solanthu")
+            .HasDefaultValue((short)0).IsRequired();
         builder.HasOne(x => x.MauThongBao).WithMany().HasForeignKey(x => x.MaMau)
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.MaSuKien, x.MaNguoiDung, x.KenhGui })

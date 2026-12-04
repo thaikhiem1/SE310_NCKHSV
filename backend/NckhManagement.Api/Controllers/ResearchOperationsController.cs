@@ -1,4 +1,3 @@
-using System.Data;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Models.DTOs.DefenseScheduling;
+using NckhManagement.Api.Services.DefenseScheduling;
 using NckhManagement.Api.Services.Registrations;
 using NckhManagement.Api.Services.Completion;
 
@@ -17,20 +18,12 @@ namespace NckhManagement.Api.Controllers;
 /// khi chưa có nguồn đánh giá/hồ sơ cần thiết theo đặc tả.
 /// </summary>
 [Route("api/research-operations")]
-public sealed class ResearchOperationsController(AppDbContext db) : GroupResearchControllerBase
+public sealed class ResearchOperationsController(AppDbContext db, DefenseCommitteeService committeeService,
+    IDefenseSchedulingService schedulingService, ScheduleChangeService scheduleChangeService,
+    ScheduleNotificationService notificationService) : GroupResearchControllerBase
 {
     private const string EligibleForDefense = TrangThaiDeTai.DuDieuKienBaoVe;
     private const string ScheduleChange = "DoiLichBaoVe";
-    private const string ScheduledDraft = "DuKien";
-    private const string ScheduledOfficial = "ChinhThuc";
-
-    public sealed record CommitteeMemberInput(int MaGiangVien, string LoaiVaiTro);
-    public sealed record CreateCommitteeInput(int MaDot, string TenHoiDong, List<CommitteeMemberInput> ThanhVien);
-    public sealed record DraftScheduleInput(int MaHoiDong, int MaDeTai, string PhongBaoVe,
-        DateTimeOffset ThoiGianBatDau, DateTimeOffset ThoiGianKetThuc);
-    public sealed record ScheduleChangeInput(int MaLich, string LyDo, string PhongBaoVe,
-        DateTimeOffset ThoiGianBatDau, DateTimeOffset ThoiGianKetThuc);
-    public sealed record DecideScheduleChangeInput(bool ChapNhan, string? GhiChu);
 
     [HttpGet("rounds")]
     [Authorize(Roles = "Khoa,Admin,GiangVien,SinhVien")]
@@ -62,32 +55,6 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
                     (t.LoaiTaiLieu == "BAO_CAO_GIUA_KY" || t.LoaiTaiLieu == "BaoCaoGiuaKy"))
             }).ToListAsync(ct);
         return Ok(new { roundId, midtermEnabled, limited = items.Count == 200, items });
-    });
-
-    [HttpGet("faculty/eligibility")]
-    [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> Eligibility([FromQuery] int roundId, CancellationToken ct) => Run(async () =>
-    {
-        await EnsureRoundAsync(roundId, ct);
-        // Chưa có DIEMDANHGIA trong DbContext: không suy diễn “đủ điều kiện” từ tiến độ Kanban.
-        var rows = await db.DeTais.AsNoTracking().Where(d => d.MaDot == roundId && !d.DaHuy && d.KhoaNhomVaGVHD)
-            .OrderByDescending(d => d.NgayCapNhat).Take(200)
-            .Select(d => new
-            {
-                d.MaDeTai, d.TenDeTai, d.TrangThai,
-                coBaoCaoCuoiKy = db.TaiLieus.Any(t => t.MaDeTai == d.MaDeTai &&
-                    (t.LoaiTaiLieu == "BAO_CAO_CUOI_KY" || t.LoaiTaiLieu == "BaoCaoCuoiKy")),
-                soTaiLieu = db.TaiLieus.Count(t => t.MaDeTai == d.MaDeTai && t.LoaiTaiLieu != "KhongGianTaiLieu")
-            }).ToListAsync(ct);
-        return Ok(new
-        {
-            roundId,
-            scoringConnected = false,
-            explanation = "Chưa có dữ liệu điểm GVHD/GVPB và quy trình báo cáo cuối kỳ hoàn chỉnh để tự đánh giá đủ điều kiện bảo vệ.",
-            limited = rows.Count == 200,
-            items = rows.Select(d => new { d.MaDeTai, d.TenDeTai, d.TrangThai, d.coBaoCaoCuoiKy,
-                d.soTaiLieu, dieuKien = d.TrangThai == EligibleForDefense ? "DaDuocXacNhan" : "ChuaDuCoSoXacMinh" })
-        });
     });
 
     [HttpGet("faculty/acceptance")]
@@ -265,66 +232,36 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
 
     [HttpGet("defense/committees")]
     [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> Committees([FromQuery] int roundId, CancellationToken ct) => Run(async () =>
-    {
-        await EnsureRoundAsync(roundId, ct);
-        var councils = await db.HoiDongs.AsNoTracking().Where(h => h.MaDot == roundId)
-            .OrderByDescending(h => h.NgayTao).Take(100)
-            .Select(h => new { h.MaHoiDong, h.MaDot, h.TenHoiDong, h.TrangThai, h.NgayTao }).ToListAsync(ct);
-        var ids = councils.Select(c => c.MaHoiDong).ToArray();
-        var members = await db.ThanhVienHoiDongs.AsNoTracking().Where(m => ids.Contains(m.MaHoiDong))
-            .Select(m => new { m.MaHoiDong, m.MaGiangVien, m.GiangVien.HoTen,
-                m.GiangVien.MaSo, m.LoaiVaiTro }).ToListAsync(ct);
-        return Ok(councils.Select(c => new { c.MaHoiDong, c.MaDot, c.TenHoiDong, c.TrangThai, c.NgayTao,
-            thanhVien = members.Where(m => m.MaHoiDong == c.MaHoiDong)
-                .Select(m => new { m.MaHoiDong, m.MaGiangVien, m.HoTen, m.MaSo, vaiTro = m.LoaiVaiTro.ToString() }) }));
-    });
+    public Task<IActionResult> Committees([FromQuery] int roundId, CancellationToken ct) =>
+        Run(async () => Ok(await committeeService.ListAsync(roundId, ct)));
 
     [HttpPost("defense/committees")]
     [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> CreateCommittee([FromBody] CreateCommitteeInput input, CancellationToken ct) => Run(async () =>
+    public Task<IActionResult> CreateCommittee([FromBody] CreateCommitteeRequest input, CancellationToken ct) =>
+        Run(async () => StatusCode(201, await committeeService.CreateAsync(input, Actor, ct)));
+
+    [HttpPut("defense/committees/{id:int}")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> UpdateCommittee(int id, [FromBody] UpdateCommitteeRequest input, CancellationToken ct) =>
+        Run(async () => Ok(await committeeService.UpdateAsync(id, input, Actor, ct)));
+
+    [HttpDelete("defense/committees/{id:int}")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> DeleteCommittee(int id, CancellationToken ct) => Run(async () =>
     {
-        await EnsureRoundAsync(input.MaDot, ct);
-        var name = input.TenHoiDong?.Trim() ?? "";
-        if (name.Length is < 3 or > 150) throw new RegistrationProblem(422, "Tên Hội đồng phải từ 3–150 ký tự.");
-        var members = input.ThanhVien ?? [];
-        var minCount = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == input.MaDot)
-            .Select(c => (int?)c.SoTVHoiDongToiThieu).SingleOrDefaultAsync(ct);
-        if (!minCount.HasValue) throw new RegistrationProblem(409, "Đợt chưa có cấu hình số thành viên Hội đồng.");
-        if (members.Count < Math.Max(3, minCount.Value) || members.Select(m => m.MaGiangVien).Distinct().Count() != members.Count ||
-            members.Count(m => m.LoaiVaiTro == "ChuTich") != 1 || members.Count(m => m.LoaiVaiTro == "ThuKy") != 1 ||
-            members.Any(m => m.LoaiVaiTro is not ("ChuTich" or "ThuKy" or "UyVien")))
-            throw new RegistrationProblem(422, "Hội đồng cần một Chủ tịch, một Thư ký, đủ thành viên tối thiểu và không trùng giảng viên.");
-        var memberIds = members.Select(m => m.MaGiangVien).ToArray();
-        var valid = await db.NguoiDungs.CountAsync(u => memberIds.Contains(u.MaNguoiDung) &&
-            u.VaiTroHeThong == VaiTroHeThong.GiangVien && !u.DaKhoa && !u.DaXoa, ct);
-        if (valid != memberIds.Length) throw new RegistrationProblem(422, "Danh sách có người dùng không phải Giảng viên đang hoạt động.");
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var council = new HoiDong { MaDot = input.MaDot, TenHoiDong = name, TrangThai = "Nhap", MaNguoiTao = Actor,
-            NgayTao = DateTimeOffset.UtcNow };
-        db.HoiDongs.Add(council);
-        foreach (var member in members)
-            db.ThanhVienHoiDongs.Add(new ThanhVienHoiDong { HoiDong = council, MaGiangVien = member.MaGiangVien,
-                LoaiVaiTro = Enum.Parse<LoaiVaiTroHoiDong>(member.LoaiVaiTro) });
-        await db.SaveChangesAsync(ct);
-        Log("ADD", "HoiDong", council.MaHoiDong, null, new { council.MaDot, council.TenHoiDong,
-            members = members.Select(m => new { m.MaGiangVien, m.LoaiVaiTro }) }, null);
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return StatusCode(201, new { council.MaHoiDong, message = "Đã tạo Hội đồng ở trạng thái nháp." });
+        await committeeService.DeleteAsync(id, Actor, ct);
+        return NoContent();
     });
+
+    [HttpGet("defense/committees/{id:int}/readiness")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> CommitteeReadiness(int id, CancellationToken ct) =>
+        Run(async () => Ok(await committeeService.GetReadinessAsync(id, ct)));
 
     [HttpGet("defense/schedules")]
     [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> Schedules([FromQuery] int roundId, CancellationToken ct) => Run(async () =>
-    {
-        await EnsureRoundAsync(roundId, ct);
-        return Ok(await db.LichBaoVes.AsNoTracking().Where(l => l.HoiDong.MaDot == roundId)
-            .OrderBy(l => l.ThoiGianBatDau).Take(200)
-            .Select(l => new { l.MaLich, l.MaHoiDong, l.HoiDong.TenHoiDong, l.MaDeTai,
-                l.DeTai.TenDeTai, l.DeTai.TrangThai, l.PhongBaoVe, l.ThoiGianBatDau,
-                l.ThoiGianKetThuc, l.LanBaoVe, TrangThaiLich = l.TrangThai }).ToListAsync(ct));
-    });
+    public Task<IActionResult> Schedules([FromQuery] int roundId, CancellationToken ct) =>
+        Run(async () => Ok(await schedulingService.ListAsync(roundId, ct)));
 
     [HttpGet("defense/candidates")]
     [Authorize(Roles = "Khoa")]
@@ -337,36 +274,60 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
 
     [HttpPost("defense/schedules/drafts")]
     [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> CreateDraftSchedule([FromBody] DraftScheduleInput input, CancellationToken ct) => Run(async () =>
+    public Task<IActionResult> CreateDraftSchedule([FromBody] CreateDraftScheduleRequest input, CancellationToken ct) => Run(async () =>
     {
-        ValidateSlot(input.ThoiGianBatDau, input.ThoiGianKetThuc, input.PhongBaoVe);
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var council = await db.HoiDongs.SingleOrDefaultAsync(h => h.MaHoiDong == input.MaHoiDong, ct)
-            ?? throw new RegistrationProblem(404, "Không tìm thấy Hội đồng.");
-        var topic = await db.DeTais.SingleOrDefaultAsync(d => d.MaDeTai == input.MaDeTai && d.MaDot == council.MaDot, ct)
-            ?? throw new RegistrationProblem(422, "Đề tài không thuộc cùng đợt với Hội đồng.");
-        if (topic.DaHuy || topic.TrangThai != EligibleForDefense)
-            throw new RegistrationProblem(409, "Đề tài chưa được xác nhận đủ điều kiện bảo vệ; không thể xếp lịch.");
-        await CheckCouncilAsync(council.MaHoiDong, topic.MaDeTai, council.MaDot, ct);
-        if (await db.LichBaoVes.AnyAsync(l => l.MaDeTai == topic.MaDeTai && l.TrangThai != "DaHuy" && l.NgayChotDiem == null, ct))
-            throw new RegistrationProblem(409, "Đề tài đã có lịch bảo vệ đang mở; không thể tạo thêm lịch cho cùng lượt bảo vệ.");
-        await CheckConflictAsync(input.MaHoiDong, topic.MaDeTai, input.PhongBaoVe.Trim(),
-            input.ThoiGianBatDau, input.ThoiGianKetThuc, null, ct);
-        var attempt = await db.LichBaoVes.Where(l => l.MaDeTai == input.MaDeTai)
-            .Select(l => (int?)l.LanBaoVe).MaxAsync(ct) ?? 0;
-        var draft = new LichBaoVe { MaHoiDong = council.MaHoiDong, MaDeTai = topic.MaDeTai,
-            LanBaoVe = attempt + 1, PhongBaoVe = input.PhongBaoVe.Trim(),
-            ThoiGianBatDau = input.ThoiGianBatDau.ToUniversalTime(),
-            ThoiGianKetThuc = input.ThoiGianKetThuc.ToUniversalTime(), TrangThai = ScheduledDraft };
-        db.LichBaoVes.Add(draft);
-        await db.SaveChangesAsync(ct);
-        Log("ADD", "LichBaoVe", draft.MaLich, topic.MaDeTai,
-            new { draft.MaHoiDong, draft.MaDeTai, draft.PhongBaoVe, draft.ThoiGianBatDau, draft.ThoiGianKetThuc },
-            "Lịch dự kiến; chưa được công bố chính thức.");
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return StatusCode(201, new { draft.MaLich, message = "Đã lập lịch dự kiến. Chưa phát hành lịch chính thức." });
+        var result = await schedulingService.CreateDraftAsync(input, Actor, ct);
+        return result.HopLe ? StatusCode(201, result) : StatusCode(422, new
+        {
+            message = "Bản xem trước có xung đột cần xử lý.", errors = result.Errors
+        });
     });
+
+    [HttpPost("defense/schedules/auto-drafts")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> CreateAutoDraftSchedules([FromBody] AutoDraftSchedulesRequest input,
+        CancellationToken ct) => Run(async () =>
+        StatusCode(201, await schedulingService.CreateAutoDraftsAsync(input.MaDot, Actor, ct)));
+
+    [HttpPut("defense/schedules/{id:int}")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> UpdateSchedule(int id, [FromBody] UpdateScheduleRequest input, CancellationToken ct) =>
+        Run(async () => Ok(await schedulingService.UpdateAsync(id, input, Actor, ct)));
+
+    [HttpDelete("defense/schedules/{id:int}")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> DeleteDraftSchedule(int id, CancellationToken ct) => Run(async () =>
+    {
+        await schedulingService.DeleteDraftAsync(id, Actor, ct);
+        return NoContent();
+    });
+
+    [HttpPost("defense/schedules/approve")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> ApproveSchedules([FromBody] ApproveSchedulesRequest input, CancellationToken ct) =>
+        Run(async () =>
+        {
+            var result = await schedulingService.ApproveAsync(input.MaDot, Actor, ct);
+            return Ok(new
+            {
+                message = result.Skipped.Count == 0
+                    ? "Đã duyệt lịch chính thức."
+                    : $"Đã duyệt {result.Approved} lịch chính thức, bỏ qua {result.Skipped.Count} lịch của đề tài không còn đủ điều kiện.",
+                count = result.Approved,
+                skipped = result.Skipped
+            });
+        });
+
+    [HttpGet("defense/notifications/failures")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> NotificationFailures([FromQuery] int roundId, CancellationToken ct) =>
+        Run(async () => Ok(await notificationService.FailuresAsync(roundId, ct)));
+
+    [HttpGet("defense/schedules/history")]
+    [Authorize(Roles = "Khoa")]
+    public Task<IActionResult> ScheduleHistory([FromQuery] int roundId,
+        [FromQuery] int page = 1, CancellationToken ct = default) =>
+        Run(async () => Ok(await schedulingService.HistoryAsync(roundId, page, ct)));
 
     [HttpGet("lecturer/schedules")]
     [Authorize(Roles = "GiangVien")]
@@ -390,39 +351,12 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
 
     [HttpPost("lecturer/schedule-requests")]
     [Authorize(Roles = "GiangVien")]
-    public Task<IActionResult> RequestScheduleChange([FromBody] ScheduleChangeInput input, CancellationToken ct) => Run(async () =>
-    {
-        ValidateSlot(input.ThoiGianBatDau, input.ThoiGianKetThuc, input.PhongBaoVe);
-        if (string.IsNullOrWhiteSpace(input.LyDo) || input.LyDo.Trim().Length < 10 || input.LyDo.Length > 2000)
-            throw new RegistrationProblem(422, "Vui lòng nhập lý do đổi lịch từ 10–2000 ký tự.");
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var schedule = await db.LichBaoVes.AsNoTracking().Where(l => l.MaLich == input.MaLich)
-            .Select(l => new { l.MaLich, l.MaDeTai, l.HoiDong.MaDot, l.TrangThai,
-                isMember = l.HoiDong.ThanhVienHoiDongs.Any(m => m.MaGiangVien == Actor),
-                isSupervisor = db.VaiTroGiangViens.Any(v => v.MaDeTai == l.MaDeTai && v.MaGiangVien == Actor &&
-                    v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && v.NgayKetThuc == null) })
-            .SingleOrDefaultAsync(ct) ?? throw new RegistrationProblem(404, "Không tìm thấy lịch bảo vệ.");
-        if (!schedule.isMember && !schedule.isSupervisor) throw new RegistrationProblem(403, "Bạn không tham gia lịch này.");
-        if (schedule.TrangThai != ScheduledOfficial)
-            throw new RegistrationProblem(409, "Chỉ gửi yêu cầu đổi lịch đã công bố chính thức.");
-        if (await db.YeuCaus.AnyAsync(y => y.MaLichBaoVe == input.MaLich && y.LoaiYeuCau == ScheduleChange &&
-                y.TrangThai == TrangThaiYeuCau.ChoDuyet, ct))
-            throw new RegistrationProblem(409, "Lịch này đã có yêu cầu đổi đang chờ Khoa xử lý.");
-        var request = new YeuCau { LoaiYeuCau = ScheduleChange, MaDot = schedule.MaDot,
-            MaDeTai = schedule.MaDeTai, MaLichBaoVe = schedule.MaLich, MaNguoiGui = Actor,
-            LyDo = input.LyDo.Trim(), TrangThai = TrangThaiYeuCau.ChoDuyet,
-            NoiDungDeXuat = JsonSerializer.Serialize(new { phongBaoVe = input.PhongBaoVe.Trim(),
-                thoiGianBatDau = input.ThoiGianBatDau.ToUniversalTime(),
-                thoiGianKetThuc = input.ThoiGianKetThuc.ToUniversalTime() }),
-            NgayGui = DateTimeOffset.UtcNow };
-        db.YeuCaus.Add(request);
-        await db.SaveChangesAsync(ct);
-        Log("ADD", "YeuCau", request.MaYeuCau, schedule.MaDeTai,
-            new { request.LoaiYeuCau, request.MaLichBaoVe, request.NoiDungDeXuat }, input.LyDo.Trim());
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        return StatusCode(201, new { request.MaYeuCau, message = "Đã gửi yêu cầu đến Khoa." });
-    });
+    public Task<IActionResult> RequestScheduleChange([FromBody] RequestScheduleChangeRequest input,
+        CancellationToken ct) => Run(async () => StatusCode(201, new
+        {
+            MaYeuCau = await scheduleChangeService.CreateAsync(input, Actor, ct),
+            message = "Đã gửi yêu cầu đến Khoa."
+        }));
 
     [HttpGet("defense/schedule-requests")]
     [Authorize(Roles = "Khoa")]
@@ -437,50 +371,9 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
 
     [HttpPost("defense/schedule-requests/{id:int}/decide")]
     [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> DecideScheduleChange(int id, [FromBody] DecideScheduleChangeInput input, CancellationToken ct) => Run(async () =>
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var request = await db.YeuCaus.SingleOrDefaultAsync(y => y.MaYeuCau == id && y.LoaiYeuCau == ScheduleChange, ct)
-            ?? throw new RegistrationProblem(404, "Không tìm thấy yêu cầu đổi lịch.");
-        if (request.TrangThai != TrangThaiYeuCau.ChoDuyet)
-            throw new RegistrationProblem(409, "Yêu cầu đã được xử lý.");
-        if (!input.ChapNhan && string.IsNullOrWhiteSpace(input.GhiChu))
-            throw new RegistrationProblem(422, "Cần nhập lý do khi từ chối.");
-        if (input.GhiChu?.Length > 2000) throw new RegistrationProblem(422, "Ghi chú tối đa 2000 ký tự.");
-        var schedule = await db.LichBaoVes.SingleOrDefaultAsync(l => l.MaLich == request.MaLichBaoVe, ct)
-            ?? throw new RegistrationProblem(404, "Lịch bảo vệ không còn tồn tại.");
-        if (schedule.TrangThai != ScheduledOfficial)
-            throw new RegistrationProblem(409, "Lịch không còn ở trạng thái chính thức.");
-        var before = new { schedule.PhongBaoVe, schedule.ThoiGianBatDau, schedule.ThoiGianKetThuc };
-        if (input.ChapNhan)
-        {
-            ScheduleChangeProposal? proposal;
-            try { proposal = JsonSerializer.Deserialize<ScheduleChangeProposal>(request.NoiDungDeXuat ?? "", JsonOptions); }
-            catch (JsonException) { throw new RegistrationProblem(422, "Dữ liệu đề xuất đổi lịch không hợp lệ."); }
-            if (proposal is null) throw new RegistrationProblem(422, "Dữ liệu đề xuất đổi lịch trống.");
-            ValidateSlot(proposal.ThoiGianBatDau, proposal.ThoiGianKetThuc, proposal.PhongBaoVe);
-            await CheckCouncilAsync(schedule.MaHoiDong, schedule.MaDeTai, request.MaDot ?? 0, ct);
-            await CheckConflictAsync(schedule.MaHoiDong, schedule.MaDeTai, proposal.PhongBaoVe.Trim(),
-                proposal.ThoiGianBatDau, proposal.ThoiGianKetThuc, schedule.MaLich, ct);
-            schedule.PhongBaoVe = proposal.PhongBaoVe.Trim();
-            schedule.ThoiGianBatDau = proposal.ThoiGianBatDau.ToUniversalTime();
-            schedule.ThoiGianKetThuc = proposal.ThoiGianKetThuc.ToUniversalTime();
-        }
-        request.TrangThai = input.ChapNhan ? TrangThaiYeuCau.DaDuyet : TrangThaiYeuCau.TuChoi;
-        request.MaNguoiDuyet = Actor;
-        request.NgayDuyet = DateTimeOffset.UtcNow;
-        request.GhiChuDuyet = string.IsNullOrWhiteSpace(input.GhiChu) ? null : input.GhiChu.Trim();
-        Log(input.ChapNhan ? "APPROVE" : "REJECT", "YeuCau", request.MaYeuCau,
-            schedule.MaDeTai, input.ChapNhan ? new { schedule.PhongBaoVe, schedule.ThoiGianBatDau, schedule.ThoiGianKetThuc } : null,
-            request.GhiChuDuyet ?? request.LyDo, before);
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        // Chưa có module gửi lịch chính thức theo nghiệp vụ: không báo là đã gửi notification.
-        return Ok(new { message = input.ChapNhan ? "Đã duyệt và cập nhật lịch. Chưa tự động gửi thông báo." : "Đã từ chối yêu cầu." });
-    });
+    public Task<IActionResult> DecideScheduleChange(int id, [FromBody] DecideScheduleChangeRequest input, CancellationToken ct) =>
+        Run(async () => Ok(await scheduleChangeService.DecideAsync(id, input, Actor, ct)));
 
-    public sealed record ScheduleChangeProposal(string PhongBaoVe, DateTimeOffset ThoiGianBatDau, DateTimeOffset ThoiGianKetThuc);
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private async Task EnsureRoundAsync(int id, CancellationToken ct)
     {
@@ -488,62 +381,4 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
             throw new RegistrationProblem(404, "Không tìm thấy đợt đăng ký.");
     }
 
-    private static void ValidateSlot(DateTimeOffset start, DateTimeOffset end, string? room)
-    {
-        if (string.IsNullOrWhiteSpace(room) || room.Trim().Length > 50)
-            throw new RegistrationProblem(422, "Cần nhập phòng bảo vệ tối đa 50 ký tự.");
-        if (start == default || end == default || end <= start)
-            throw new RegistrationProblem(422, "Khung giờ phải có bắt đầu trước kết thúc.");
-    }
-
-    private async Task CheckCouncilAsync(int councilId, int topicId, int roundId, CancellationToken ct)
-    {
-        var council = await db.HoiDongs.AsNoTracking().Where(h => h.MaHoiDong == councilId)
-            .Select(h => new { h.MaDot, h.MaHoiDong }).SingleOrDefaultAsync(ct);
-        if (council is null || council.MaDot != roundId)
-            throw new RegistrationProblem(422, "Hội đồng không thuộc đợt của đề tài.");
-        var minimum = await db.CauHinhDots.AsNoTracking().Where(c => c.MaDot == roundId)
-            .Select(c => (int?)c.SoTVHoiDongToiThieu).SingleOrDefaultAsync(ct);
-        if (!minimum.HasValue) throw new RegistrationProblem(409, "Đợt chưa có cấu hình Hội đồng.");
-        var members = await db.ThanhVienHoiDongs.AsNoTracking().Where(m => m.MaHoiDong == councilId)
-            .Select(m => new { m.MaGiangVien, m.LoaiVaiTro }).ToListAsync(ct);
-        if (members.Count < Math.Max(3, minimum.Value) ||
-            members.Count(m => m.LoaiVaiTro == LoaiVaiTroHoiDong.ChuTich) != 1 ||
-            members.Count(m => m.LoaiVaiTro == LoaiVaiTroHoiDong.ThuKy) != 1)
-            throw new RegistrationProblem(409, "Hội đồng chưa đủ thành viên, Chủ tịch hoặc Thư ký.");
-        var membersIds = members.Select(m => m.MaGiangVien).ToArray();
-        if (await db.VaiTroGiangViens.AnyAsync(v => v.MaDeTai == topicId && v.NgayKetThuc == null &&
-                v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && membersIds.Contains(v.MaGiangVien), ct))
-            throw new RegistrationProblem(409, "GVHD của đề tài không được tham gia Hội đồng chấm chính đề tài đó.");
-    }
-
-    private async Task CheckConflictAsync(int councilId, int topicId, string room, DateTimeOffset start,
-        DateTimeOffset end, int? excludeScheduleId, CancellationToken ct)
-    {
-        var conflicts = db.LichBaoVes.AsNoTracking().Where(l => l.TrangThai != "DaHuy" &&
-            l.ThoiGianBatDau < end && start < l.ThoiGianKetThuc &&
-            (!excludeScheduleId.HasValue || l.MaLich != excludeScheduleId.Value));
-        if (await conflicts.AnyAsync(l => l.PhongBaoVe.ToLower() == room.ToLower(), ct))
-            throw new RegistrationProblem(409, "Phòng bảo vệ đã có lịch trùng khung giờ.");
-        var members = await db.ThanhVienHoiDongs.Where(m => m.MaHoiDong == councilId)
-            .Select(m => m.MaGiangVien).ToListAsync(ct);
-        var supervisors = await db.VaiTroGiangViens.Where(v => v.MaDeTai == topicId && v.NgayKetThuc == null &&
-            v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD).Select(v => v.MaGiangVien).ToListAsync(ct);
-        var involved = members.Concat(supervisors).Distinct().ToArray();
-        if (await conflicts.AnyAsync(l => l.MaHoiDong == councilId ||
-                l.HoiDong.ThanhVienHoiDongs.Any(m => involved.Contains(m.MaGiangVien)) ||
-                db.VaiTroGiangViens.Any(v => v.MaDeTai == l.MaDeTai && v.NgayKetThuc == null &&
-                    v.LoaiVaiTro == LoaiVaiTroGiangVien.GVHD && involved.Contains(v.MaGiangVien)), ct))
-            throw new RegistrationProblem(409, "Giảng viên hoặc Hội đồng đã có lịch trùng giờ.");
-    }
-
-    private void Log(string action, string entity, long entityId, int? topicId, object? after, string? reason,
-        object? before = null)
-    {
-        db.NhatKyHeThongs.Add(new NhatKyHeThong { MaNguoiDung = Actor, MaDeTai = topicId,
-            HanhDong = action, LoaiThucThe = entity, MaThucThe = entityId,
-            GiaTriCu = before is null ? null : JsonSerializer.Serialize(before),
-            GiaTriMoi = after is null ? null : JsonSerializer.Serialize(after),
-            LyDo = reason, ThoiGian = DateTimeOffset.UtcNow });
-    }
 }

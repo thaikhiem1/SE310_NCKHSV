@@ -9,6 +9,7 @@ public static class CompletionPolicy
     // Metadata is searchable by every authenticated role. Full dossier access is a separate rule.
     public static IQueryable<DeTai> ArchiveTopics(IQueryable<DeTai> topics) => topics.Where(t => t.DaLuuTru && !t.DaHuy &&
         (t.TrangThai == TrangThaiDeTai.BiTuChoi || t.TrangThai == TrangThaiDeTai.Rut || t.TrangThai == TrangThaiDeTai.DeCuongKhongDat ||
+         t.TrangThai == TrangThaiDeTai.KhongDuDieuKienBaoVe ||
          ((t.TrangThai == TrangThaiDeTai.HoanTat || t.TrangThai == TrangThaiDeTai.LuuTru) &&
           t.NghiemThus.Any(n => n.KetQua == KetQuaNghiemThu.Dat && n.NgayChot != null))));
 

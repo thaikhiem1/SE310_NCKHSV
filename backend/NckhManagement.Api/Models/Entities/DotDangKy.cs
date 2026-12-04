@@ -20,6 +20,7 @@ public class DotDangKy
     public NguoiDung NguoiTao { get; set; } = null!;
     public ICollection<MocThoiGian> MocThoiGians { get; set; } = new List<MocThoiGian>();
     public ICollection<LichRanhGiangVien> LichRanhGiangViens { get; set; } = new List<LichRanhGiangVien>();
+    public ICollection<KhungPhongBaoVe> KhungPhongBaoVes { get; set; } = new List<KhungPhongBaoVe>();
     public ICollection<TieuChiRubric> TieuChiRubrics { get; set; } = new List<TieuChiRubric>();
     public ICollection<DeTai> DeTais { get; set; } = new List<DeTai>();
     public CauHinhDot? CauHinhDot { get; set; }

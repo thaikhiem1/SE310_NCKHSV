@@ -605,6 +605,7 @@ public sealed class DefenseScoringService(
         schedule.MaNguoiChotDiem = actor;
         schedule.NgayChotDiem = now;
         schedule.TrangThai = DefenseScoringPolicy.ScheduleDefended;
+        schedule.PhienBan++;
 
         schedule.DeTai.TrangThai = TrangThaiDeTai.DaBaoVe;
         schedule.DeTai.NgayCapNhat = now;
@@ -1567,6 +1568,7 @@ public sealed class DefenseScoringService(
         {
             schedule.MaNguoiXacNhanChinhSua = actor;
             schedule.NgayXacNhanChinhSua = now;
+            schedule.PhienBan++;
             latestEditDoc.TrangThai = "DaXacNhan";
             if (schedule.DeTai.TrangThai == TrangThaiDeTai.ChoChinhSuaSauBaoVe)
             {

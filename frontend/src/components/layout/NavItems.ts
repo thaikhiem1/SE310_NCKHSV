@@ -40,7 +40,7 @@ export const gvNavItems: NavItem[] = [
       { code: 'GV16', label: 'Xác nhận thực hiện', path: 'execution-confirmation' },
       { code: 'GV05', label: 'Tiến độ nhóm', path: 'progress' },
       { code: 'GV06', label: 'Duyệt giữa kỳ', path: 'midterm-approval' },
-      { code: 'GV08', label: 'Chấm điểm quá trình', path: 'process-grading' },
+      { code: 'GV08', label: 'Duyệt báo cáo & chấm quá trình', path: 'process-grading' },
       { code: 'GV14', label: 'Xác nhận kết quả & sản phẩm', path: 'output-confirmation' },
     ],
   },
@@ -118,6 +118,7 @@ export const khoaNavItems: NavItem[] = [
   { label: 'Hội đồng & lịch bảo vệ', to: '/khoa/defense',
     tabs: [
       { code: 'K09', label: 'Thành lập Hội đồng', path: 'council-formation' },
+      { code: 'K09A', label: 'Phòng & khung giờ', path: 'rooms' },
       { code: 'K10', label: 'Lịch dự kiến & xếp lịch', path: 'scheduling' },
       { code: 'K11', label: 'Ngoại lệ lịch', path: 'schedule-exceptions' },
     ],

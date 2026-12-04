@@ -13,7 +13,8 @@ import type { TopicResultDetail } from '../../types/defenseResults'
 import { conclusionLabel, conclusionTone, councilRoleLabel, formatScore, scoreSourceLabel, summaryStatusLabel, summaryStatusTone } from '../defenseResults/defenseResultHelpers'
 import TopicProgress from '../../components/topics/TopicProgress'
 import TopicStatusBadge from '../../components/topics/TopicStatusBadge'
-import { isLockedStatus, memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
+import FinalReportSection from '../../components/finalReport/FinalReportSection'
+import { hasStartedExecution, isLockedStatus, memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
 import type {
   CreateTopicExceptionPayload,
   EligibleExceptionTopic,
@@ -31,7 +32,7 @@ import {
   secondary,
 } from './shared'
 
-type DetailTab = 'overview' | 'members' | 'versions' | 'scores' | 'exceptions' | 'history'
+type DetailTab = 'overview' | 'members' | 'versions' | 'scores' | 'exceptions' | 'history' | 'documents'
 
 export default function TopicDetailPage() {
   const { topicId: rawTopicId } = useParams<{ topicId: string }>()
@@ -314,6 +315,7 @@ export default function TopicDetailPage() {
                 ['scores', 'Điểm & kết quả'],
                 ['exceptions', `Yêu cầu ngoại lệ (${exceptions.length})`],
                 ['history', `Lịch sử hoạt động (${history.length})`],
+                ...(hasStartedExecution(proposal.trangThai) ? [['documents', 'Báo cáo cuối kỳ & tài liệu'] as [DetailTab, string]] : []),
               ] as Array<[DetailTab, string]>
             ).map(([key, label]) => (
               <button
@@ -793,7 +795,10 @@ export default function TopicDetailPage() {
             </section>
           )}
 
-          {/* Tab 6: History */}
+          {/* Tab 6: Final Report & Documents */}
+          {activeTab === 'documents' && hasStartedExecution(proposal.trangThai) && <FinalReportSection topicId={proposal.maDeTai} />}
+
+          {/* Tab 7: History */}
           {activeTab === 'history' && (
             <section className={`${panel} space-y-3`}>
               <h3 className="font-semibold text-slate-900">

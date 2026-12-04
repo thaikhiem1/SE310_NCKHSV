@@ -293,7 +293,8 @@ public sealed class RegistrationService(AppDbContext db)
         // Completion/Archive owns the completion itself; UC04 only checks its finalized signals.
         var unfinished = await db.DeTais.AsNoTracking()
             .Where(t => t.MaDot == id && !t.DaHuy && !(
-                (t.DaLuuTru && (t.TrangThai == TrangThaiDeTai.BiTuChoi || t.TrangThai == TrangThaiDeTai.Rut || t.TrangThai == TrangThaiDeTai.DeCuongKhongDat)) ||
+                (t.DaLuuTru && (t.TrangThai == TrangThaiDeTai.BiTuChoi || t.TrangThai == TrangThaiDeTai.Rut || t.TrangThai == TrangThaiDeTai.DeCuongKhongDat ||
+                    t.TrangThai == TrangThaiDeTai.KhongDuDieuKienBaoVe)) ||
                 (t.DaLuuTru && (t.TrangThai == TrangThaiDeTai.HoanTat || t.TrangThai == TrangThaiDeTai.LuuTru) &&
                     t.NghiemThus.Any(n => n.NgayChot != null && n.KetQua == KetQuaNghiemThu.Dat)) ||
                 (t.TrangThai == TrangThaiDeTai.KhongDatNghiemThu && !t.DaLuuTru &&

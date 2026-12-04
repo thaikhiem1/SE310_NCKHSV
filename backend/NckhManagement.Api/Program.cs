@@ -16,6 +16,7 @@ using NckhManagement.Api.Services.TopicRegistrations;
 using NckhManagement.Api.Services.GroupResearch;
 using NckhManagement.Api.Services.TopicApprovals;
 using NckhManagement.Api.Services.TopicExceptions;
+using NckhManagement.Api.Services.DefenseScheduling;
 
 // Nạp backend/.env (nếu có) vào environment variables trước khi build configuration.
 // Resolve .env regardless of whether `dotnet run --project ...` is invoked from
@@ -68,6 +69,13 @@ builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanProgressServ
 builder.Services.AddScoped<NckhManagement.Api.Services.Kanban.KanbanReminderService>();
 builder.Services.AddHostedService<NckhManagement.Api.Services.Kanban.KanbanReminderWorker>();
 builder.Services.AddScoped<NckhManagement.Api.Services.Midterm.MidtermService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportAccessService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.DocumentCommentService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalGradingService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalEligibilityService>();
+builder.Services.AddScoped<NckhManagement.Api.Services.FinalReport.FinalReportReminderService>();
+builder.Services.AddHostedService<NckhManagement.Api.Services.FinalReport.FinalReportReminderWorker>();
 builder.Services.AddScoped<RegistrationSchemaChecker>();
 builder.Services.AddScoped<ConfigChangeRequestService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -75,6 +83,12 @@ builder.Services.AddScoped<NckhManagement.Api.Services.Topics.TopicService>();
 builder.Services.AddScoped<StudentGroupEligibilityService>();
 builder.Services.AddScoped<TopicRegistrationService>();
 builder.Services.AddScoped<StudentTopicProposalService>();
+builder.Services.AddScoped<DefenseCommitteeService>();
+builder.Services.AddScoped<DefenseResourceService>();
+builder.Services.AddScoped<ScheduleConstraintChecker>();
+builder.Services.AddScoped<ScheduleNotificationService>();
+builder.Services.AddScoped<ScheduleChangeService>();
+builder.Services.AddScoped<IDefenseSchedulingService, DefenseSchedulingService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(ConnectionStringBuilder.Resolve(builder.Configuration)));
