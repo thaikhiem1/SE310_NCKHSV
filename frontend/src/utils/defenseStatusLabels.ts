@@ -1,6 +1,8 @@
 const scheduleStatusLabels: Record<string, string> = {
   DuKien: 'Dự kiến',
   ChinhThuc: 'Chính thức',
+  DaBaoVe: 'Đã bảo vệ',
+  DaHuy: 'Đã hủy',
 }
 
 const councilStatusLabels: Record<string, string> = {
