@@ -10,7 +10,8 @@ import {
 import { topicExceptionService } from '../../services/topicExceptionService'
 import TopicProgress from '../../components/topics/TopicProgress'
 import TopicStatusBadge from '../../components/topics/TopicStatusBadge'
-import { isLockedStatus, memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
+import FinalReportSection from '../../components/finalReport/FinalReportSection'
+import { hasStartedExecution, isLockedStatus, memberStatusLabel, requestStatusInfo, sourceLabel, statusInfo, topicCode } from '../../utils/topicDisplay'
 import type {
   CreateTopicExceptionPayload,
   EligibleExceptionTopic,
@@ -28,7 +29,7 @@ import {
   secondary,
 } from './shared'
 
-type DetailTab = 'overview' | 'members' | 'versions' | 'exceptions' | 'history'
+type DetailTab = 'overview' | 'members' | 'versions' | 'exceptions' | 'history' | 'documents'
 
 export default function TopicDetailPage() {
   const { topicId: rawTopicId } = useParams<{ topicId: string }>()
@@ -307,6 +308,7 @@ export default function TopicDetailPage() {
                 ['versions', `Phiên bản (${versions.length})`],
                 ['exceptions', `Yêu cầu ngoại lệ (${exceptions.length})`],
                 ['history', `Lịch sử hoạt động (${history.length})`],
+                ...(hasStartedExecution(proposal.trangThai) ? [['documents', 'Báo cáo cuối kỳ & tài liệu'] as [DetailTab, string]] : []),
               ] as Array<[DetailTab, string]>
             ).map(([key, label]) => (
               <button
@@ -702,6 +704,8 @@ export default function TopicDetailPage() {
           )}
 
           {/* Tab 5: History */}
+          {activeTab === 'documents' && hasStartedExecution(proposal.trangThai) && <FinalReportSection topicId={proposal.maDeTai} />}
+
           {activeTab === 'history' && (
             <section className={`${panel} space-y-3`}>
               <h3 className="font-semibold text-slate-900">

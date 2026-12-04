@@ -7,10 +7,6 @@ export type ProgressItem = {
   tongCongViec: number; hoanThanh: number; treHan: number; coBaoCaoGiuaKy: boolean
 }
 export type ProgressResponse = { roundId: number; midtermEnabled: boolean; limited: boolean; items: ProgressItem[] }
-export type EligibilityItem = { maDeTai: number; tenDeTai: string; trangThai: string;
-  coBaoCaoCuoiKy: boolean; soTaiLieu: number; dieuKien: string }
-export type EligibilityResponse = { roundId: number; scoringConnected: boolean;
-  explanation: string; limited: boolean; items: EligibilityItem[] }
 export type AcceptanceItem = { maDeTai: number; tenDeTai: string; trangThai: string; daLuuTru: boolean;
   ngayLuuTru: string | null; soTaiLieu: number; soLanNghiemThu: number; ketQuaGanNhat: string | null }
 export type AcceptanceResponse = { roundId: number; limited: boolean;
@@ -26,7 +22,7 @@ export type DefenseSchedule = { maLich: number; maHoiDong: number; tenHoiDong: s
 export type ScheduleRequest = { maYeuCau: number; maLichBaoVe: number; lyDo: string; hoTen?: string;
   trangThai: string; ngayGui: string; noiDungDeXuat: string | null; ghiChuDuyet: string | null }
 export type ArchiveTopic = { maDeTai: number; maDot: number; tenDeTai: string;
-  trangThai: string; ngayLuuTru: string | null; soTaiLieu: number }
+  trangThai: string; ngayLuuTru: string | null; soTaiLieu: number; tenDot: string; linhVuc: string | null; tuKhoa: string | null; canViewDetail: boolean }
 export type ArchiveResult = { items: ArchiveTopic[]; total: number; page: number; pageSize: number; readonlyArchive: boolean }
 
 export type LecturerCouncilSchedule = { maLich: number; maDeTai: number; tenDeTai: string;
@@ -98,7 +94,6 @@ const ROOT = '/research-operations'
 export const researchOperationsService = {
   rounds: async () => (await api.get<RoundOption[]>(`${ROOT}/rounds`)).data,
   progress: async (roundId: number) => (await api.get<ProgressResponse>(`${ROOT}/faculty/progress`, { params: { roundId } })).data,
-  eligibility: async (roundId: number) => (await api.get<EligibilityResponse>(`${ROOT}/faculty/eligibility`, { params: { roundId } })).data,
   acceptance: async (roundId: number) => (await api.get<AcceptanceResponse>(`${ROOT}/faculty/acceptance`, { params: { roundId } })).data,
   lecturers: async () => (await api.get<LecturerOption[]>(`${ROOT}/faculty/lecturers`)).data,
   defenseSettings: async (roundId: number) => (await api.get<{ minimumMembers: number; hasConfiguration: boolean }>(`${ROOT}/defense/settings`, { params: { roundId } })).data,
@@ -169,6 +164,6 @@ export const researchOperationsService = {
   requestScheduleChange: async (payload: { maLich: number; lyDo: string; maPhong?: number | null; phongBaoVe: string;
     thoiGianBatDau: string; thoiGianKetThuc: string }) =>
     (await api.post(`${ROOT}/lecturer/schedule-requests`, payload)).data,
-  archive: async (params: { roundId?: number; keyword?: string; page: number; pageSize: number }) =>
+  archive: async (params: { roundId?: number; keyword?: string; field?: string; page: number; pageSize: number }) =>
     (await api.get<ArchiveResult>(`${ROOT}/archive`, { params })).data,
 }

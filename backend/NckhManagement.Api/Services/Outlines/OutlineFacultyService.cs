@@ -155,6 +155,7 @@ public sealed class OutlineFacultyService(AppDbContext db, TimeProvider clock)
         var updated = await db.DeTais.Where(t => t.MaDeTai == topicId && t.TrangThai == TrangThaiDeTai.ChoKhoaXacNhanDeCuong)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.TrangThai, transition.NextStatus)
                 .SetProperty(t => t.DaLuuTru, t => ends || t.DaLuuTru)
+                .SetProperty(t => t.NgayLuuTru, t => ends ? now : t.NgayLuuTru)
                 // Bắt đầu bước xác nhận thực hiện từ trạng thái sạch: chưa ai xác nhận.
                 .SetProperty(t => t.NgayCNDTXacNhan, t => (DateTimeOffset?)null)
                 .SetProperty(t => t.NgayGVHDXacNhanThucHien, t => (DateTimeOffset?)null)

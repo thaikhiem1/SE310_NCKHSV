@@ -6,7 +6,7 @@ import { COLUMNS, kanbanService, type KanbanBoard, type KanbanComment, type Kanb
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { toast } from '../../utils/toast'
 
-/** Ngăn chi tiết task: thông tin, bình luận, sửa và xóa. GVHD ẩn được bình luận (kèm lý do). */
+/** Ngăn chi tiết task: thông tin, bình luận, sửa và xóa. Nhóm, GVHD và Khoa bình luận; chỉ GVHD ẩn được bình luận (kèm lý do). */
 export default function TaskDrawer({ board, task, onClose, onEdit, onDelete, onChanged }: {
   board: KanbanBoard
   task: KanbanTask | null
@@ -37,7 +37,7 @@ export default function TaskDrawer({ board, task, onClose, onEdit, onDelete, onC
   }
 
   const column = COLUMNS.find(c => c.key === task?.trangThai)
-  const canComment = board.bangMo && board.vaiTro !== 'XemChiDoc'
+  const canComment = board.coTheBinhLuan
   const sprint = board.sprints.find(s => s.maGiaiDoan === task?.maSprint)
 
   return (

@@ -11,7 +11,17 @@ public enum KanbanRole
     /// <summary>Thành viên đã vào nhóm.</summary>
     Member,
     /// <summary>Giảng viên hướng dẫn.</summary>
-    Supervisor
+    Supervisor,
+    /// <summary>Khoa: xem bảng và bình luận trên task (UC-26), không sửa, chuyển hay xóa.</summary>
+    Faculty
+}
+
+/// <summary>Loại nhắc hạn của một task chưa hoàn thành.</summary>
+public enum KanbanReminder
+{
+    None,
+    DueSoon,
+    Overdue
 }
 
 /// <summary>
@@ -33,7 +43,7 @@ public sealed record KanbanCheck(bool Allowed, string? Error = null, int Status 
 /// Luật nghiệp vụ của Kanban (milestone, sprint, task). Thuần logic, không dùng cơ sở dữ liệu, để kiểm thử độc lập.
 /// <code>
 /// Đề tài -> Milestone (tùy chọn) -> Sprint -> Task
-/// Task:      CanLam -> DangLam -> ChoDuyet -> HoanThanh (GVHD duyệt); GVHD có thể trả ChoDuyet về DangLam
+/// Task:      CanLam -> DangLam -> ChoDuyet -> HoanThanh (CNĐT hoặc GVHD duyệt); GVHD có thể trả ChoDuyet về DangLam
 /// Sprint:    ChuaBatDau -> DangChay -> DaKetThuc (chỉ một sprint DangChay mỗi đề tài)
 /// Milestone: Mo -> DaChot
 /// </code>
@@ -47,10 +57,29 @@ public static class KanbanPolicy
 
     private static readonly string[] StudentColumns = [TaskTodo, TaskDoing, TaskReview];
 
+    /// <summary>Khoảng trước hạn chót bắt đầu nhắc "sắp đến hạn".</summary>
+    public static readonly TimeSpan DueSoonWindow = TimeSpan.FromHours(24);
+
     // ----- Điều kiện mở bảng -----
 
+    /// <summary>Bảng chỉ cho sửa khi đề tài đang thực hiện.</summary>
     public static bool BoardIsOpen(string? topicStatus, bool cancelled) =>
         !cancelled && topicStatus == TrangThaiDeTai.DangThucHien;
+
+    /// <summary>Đề tài đã qua xác nhận thực hiện thì bảng còn xem được (chỉ đọc sau giai đoạn thực hiện).</summary>
+    public static bool BoardIsVisible(string? topicStatus, bool cancelled) =>
+        !cancelled && TrangThaiDeTai.HasStartedExecution(topicStatus);
+
+    public static string? ClosedReason(string? topicStatus, bool cancelled) =>
+        BoardIsOpen(topicStatus, cancelled) ? null
+        : cancelled ? "Đề tài đã bị hủy."
+        : TrangThaiDeTai.HasStartedExecution(topicStatus) ? "Đề tài đã qua giai đoạn thực hiện, bảng Kanban chỉ còn xem."
+        : "Bảng Kanban mở khi đề tài bắt đầu thực hiện.";
+
+    /// <summary>Milestone và sprint phải nằm trong khung thời gian của đợt.</summary>
+    public static bool PhaseFitsRound(
+        DateTimeOffset start, DateTimeOffset end, DateTimeOffset roundStart, DateTimeOffset roundEnd) =>
+        start >= roundStart && end <= roundEnd;
 
     // ----- Quyền theo vai trò -----
 
@@ -58,7 +87,11 @@ public static class KanbanPolicy
     public static bool CanManageSprint(KanbanRole role) => role == KanbanRole.Leader;
     public static bool CanCreateTask(KanbanRole role) => role is KanbanRole.Leader or KanbanRole.Member;
     public static bool CanAssignOthers(KanbanRole role) => role == KanbanRole.Leader;
+    /// <summary>Nhóm, GVHD và Khoa bình luận trên task; Admin chỉ xem.</summary>
     public static bool CanComment(KanbanRole role) => role != KanbanRole.None;
+
+    /// <summary>CNĐT nghiệm thu task (Chờ duyệt sang Hoàn thành); GVHD duyệt hoặc trả về khi muốn.</summary>
+    public static bool CanApproveTask(KanbanRole role) => role is KanbanRole.Leader or KanbanRole.Supervisor;
 
     // ----- Milestone -----
 
@@ -128,14 +161,15 @@ public static class KanbanPolicy
 
     /// <summary>
     /// Kiểm tra việc chuyển task sang cột khác. Nhóm trưởng và thành viên chuyển giữa CanLam, DangLam, ChoDuyet
-    /// (thành viên chỉ chuyển task của mình, liền kề trừ khi đợt cho phép bỏ qua bước). Chỉ GVHD đưa ChoDuyet sang
-    /// HoanThanh hoặc trả về DangLam (bắt buộc lý do).
+    /// (thành viên chỉ chuyển task của mình, liền kề trừ khi đợt cho phép bỏ qua bước). CNĐT nghiệm thu task từ
+    /// ChoDuyet sang HoanThanh. GVHD không bắt buộc thao tác, nhưng có thể duyệt ChoDuyet sang HoanThanh hoặc trả về
+    /// DangLam (bắt buộc lý do). Khoa và Admin không chuyển task.
     /// </summary>
     /// <param name="isMine">Task giao cho tôi, hoặc chưa giao và do tôi tạo.</param>
     public static KanbanCheck CheckMove(
         KanbanRole role, bool isMine, string from, string to, bool allowSkip, string? reason)
     {
-        if (role == KanbanRole.None) return KanbanCheck.Forbid("Bạn không có quyền với bảng này.");
+        if (role is KanbanRole.None or KanbanRole.Faculty) return KanbanCheck.Forbid("Bạn không có quyền chuyển task trên bảng này.");
         if (from == to) return KanbanCheck.Deny("Task đã ở cột này.");
 
         if (role == KanbanRole.Supervisor)
@@ -146,8 +180,13 @@ public static class KanbanPolicy
             return KanbanCheck.Forbid("Giảng viên hướng dẫn chỉ duyệt hoặc trả về các task đang chờ duyệt.");
         }
 
-        if (to == TaskDone) return KanbanCheck.Forbid("Chỉ giảng viên hướng dẫn mới đưa task sang Hoàn thành.");
         if (from == TaskDone) return KanbanCheck.Deny("Task đã hoàn thành, không thể chuyển lại.");
+        if (to == TaskDone)
+        {
+            if (role != KanbanRole.Leader)
+                return KanbanCheck.Forbid("Chỉ chủ nhiệm đề tài hoặc giảng viên hướng dẫn đưa task sang Hoàn thành.");
+            return from == TaskReview ? KanbanCheck.Ok : KanbanCheck.Deny("Task phải qua cột Chờ duyệt trước khi hoàn thành.");
+        }
         if (role == KanbanRole.Member && !isMine) return KanbanCheck.Forbid("Bạn chỉ chuyển được task của mình.");
         if (!allowSkip && Math.Abs(Array.IndexOf(StudentColumns, to) - Array.IndexOf(StudentColumns, from)) > 1)
             return KanbanCheck.Deny("Chỉ chuyển sang cột liền kề.");
@@ -168,4 +207,34 @@ public static class KanbanPolicy
 
     /// <summary>Tiến độ phần trăm: số task hoàn thành trên tổng số task (0 nếu chưa có task).</summary>
     public static int Progress(int done, int total) => total <= 0 ? 0 : (int)Math.Round(done * 100.0 / total);
+
+    // ----- Nhắc hạn và kết thúc sprint -----
+
+    /// <summary>Nhắc hạn cho một task: quá hạn, sắp đến hạn (trong <see cref="DueSoonWindow"/>), hoặc không nhắc.</summary>
+    public static KanbanReminder TaskReminder(DateTimeOffset now, DateTimeOffset? due, string status)
+    {
+        if (due is not { } deadline || status == TaskDone) return KanbanReminder.None;
+        if (now > deadline) return KanbanReminder.Overdue;
+        return deadline - now <= DueSoonWindow ? KanbanReminder.DueSoon : KanbanReminder.None;
+    }
+
+    /// <summary>Mã sự kiện chống gửi trùng: đổi hạn chót thì sinh mã mới và được nhắc lại.</summary>
+    public static string TaskReminderKey(int taskId, DateTimeOffset due, KanbanReminder kind) =>
+        $"kanban:task:{taskId}:{due.UtcTicks}:{(kind == KanbanReminder.Overdue ? "overdue" : "soon")}";
+
+    public static string SprintOverdueKey(int sprintId, DateTimeOffset end) =>
+        $"kanban:sprint:{sprintId}:{end.UtcTicks}:overdue";
+
+    /// <summary>Sprint đang chạy đã quá ngày kết thúc mà nhóm chưa bấm kết thúc.</summary>
+    public static bool SprintOverdue(DateTimeOffset now, string status, DateTimeOffset end) =>
+        status == TrangThaiGiaiDoan.DangChay && now > end;
+
+    /// <summary>Sprint nhận các task chưa xong khi kết thúc sprint trước: khác sprint nguồn và chưa kết thúc.</summary>
+    public static KanbanCheck CanCarryOverTo(int sourceSprintId, int targetSprintId, string targetStatus)
+    {
+        if (targetSprintId == sourceSprintId) return KanbanCheck.Invalid("Sprint nhận task phải khác sprint đang kết thúc.");
+        return targetStatus == TrangThaiGiaiDoan.DaKetThuc
+            ? KanbanCheck.Deny("Không chuyển task sang sprint đã kết thúc.")
+            : KanbanCheck.Ok;
+    }
 }

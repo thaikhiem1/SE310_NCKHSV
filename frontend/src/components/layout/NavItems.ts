@@ -40,7 +40,7 @@ export const gvNavItems: NavItem[] = [
       { code: 'GV16', label: 'Xác nhận thực hiện', path: 'execution-confirmation' },
       { code: 'GV05', label: 'Tiến độ nhóm', path: 'progress' },
       { code: 'GV06', label: 'Duyệt giữa kỳ', path: 'midterm-approval' },
-      { code: 'GV08', label: 'Chấm điểm quá trình', path: 'process-grading' },
+      { code: 'GV08', label: 'Duyệt báo cáo & chấm quá trình', path: 'process-grading' },
       { code: 'GV14', label: 'Xác nhận kết quả & sản phẩm', path: 'output-confirmation' },
     ],
   },
@@ -59,6 +59,7 @@ export const gvNavItems: NavItem[] = [
   },
   { label: 'Phúc khảo', to: '/giangvien/appeal-responses' },
   { label: 'Lịch rảnh & đổi lịch', to: '/giangvien/availability-schedule' },
+  { label: 'Kho lưu trữ & tra cứu', to: '/giangvien/archive' },
 ]
 
 export const svNavItems: NavItem[] = [
@@ -94,6 +95,7 @@ export const svNavItems: NavItem[] = [
   },
   { label: 'Hồ sơ lưu trữ', to: '/sinhvien/archive-outputs', title: 'Hồ sơ lưu trữ & sản phẩm đầu ra' },
   { label: 'Yêu cầu ngoại lệ', to: '/sinhvien/exception-requests' },
+  { label: 'Kho lưu trữ & tra cứu', to: '/sinhvien/archive' },
 ]
 
 export const khoaNavItems: NavItem[] = [
@@ -136,4 +138,5 @@ export const khoaNavItems: NavItem[] = [
   },
   { label: 'Theo dõi nhóm & GVHD', to: '/khoa/groups-overview' },
   { label: 'Nhật ký audit', to: '/khoa/audit-logs', title: 'Nhật ký hệ thống' },
+  { label: 'Kho lưu trữ & tra cứu', to: '/khoa/archive' },
 ]

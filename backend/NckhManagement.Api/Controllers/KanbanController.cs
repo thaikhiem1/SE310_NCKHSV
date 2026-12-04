@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NckhManagement.Api.Services.Kanban;
 
 namespace NckhManagement.Api.Controllers;
@@ -8,13 +9,18 @@ namespace NckhManagement.Api.Controllers;
 [Route("api/kanban")]
 public sealed class KanbanController(KanbanService service, KanbanProgressService progress) : GroupResearchControllerBase
 {
-    /// <summary>Đề tài đang thực hiện của người đăng nhập (sinh viên: của nhóm, GVHD: các đề tài hướng dẫn).</summary>
+    /// <summary>Đề tài đã bắt đầu thực hiện của người đăng nhập (sinh viên: của nhóm, GVHD: các đề tài hướng dẫn).</summary>
     [HttpGet("topics")]
     public Task<IActionResult> Topics(CancellationToken ct) => Run(async () => Ok(await service.TopicsAsync(Actor, Role, ct)));
 
     [HttpGet("topics/{topicId:int}/board")]
     public Task<IActionResult> Board(int topicId, CancellationToken ct) =>
         Run(async () => Ok(await service.BoardAsync(topicId, Actor, Role, ct)));
+
+    /// <summary>Tóm tắt tiến độ theo sprint và theo thành viên (căn cứ chấm điểm quá trình của GVHD).</summary>
+    [HttpGet("topics/{topicId:int}/summary")]
+    public Task<IActionResult> Summary(int topicId, CancellationToken ct) =>
+        Run(async () => Ok(await service.SummaryAsync(topicId, Actor, Role, ct)));
 
     // ----- Khoa theo dõi tiến độ (chỉ đọc) và xuất Excel -----
 
@@ -77,8 +83,9 @@ public sealed class KanbanController(KanbanService service, KanbanProgressServic
 
     [Authorize(Roles = "SinhVien")]
     [HttpPost("sprints/{sprintId:int}/end")]
-    public Task<IActionResult> EndSprint(int sprintId, CancellationToken ct) =>
-        Run(async () => Ok(await service.EndSprintAsync(sprintId, Actor, Role, ct)));
+    public Task<IActionResult> EndSprint(
+        int sprintId, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] EndSprintRequest? request, CancellationToken ct) =>
+        Run(async () => Ok(await service.EndSprintAsync(sprintId, request, Actor, Role, ct)));
 
     [Authorize(Roles = "SinhVien")]
     [HttpDelete("sprints/{sprintId:int}")]
@@ -113,7 +120,7 @@ public sealed class KanbanController(KanbanService service, KanbanProgressServic
     public Task<IActionResult> Comments(int taskId, CancellationToken ct) =>
         Run(async () => Ok(await service.CommentsAsync(taskId, Actor, Role, ct)));
 
-    [Authorize(Roles = "SinhVien,GiangVien")]
+    [Authorize(Roles = "SinhVien,GiangVien,Khoa")]
     [HttpPost("tasks/{taskId:int}/comments")]
     public Task<IActionResult> AddComment(int taskId, [FromBody] CommentRequest request, CancellationToken ct) =>
         Run(async () => Ok(await service.AddCommentAsync(taskId, request, Actor, Role, ct)));

@@ -615,7 +615,9 @@ public sealed class GroupResearchService(
     {
         var others = await db.DeTais.AsNoTracking().Where(x => x.MaDeTai != topicId &&
             x.TrangThai != "Rut" && x.TrangThai != "TuChoi" &&
-            (x.DaLuuTru || x.MaDot == roundId))
+            !x.DaHuy && x.TrangThai != TrangThaiDeTai.KhongDatNghiemThu && x.TrangThai != TrangThaiDeTai.DeCuongKhongDat && x.TrangThai != TrangThaiDeTai.BiTuChoi &&
+            ((!x.DaLuuTru && x.MaDot == roundId) || (x.DaLuuTru && (x.TrangThai == TrangThaiDeTai.HoanTat || x.TrangThai == TrangThaiDeTai.LuuTru) &&
+                x.NghiemThus.Any(n => n.KetQua == KetQuaNghiemThu.Dat && n.NgayChot != null))))
             .Select(x => new { x.TenDeTai }).Take(1000).ToListAsync(ct);
         var match = others.Select(x => new { x.TenDeTai, Score = Similarity(title, x.TenDeTai) })
             .OrderByDescending(x => x.Score).FirstOrDefault();

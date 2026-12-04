@@ -88,7 +88,7 @@ public sealed class DuplicateCheckService(AppDbContext db, IOptions<DuplicateChe
     /// Kho so khớp chỉ gồm các đề tài đang chạy song song: cùng đợt, chưa hủy (cờ dahuy), chưa kết thúc
     /// (trạng thái không nằm trong danh sách loại, gồm cả HoanTat), chưa lưu trữ, và không phải chính đề tài
     /// đang xét. Mỗi đề tài lấy phiên bản mới nhất; chưa có phiên bản nào thì dùng nội dung trên detai.
-    /// Đề tài của các đợt trước (đã hoàn tất, lưu trữ) cố ý không nằm trong kho để truy vấn nhẹ.
+    /// UC-46: bổ sung đề tài nghiệm thu đạt đã hoàn tất/lưu trữ từ đợt trước.
     /// </summary>
     private async Task<List<KhoCandidate>> LoadKhoAsync(int maDot, int? excludeTopicId, CancellationToken ct)
     {
@@ -97,7 +97,9 @@ public sealed class DuplicateCheckService(AppDbContext db, IOptions<DuplicateChe
         // Hủy là cờ dahuy chứ không phải trạng thái nên phải lọc riêng. Mọi bộ lọc đặt trước phép chiếu
         // vì EF không dịch được Where đặt sau khi chiếu sang record. Điều kiện madot và trangthai dùng được chỉ mục ix_detai_madot_trangthai.
         var topics = db.DeTais.AsNoTracking()
-            .Where(d => d.MaDot == maDot && !d.DaHuy && !d.DaLuuTru && !excluded.Contains(d.TrangThai));
+            .Where(d => !d.DaHuy && d.TrangThai != "KhongDatNghiemThu" && ((d.MaDot == maDot && !d.DaLuuTru && !excluded.Contains(d.TrangThai)) ||
+                (d.MaDot != maDot && d.DotDangKy.NgayBatDau < db.DotDangKys.Where(r => r.MaDot == maDot).Select(r => r.NgayBatDau).First() && d.DaLuuTru && (d.TrangThai == "HoanTat" || d.TrangThai == "LuuTru") &&
+                 d.NghiemThus.Any(n => n.KetQua == NckhManagement.Api.Models.Enums.KetQuaNghiemThu.Dat && n.NgayChot != null))));
         if (excludeTopicId is { } id) topics = topics.Where(d => d.MaDeTai != id);
 
         var query =

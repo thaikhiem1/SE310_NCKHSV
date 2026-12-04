@@ -69,6 +69,10 @@ public sealed class TopicStatusTests
     [InlineData("ChoKhoaXacNhanDeCuong", true)]
     [InlineData("ChoXacNhanThucHien", true)]
     [InlineData("DangThucHien", true)]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy", true)]
+    [InlineData("ChoChamBaoCaoCuoiKy", true)]
+    [InlineData("DuDieuKienBaoVe", true)]
+    [InlineData("KhongDuDieuKienBaoVe", false)]
     [InlineData("ChoKhoa", false)]
     [InlineData("CanSuaDeXuat", false)]
     [InlineData("BiTuChoi", false)]
@@ -81,8 +85,12 @@ public sealed class TopicStatusTests
     [InlineData("BiTuChoi", true)]
     [InlineData("DeCuongKhongDat", true)]
     [InlineData("Rut", true)]
+    [InlineData("KhongDuDieuKienBaoVe", true)]
     [InlineData("ChoPhanBien", false)]
     [InlineData("DangThucHien", false)]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy", false)]
+    [InlineData("ChoChamBaoCaoCuoiKy", false)]
+    [InlineData("DuDieuKienBaoVe", false)]
     public void TerminalStatusesAreFinal(string status, bool terminal) =>
         Assert.Equal(terminal, TrangThaiDeTai.IsTerminal(status));
 
@@ -121,6 +129,18 @@ public sealed class TopicStatusTests
     [InlineData("ChoKhoa", false)]
     public void ExceptionsAreAcceptedInEveryLockedStage(string status, bool accepted) =>
         Assert.Equal(accepted, TopicExceptionPolicy.CanTopicAcceptException(status, lockedGroupAndSupervisor: true, archived: false));
+
+    [Theory]
+    [InlineData("ChoXacNhanThucHien", false)]
+    [InlineData("DangThucHien", true)]
+    [InlineData("ChoGVHDDuyetBaoCaoCuoiKy", true)]
+    [InlineData("ChoChamBaoCaoCuoiKy", true)]
+    [InlineData("DuDieuKienBaoVe", true)]
+    [InlineData("KhongDuDieuKienBaoVe", true)]
+    [InlineData("LuuTru", true)]
+    [InlineData("Rut", false)]
+    public void ExecutionStartedCoversEveryStageAfterConfirmation(string status, bool started) =>
+        Assert.Equal(started, TrangThaiDeTai.HasStartedExecution(status));
 
     [Fact]
     public void FailedOutlineCanBeReleasedByTheGroup() =>

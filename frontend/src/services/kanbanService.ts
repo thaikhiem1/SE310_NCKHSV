@@ -31,14 +31,38 @@ export type KanbanTask = {
 
 export type KanbanBoard = {
   maDeTai: number; tenDeTai: string; trangThaiDeTai: string; bangMo: boolean; lyDoDong: string | null
-  vaiTro: 'NhomTruong' | 'ThanhVien' | 'GVHD' | 'XemChiDoc'
+  /** Khoa: xem và bình luận; XemChiDoc: Admin. */
+  vaiTro: 'NhomTruong' | 'ThanhVien' | 'GVHD' | 'Khoa' | 'XemChiDoc'
   coTheQuanLyMilestone: boolean; coTheQuanLySprint: boolean; coTheTaoTask: boolean; coTheGiaoNguoiKhac: boolean
   choPhepBoQuaBuoc: boolean
+  /** Được viết bình luận trên task (nhóm, GVHD, Khoa khi bảng còn mở). */
+  coTheBinhLuan: boolean
+  /** Được đưa task từ Chờ duyệt sang Hoàn thành (chủ nhiệm, GVHD). */
+  coTheDuyetTask: boolean
   thanhVien: KanbanMember[]; milestones: KanbanMilestone[]; sprints: KanbanSprint[]; tasks: KanbanTask[]
 }
 
 export type KanbanTopic = {
   maDeTai: number; tenDeTai: string; truongNhom: string; tongTask: number; taskXong: number; tienDo: number; choDuyet: number
+  trangThaiDeTai: string
+  /** true: đang thực hiện, sửa được; false: đã qua giai đoạn thực hiện, chỉ xem. */
+  bangMo: boolean
+}
+
+export type KanbanSummarySprint = {
+  maGiaiDoan: number; ten: string; trangThai: KanbanSprint['trangThai']; ngayBatDau: string; ngayKetThuc: string
+  tongTask: number; taskXong: number; tienDo: number; quaHan: number
+}
+export type KanbanSummaryMember = {
+  maNguoiDung: number; maSo: string; hoTen: string; laNhomTruong: boolean
+  duocGiao: number; hoanThanh: number; tienDo: number; quaHan: number; soLanTraVe: number
+}
+/** Tóm tắt Kanban của đề tài: căn cứ chấm điểm quá trình của GVHD. */
+export type KanbanSummary = {
+  maDeTai: number; tenDeTai: string; trangThaiDeTai: string; bangMo: boolean
+  tongTask: number; taskXong: number; choDuyet: number; quaHan: number; tienDo: number; soLanTraVe: number
+  soSprint: number; sprintDaKetThuc: number; capNhatGanNhat: string | null
+  sprints: KanbanSummarySprint[]; thanhVien: KanbanSummaryMember[]
 }
 
 export type KanbanComment = {
@@ -72,6 +96,7 @@ const board = async <T,>(request: Promise<{ data: T }>) => (await request).data
 export const kanbanService = {
   topics: async () => (await api.get<KanbanTopic[]>('/kanban/topics')).data,
   board: (topicId: number) => board(api.get<KanbanBoard>(`/kanban/topics/${topicId}/board`)),
+  summary: async (topicId: number) => (await api.get<KanbanSummary>(`/kanban/topics/${topicId}/summary`)).data,
 
   createMilestone: (topicId: number, input: MilestoneInput) => board(api.post<KanbanBoard>(`/kanban/topics/${topicId}/milestones`, input)),
   updateMilestone: (id: number, input: MilestoneInput) => board(api.put<KanbanBoard>(`/kanban/milestones/${id}`, input)),
@@ -81,7 +106,9 @@ export const kanbanService = {
   createSprint: (topicId: number, input: SprintInput) => board(api.post<KanbanBoard>(`/kanban/topics/${topicId}/sprints`, input)),
   updateSprint: (id: number, input: SprintInput) => board(api.put<KanbanBoard>(`/kanban/sprints/${id}`, input)),
   startSprint: (id: number) => board(api.post<KanbanBoard>(`/kanban/sprints/${id}/start`)),
-  endSprint: (id: number) => board(api.post<KanbanBoard>(`/kanban/sprints/${id}/end`)),
+  /** Kết thúc sprint; có `maSprintTiepTheo` thì các task chưa xong chuyển sang sprint đó. */
+  endSprint: (id: number, maSprintTiepTheo: number | null = null) =>
+    board(api.post<KanbanBoard>(`/kanban/sprints/${id}/end`, { maSprintTiepTheo })),
   deleteSprint: (id: number) => board(api.delete<KanbanBoard>(`/kanban/sprints/${id}`)),
 
   createTask: (sprintId: number, input: TaskInput) => board(api.post<KanbanBoard>(`/kanban/sprints/${sprintId}/tasks`, input)),

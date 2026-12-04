@@ -12,7 +12,7 @@ public class PhanBienTaiLieuConfiguration : IEntityTypeConfiguration<PhanBienTai
         {
             table.HasCheckConstraint(
                 "ck_phanbientailieu_buocduyet",
-                "buocduyet IN ('GVHDKiemTra', 'GVPBPhanBien', 'KhoaXacNhan', 'GVHDDuyetGiuaKy')");
+                "buocduyet IN ('GVHDKiemTra', 'GVPBPhanBien', 'KhoaXacNhan', 'GVHDDuyetGiuaKy', 'GVHDDuyetCuoiKy')");
             table.HasCheckConstraint(
                 "ck_phanbientailieu_ketqua",
                 "ketqua IN ('Dat', 'YeuCauSua', 'KhongDat', 'Duyet', 'TuChoi')");

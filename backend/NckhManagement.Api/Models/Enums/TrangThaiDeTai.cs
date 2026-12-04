@@ -17,6 +17,10 @@ namespace NckhManagement.Api.Models.Enums;
 /// <item>ChoKhoaXacNhanDeCuong: GVPB đã có kết quả Đạt hoặc Không đạt, chờ Khoa xác nhận.</item>
 /// <item>ChoXacNhanThucHien: đề cương đạt, chờ chủ nhiệm và GVHD xác nhận thực hiện.</item>
 /// <item>DangThucHien: đang thực hiện (đã khóa tên đề tài, mở Kanban).</item>
+/// <item>ChoGVHDDuyetBaoCaoCuoiKy: đã nộp báo cáo cuối kỳ, chờ GVHD duyệt (yêu cầu nộp lại thì về DangThucHien).
+/// ChoChamBaoCaoCuoiKy: GVHD đã duyệt, chờ GVHD và GVPB chấm. DuDieuKienBaoVe: đủ điểm, chờ xếp lịch.
+/// KhongDuDieuKienBaoVe: Khoa xác định không đủ điều kiện bảo vệ (kết thúc).</item>
+/// <item>ChoNopHoSoLuuTru, ChoNghiemThu, NghiemThuDat, HoanTat, LuuTru, KhongDatNghiemThu: giai đoạn hồ sơ và nghiệm thu.</item>
 /// <item>BiTuChoi: Khoa từ chối đề xuất (kết thúc). DeCuongKhongDat: đề cương không đạt (kết thúc). Rut: rút sau khóa qua ngoại lệ (kết thúc).</item>
 /// </list>
 /// Hủy trước khi khóa là cờ <c>detai.dahuy</c> do GV hoặc nhóm thực hiện, không phải trạng thái.
@@ -36,26 +40,49 @@ public static class TrangThaiDeTai
     public const string ChoKhoaXacNhanDeCuong = "ChoKhoaXacNhanDeCuong";
     public const string ChoXacNhanThucHien = "ChoXacNhanThucHien";
     public const string DangThucHien = "DangThucHien";
+    /// <summary>CNĐT đã nộp báo cáo cuối kỳ (bản chốt), chờ GVHD duyệt. GVHD yêu cầu nộp lại thì quay về DangThucHien.</summary>
+    public const string ChoGVHDDuyetBaoCaoCuoiKy = "ChoGVHDDuyetBaoCaoCuoiKy";
+    /// <summary>GVHD đã duyệt báo cáo cuối kỳ, chờ GVHD và GVPB chấm điểm.</summary>
+    public const string ChoChamBaoCaoCuoiKy = "ChoChamBaoCaoCuoiKy";
+    /// <summary>Đã có đủ điểm GVHD và GVPB: chờ xếp lịch bảo vệ.</summary>
     public const string DuDieuKienBaoVe = "DuDieuKienBaoVe";
+    /// <summary>Khoa xác định không đủ điều kiện bảo vệ (quá hạn nộp hoặc quá hạn chấm, không gia hạn). Kết thúc.</summary>
+    public const string KhongDuDieuKienBaoVe = "KhongDuDieuKienBaoVe";
     public const string DaXepLichBaoVe = "DaXepLichBaoVe";
     public const string BiTuChoi = "BiTuChoi";
     public const string DeCuongKhongDat = "DeCuongKhongDat";
     public const string Rut = "Rut";
+    public const string ChoNopHoSoLuuTru = "ChoNopHoSoLuuTru";
+    public const string ChoNghiemThu = "ChoNghiemThu";
+    public const string NghiemThuDat = "NghiemThuDat";
+    public const string KhongDatNghiemThu = "KhongDatNghiemThu";
+    public const string HoanTat = "HoanTat";
+    public const string LuuTru = "LuuTru";
 
-    /// <summary>Các trạng thái từ khi Khoa duyệt đến khi đang thực hiện: nhóm và GVHD đã khóa, ngoại lệ được phép.</summary>
+    /// <summary>Các trạng thái từ khi Khoa duyệt đến trước khi xếp lịch bảo vệ: nhóm và GVHD đã khóa, ngoại lệ được phép.</summary>
     public static readonly IReadOnlyList<string> LockedStatuses =
     [
         ChoNopDeCuong, ChoGVHDKiemTra, DeCuongCanSua, ChoPhanCongGVPB, ChoPhanBien,
-        ChoKhoaXacNhanDeCuong, ChoXacNhanThucHien, DangThucHien
+        ChoKhoaXacNhanDeCuong, ChoXacNhanThucHien, DangThucHien, ChoGVHDDuyetBaoCaoCuoiKy, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe
+    ];
+
+    /// <summary>Đề tài đã qua bước xác nhận thực hiện: board Kanban còn xem được (chỉ sửa khi đang thực hiện).</summary>
+    public static readonly IReadOnlyList<string> ExecutionStartedStatuses =
+    [
+        DangThucHien, ChoGVHDDuyetBaoCaoCuoiKy, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe, KhongDuDieuKienBaoVe,
+        ChoNopHoSoLuuTru, ChoNghiemThu, NghiemThuDat, KhongDatNghiemThu, HoanTat, LuuTru
     ];
 
     /// <summary>Trạng thái kết thúc: không còn bước tiếp theo.</summary>
-    public static readonly IReadOnlyList<string> TerminalStatuses = [BiTuChoi, DeCuongKhongDat, Rut];
+    public static readonly IReadOnlyList<string> TerminalStatuses =
+        [BiTuChoi, DeCuongKhongDat, Rut, KhongDuDieuKienBaoVe, KhongDatNghiemThu, HoanTat, LuuTru];
 
     /// <summary>Trạng thái đã khóa nhóm và GVHD (sau Khoa duyệt), chưa kết thúc.</summary>
     public static bool IsLocked(string? status) => status is not null && LockedStatuses.Contains(status);
 
-    /// <summary>Trạng thái kết thúc (từ chối, đề cương không đạt, rút).</summary>
+    public static bool HasStartedExecution(string? status) => status is not null && ExecutionStartedStatuses.Contains(status);
+
+    /// <summary>Trạng thái kết thúc (từ chối, đề cương không đạt, rút, không đủ điều kiện bảo vệ, kết thúc nghiệm thu).</summary>
     public static bool IsTerminal(string? status) => status is not null && TerminalStatuses.Contains(status);
 
     /// <summary>Trạng thái mà GVHD đã được tính vào hạn mức đã nhận (đã qua bước GVHD chấp nhận, chưa kết thúc).</summary>
