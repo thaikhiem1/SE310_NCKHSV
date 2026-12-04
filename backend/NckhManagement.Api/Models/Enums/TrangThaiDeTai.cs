@@ -19,7 +19,7 @@ namespace NckhManagement.Api.Models.Enums;
 /// <item>DangThucHien: đang thực hiện (đã khóa tên đề tài, mở Kanban).</item>
 /// <item>ChoGVHDDuyetBaoCaoCuoiKy: đã nộp báo cáo cuối kỳ, chờ GVHD duyệt (yêu cầu nộp lại thì về DangThucHien).
 /// ChoChamBaoCaoCuoiKy: GVHD đã duyệt, chờ GVHD và GVPB chấm. DuDieuKienBaoVe: đủ điểm, chờ xếp lịch.
-/// KhongDuDieuKienBaoVe: Khoa xác định không đủ điều kiện bảo vệ (kết thúc).</item>
+/// DaXepLichBaoVe: Khoa đã duyệt lịch bảo vệ chính thức. KhongDuDieuKienBaoVe: Khoa xác định không đủ điều kiện bảo vệ (kết thúc).</item>
 /// <item>ChoNopHoSoLuuTru, ChoNghiemThu, NghiemThuDat, HoanTat, LuuTru, KhongDatNghiemThu: giai đoạn hồ sơ và nghiệm thu.</item>
 /// <item>BiTuChoi: Khoa từ chối đề xuất (kết thúc). DeCuongKhongDat: đề cương không đạt (kết thúc). Rut: rút sau khóa qua ngoại lệ (kết thúc).</item>
 /// </list>
@@ -48,6 +48,7 @@ public static class TrangThaiDeTai
     public const string DuDieuKienBaoVe = "DuDieuKienBaoVe";
     /// <summary>Khoa xác định không đủ điều kiện bảo vệ (quá hạn nộp hoặc quá hạn chấm, không gia hạn). Kết thúc.</summary>
     public const string KhongDuDieuKienBaoVe = "KhongDuDieuKienBaoVe";
+    /// <summary>Khoa đã duyệt lịch bảo vệ chính thức (đề tài có hội đồng, phòng, giờ). Bảng Kanban và hồ sơ vẫn xem được; không nhận ngoại lệ.</summary>
     public const string DaXepLichBaoVe = "DaXepLichBaoVe";
     public const string BiTuChoi = "BiTuChoi";
     public const string DeCuongKhongDat = "DeCuongKhongDat";
@@ -69,7 +70,7 @@ public static class TrangThaiDeTai
     /// <summary>Đề tài đã qua bước xác nhận thực hiện: board Kanban còn xem được (chỉ sửa khi đang thực hiện).</summary>
     public static readonly IReadOnlyList<string> ExecutionStartedStatuses =
     [
-        DangThucHien, ChoGVHDDuyetBaoCaoCuoiKy, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe, KhongDuDieuKienBaoVe,
+        DangThucHien, ChoGVHDDuyetBaoCaoCuoiKy, ChoChamBaoCaoCuoiKy, DuDieuKienBaoVe, DaXepLichBaoVe, KhongDuDieuKienBaoVe,
         ChoNopHoSoLuuTru, ChoNghiemThu, NghiemThuDat, KhongDatNghiemThu, HoanTat, LuuTru
     ];
 

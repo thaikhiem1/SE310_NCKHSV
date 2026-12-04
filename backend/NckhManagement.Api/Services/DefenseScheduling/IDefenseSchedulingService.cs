@@ -12,6 +12,6 @@ public interface IDefenseSchedulingService
     Task<ScheduleDto> UpdateAsync(int scheduleId, UpdateScheduleRequest request, int actorId,
         CancellationToken ct);
     Task DeleteDraftAsync(int scheduleId, int actorId, CancellationToken ct);
-    Task<int> ApproveAsync(int roundId, int actorId, CancellationToken ct);
+    Task<ApproveSchedulesResult> ApproveAsync(int roundId, int actorId, CancellationToken ct);
     Task<ScheduleHistoryPageDto> HistoryAsync(int roundId, int page, CancellationToken ct);
 }

@@ -57,6 +57,17 @@ public static class DefenseSchedulingPolicies
             .OrderBy(x => x.BatDau).ThenBy(x => x.MaPhong).ThenBy(x => x.KetThuc);
     }
 
+    /// <summary>Chỉ đề tài còn <c>DuDieuKienBaoVe</c> và chưa hủy mới được tạo hoặc duyệt lịch bảo vệ.</summary>
+    public static bool CanScheduleTopic(string? topicStatus, bool cancelled) =>
+        !cancelled && topicStatus == TrangThaiDeTai.DuDieuKienBaoVe;
+
+    /// <summary>
+    /// Lịch còn "mở" (chưa hủy và chưa chốt điểm) thì chặn tạo lịch mới cho cùng đề tài. Lịch của lượt bảo vệ trước đã chốt điểm
+    /// thì không chặn, để đề tài được bảo vệ lại.
+    /// </summary>
+    public static bool BlocksNewSchedule(string scheduleStatus, DateTimeOffset? scoresFinalizedAt) =>
+        scheduleStatus != "DaHuy" && scoresFinalizedAt is null;
+
     public static bool HasExpectedVersion(int currentVersion, int requestedVersion) =>
         currentVersion == requestedVersion;
     public static bool CanDeleteSchedule(string status) => status == "DuKien";

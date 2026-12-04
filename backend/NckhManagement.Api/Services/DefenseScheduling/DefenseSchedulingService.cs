@@ -39,11 +39,11 @@ public sealed class DefenseSchedulingService(AppDbContext db, ScheduleConstraint
         var topic = await db.DeTais.SingleOrDefaultAsync(x => x.MaDeTai == request.MaDeTai &&
             x.MaDot == council.MaDot, ct)
             ?? throw new RegistrationProblem(422, "Đề tài không thuộc cùng đợt với Hội đồng.");
-        if (topic.DaHuy || topic.TrangThai != TrangThaiDeTai.DuDieuKienBaoVe)
+        if (!DefenseSchedulingPolicies.CanScheduleTopic(topic.TrangThai, topic.DaHuy))
             throw new RegistrationProblem(409,
                 "Đề tài chưa được xác nhận đủ điều kiện bảo vệ; không thể xếp lịch.");
         if (await db.LichBaoVes.AnyAsync(x => x.MaDeTai == topic.MaDeTai &&
-            x.TrangThai != "DaHuy", ct))
+            x.TrangThai != "DaHuy" && x.NgayChotDiem == null, ct))
             throw new RegistrationProblem(409,
                 "Đề tài đã có lịch bảo vệ; không thể tạo thêm lịch cho cùng lượt bảo vệ.");
         await committees.EnsureCouncilReadyForTopicAsync(council.MaHoiDong, topic.MaDeTai,
@@ -89,7 +89,8 @@ public sealed class DefenseSchedulingService(AppDbContext db, ScheduleConstraint
         await EnsureRoundAsync(roundId, ct);
         var topics = await db.DeTais.Where(x => x.MaDot == roundId && !x.DaHuy &&
                 x.TrangThai == TrangThaiDeTai.DuDieuKienBaoVe &&
-                !db.LichBaoVes.Any(l => l.MaDeTai == x.MaDeTai && l.TrangThai != "DaHuy"))
+                !db.LichBaoVes.Any(l => l.MaDeTai == x.MaDeTai && l.TrangThai != "DaHuy" &&
+                    l.NgayChotDiem == null))
             .OrderBy(x => x.MaDeTai).Take(200).ToListAsync(ct);
         var minimum = await db.CauHinhDots.Where(x => x.MaDot == roundId)
             .Select(x => (int?)x.SoTVHoiDongToiThieu).SingleOrDefaultAsync(ct)
@@ -244,14 +245,36 @@ public sealed class DefenseSchedulingService(AppDbContext db, ScheduleConstraint
         { throw new RegistrationProblem(409, "Lịch đã thay đổi hoặc được duyệt. Vui lòng tải lại."); }
     }
 
-    public async Task<int> ApproveAsync(int roundId, int actorId, CancellationToken ct)
+    public async Task<ApproveSchedulesResult> ApproveAsync(int roundId, int actorId, CancellationToken ct)
     {
         await EnsureRoundAsync(roundId, ct);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var schedules = await db.LichBaoVes.Where(x => x.HoiDong.MaDot == roundId &&
+        var drafts = await db.LichBaoVes.Where(x => x.HoiDong.MaDot == roundId &&
             x.TrangThai == Draft).Include(x => x.HoiDong).Include(x => x.DeTai).ToListAsync(ct);
-        if (schedules.Count == 0)
+        if (drafts.Count == 0)
             throw new RegistrationProblem(409, "Không có lịch dự kiến để duyệt.");
+        var now = DateTimeOffset.UtcNow;
+
+        // Đề tài có thể đã rút, hủy hoặc đổi trạng thái từ lúc lập lịch nháp: không duyệt và không ghi đè trạng thái của chúng.
+        var schedules = new List<LichBaoVe>();
+        var skipped = new List<SkippedScheduleDto>();
+        foreach (var draft in drafts)
+        {
+            if (DefenseSchedulingPolicies.CanScheduleTopic(draft.DeTai.TrangThai, draft.DeTai.DaHuy))
+            {
+                schedules.Add(draft);
+                continue;
+            }
+            var reason = draft.DeTai.DaHuy
+                ? "Đề tài đã bị hủy."
+                : $"Đề tài đã chuyển sang trạng thái {draft.DeTai.TrangThai}, không còn đủ điều kiện xếp lịch.";
+            skipped.Add(new(draft.MaLich, draft.MaDeTai, draft.DeTai.TrangThai, reason));
+            draft.TrangThai = "DaHuy";
+            Audit(actorId, draft.MaDeTai, HanhDongNhatKy.ScheduleDraftDelete, draft.MaLich,
+                new { TrangThaiLich = Draft, TrangThaiDeTai = draft.DeTai.TrangThai, draft.PhienBan },
+                new { TrangThaiLich = "DaHuy", LyDo = reason });
+        }
+
         var allConflicts = new List<ScheduleConflictDto>();
         foreach (var schedule in schedules)
             allConflicts.AddRange(await checker.CheckAsync(schedule.MaHoiDong, schedule.MaDeTai,
@@ -259,7 +282,7 @@ public sealed class DefenseSchedulingService(AppDbContext db, ScheduleConstraint
                 schedule.ThoiGianKetThuc, roundId, schedule.MaLich, ct));
         if (!DefenseSchedulingPolicies.CanApprove(allConflicts))
             throw new ScheduleConflictException(allConflicts);
-        var now = DateTimeOffset.UtcNow;
+
         var councilIds = schedules.Select(x => x.MaHoiDong).Distinct().ToArray();
         foreach (var schedule in schedules)
         {
@@ -278,10 +301,13 @@ public sealed class DefenseSchedulingService(AppDbContext db, ScheduleConstraint
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException)
         { throw new RegistrationProblem(409, "Lịch đã thay đổi. Vui lòng tải lại và kiểm tra lại."); }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.SerializationFailure })
+        { throw new RegistrationProblem(409, "Lịch đã thay đổi. Vui lòng tải lại và kiểm tra lại."); }
         await tx.CommitAsync(ct);
         foreach (var schedule in schedules)
             await notifications.SendScheduleAsync(schedule.MaLich, "Lịch bảo vệ chính thức", null, ct);
-        return schedules.Count;
+        return new(schedules.Count, skipped);
     }
 
     public async Task<ScheduleHistoryPageDto> HistoryAsync(int roundId, int page,

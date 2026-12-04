@@ -77,7 +77,7 @@ public sealed record TopicAccess(
     public bool IsReviewer => Role == VaiTroHeThong.GiangVien && ReviewerId != 0 && Actor == ReviewerId;
 
     /// <summary>GVPB chấm báo cáo chỉ đọc hồ sơ sau khi GVHD đã duyệt báo cáo (độc lập với GVHD khi chấm).</summary>
-    public bool ReviewerMayRead => TrangThai is TrangThaiDeTai.ChoChamBaoCaoCuoiKy or TrangThaiDeTai.DuDieuKienBaoVe
+    public bool ReviewerMayRead => TrangThai is TrangThaiDeTai.ChoChamBaoCaoCuoiKy or TrangThaiDeTai.DuDieuKienBaoVe or TrangThaiDeTai.DaXepLichBaoVe
         or TrangThaiDeTai.KhongDuDieuKienBaoVe or TrangThaiDeTai.ChoNopHoSoLuuTru or TrangThaiDeTai.ChoNghiemThu
         or TrangThaiDeTai.NghiemThuDat or TrangThaiDeTai.KhongDatNghiemThu or TrangThaiDeTai.HoanTat or TrangThaiDeTai.LuuTru;
 }

@@ -305,11 +305,18 @@ public sealed class ResearchOperationsController(AppDbContext db, DefenseCommitt
     [HttpPost("defense/schedules/approve")]
     [Authorize(Roles = "Khoa")]
     public Task<IActionResult> ApproveSchedules([FromBody] ApproveSchedulesRequest input, CancellationToken ct) =>
-        Run(async () => Ok(new
+        Run(async () =>
         {
-            message = "Đã duyệt lịch chính thức.",
-            count = await schedulingService.ApproveAsync(input.MaDot, Actor, ct)
-        }));
+            var result = await schedulingService.ApproveAsync(input.MaDot, Actor, ct);
+            return Ok(new
+            {
+                message = result.Skipped.Count == 0
+                    ? "Đã duyệt lịch chính thức."
+                    : $"Đã duyệt {result.Approved} lịch chính thức, bỏ qua {result.Skipped.Count} lịch của đề tài không còn đủ điều kiện.",
+                count = result.Approved,
+                skipped = result.Skipped
+            });
+        });
 
     [HttpGet("defense/notifications/failures")]
     [Authorize(Roles = "Khoa")]

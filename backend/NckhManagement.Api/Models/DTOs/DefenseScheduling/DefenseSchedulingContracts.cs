@@ -25,6 +25,9 @@ public sealed record CreateDraftScheduleRequest(int MaHoiDong, int MaDeTai, int?
 public sealed record UpdateScheduleRequest(int PhienBan, int? MaPhong, string? PhongBaoVe,
     DateTimeOffset ThoiGianBatDau, DateTimeOffset ThoiGianKetThuc);
 public sealed record ApproveSchedulesRequest(int MaDot);
+/// <summary>Lịch dự kiến bị bỏ qua khi duyệt vì đề tài không còn đủ điều kiện (đã rút, hủy hoặc đổi trạng thái).</summary>
+public sealed record SkippedScheduleDto(int MaLich, int MaDeTai, string TrangThaiDeTai, string LyDo);
+public sealed record ApproveSchedulesResult(int Approved, IReadOnlyList<SkippedScheduleDto> Skipped);
 public sealed record ScheduleDto(int MaLich, int MaHoiDong, string TenHoiDong, int MaDeTai,
     string TenDeTai, string TrangThaiDeTai, int? MaPhong, string PhongBaoVe,
     DateTimeOffset ThoiGianBatDau, DateTimeOffset ThoiGianKetThuc, int LanBaoVe,
