@@ -22,16 +22,6 @@ namespace NckhManagement.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiMucLuuTru", b =>
-                {
-                    b.Property<int>("MaDeTai").HasColumnType("integer").HasColumnName("madetai");
-                    b.Property<string>("LinhVuc").IsRequired().HasMaxLength(150).HasColumnType("character varying(150)").HasColumnName("linhvuc");
-                    b.Property<string>("TuKhoa").IsRequired().HasMaxLength(500).HasColumnType("character varying(500)").HasColumnName("tukhoa");
-                    b.Property<DateTimeOffset>("NgayCapNhat").HasColumnType("timestamp with time zone").HasColumnName("ngaycapnhat");
-                    b.HasKey("MaDeTai");
-                    b.ToTable("chimucluutru");
-                });
-
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.BinhLuan", b =>
                 {
                     b.Property<int>("MaBinhLuan")
@@ -303,6 +293,33 @@ namespace NckhManagement.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("cauhinhdot", (string)null);
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiMucLuuTru", b =>
+                {
+                    b.Property<int>("MaDeTai")
+                        .HasColumnType("integer")
+                        .HasColumnName("madetai");
+
+                    b.Property<string>("LinhVuc")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("linhvuc");
+
+                    b.Property<DateTimeOffset>("NgayCapNhat")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaycapnhat");
+
+                    b.Property<string>("TuKhoa")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("tukhoa");
+
+                    b.HasKey("MaDeTai");
+
+                    b.ToTable("chimucluutru", (string)null);
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiTietDiem", b =>
@@ -1680,7 +1697,7 @@ namespace NckhManagement.Api.Migrations
 
                     b.ToTable("phanbientailieu", null, t =>
                         {
-                            t.HasCheckConstraint("ck_phanbientailieu_buocduyet", "buocduyet IN ('GVHDKiemTra', 'GVPBPhanBien', 'KhoaXacNhan', 'GVHDDuyetGiuaKy')");
+                            t.HasCheckConstraint("ck_phanbientailieu_buocduyet", "buocduyet IN ('GVHDKiemTra', 'GVPBPhanBien', 'KhoaXacNhan', 'GVHDDuyetGiuaKy', 'GVHDDuyetCuoiKy')");
 
                             t.HasCheckConstraint("ck_phanbientailieu_ketqua", "ketqua IN ('Dat', 'YeuCauSua', 'KhongDat', 'Duyet', 'TuChoi')");
 
@@ -2683,6 +2700,18 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("DotDangKy");
                 });
 
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiMucLuuTru", b =>
+                {
+                    b.HasOne("NckhManagement.Api.Models.Entities.DeTai", "DeTai")
+                        .WithOne()
+                        .HasForeignKey("NckhManagement.Api.Models.Entities.ChiMucLuuTru", "MaDeTai")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("chimucluutru_madetai_fkey");
+
+                    b.Navigation("DeTai");
+                });
+
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiTietDiem", b =>
                 {
                     b.HasOne("NckhManagement.Api.Models.Entities.DiemDanhGia", "DiemDanhGia")
@@ -3679,14 +3708,6 @@ namespace NckhManagement.Api.Migrations
                 {
                     b.Navigation("LichSuCauHinhDots");
                 });
-            modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiMucLuuTru", b =>
-                {
-                    b.HasOne("NckhManagement.Api.Models.Entities.DeTai", "DeTai")
-                        .WithOne().HasForeignKey("NckhManagement.Api.Models.Entities.ChiMucLuuTru", "MaDeTai")
-                        .OnDelete(DeleteBehavior.Restrict).IsRequired().HasConstraintName("chimucluutru_madetai_fkey");
-                    b.Navigation("DeTai");
-                });
-
 #pragma warning restore 612, 618
         }
     }

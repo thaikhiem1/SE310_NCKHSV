@@ -64,32 +64,6 @@ public sealed class ResearchOperationsController(AppDbContext db) : GroupResearc
         return Ok(new { roundId, midtermEnabled, limited = items.Count == 200, items });
     });
 
-    [HttpGet("faculty/eligibility")]
-    [Authorize(Roles = "Khoa")]
-    public Task<IActionResult> Eligibility([FromQuery] int roundId, CancellationToken ct) => Run(async () =>
-    {
-        await EnsureRoundAsync(roundId, ct);
-        // Chưa có DIEMDANHGIA trong DbContext: không suy diễn “đủ điều kiện” từ tiến độ Kanban.
-        var rows = await db.DeTais.AsNoTracking().Where(d => d.MaDot == roundId && !d.DaHuy && d.KhoaNhomVaGVHD)
-            .OrderByDescending(d => d.NgayCapNhat).Take(200)
-            .Select(d => new
-            {
-                d.MaDeTai, d.TenDeTai, d.TrangThai,
-                coBaoCaoCuoiKy = db.TaiLieus.Any(t => t.MaDeTai == d.MaDeTai &&
-                    (t.LoaiTaiLieu == "BAO_CAO_CUOI_KY" || t.LoaiTaiLieu == "BaoCaoCuoiKy")),
-                soTaiLieu = db.TaiLieus.Count(t => t.MaDeTai == d.MaDeTai && t.LoaiTaiLieu != "KhongGianTaiLieu")
-            }).ToListAsync(ct);
-        return Ok(new
-        {
-            roundId,
-            scoringConnected = false,
-            explanation = "Chưa có dữ liệu điểm GVHD/GVPB và quy trình báo cáo cuối kỳ hoàn chỉnh để tự đánh giá đủ điều kiện bảo vệ.",
-            limited = rows.Count == 200,
-            items = rows.Select(d => new { d.MaDeTai, d.TenDeTai, d.TrangThai, d.coBaoCaoCuoiKy,
-                d.soTaiLieu, dieuKien = d.TrangThai == EligibleForDefense ? "DaDuocXacNhan" : "ChuaDuCoSoXacMinh" })
-        });
-    });
-
     [HttpGet("faculty/acceptance")]
     [Authorize(Roles = "Khoa")]
     public Task<IActionResult> Acceptance([FromQuery] int roundId, CancellationToken ct) => Run(async () =>
