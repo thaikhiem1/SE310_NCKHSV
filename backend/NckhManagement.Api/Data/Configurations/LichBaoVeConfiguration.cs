@@ -32,6 +32,9 @@ public class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoVe>
             .HasColumnName("madetai")
             .IsRequired();
 
+        builder.Property(schedule => schedule.MaPhong)
+            .HasColumnName("maphong");
+
         builder.Property(schedule => schedule.LanBaoVe)
             .HasColumnName("lanbaove")
             .HasDefaultValue(1)
@@ -39,7 +42,7 @@ public class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoVe>
 
         builder.Property(schedule => schedule.PhongBaoVe)
             .HasColumnName("phongbaove")
-            .HasMaxLength(50)
+            .HasMaxLength(100)
             .IsRequired();
 
         builder.Property(schedule => schedule.ThoiGianBatDau)
@@ -56,6 +59,12 @@ public class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoVe>
             .HasColumnName("trangthai")
             .HasMaxLength(20)
             .HasDefaultValue("DuKien")
+            .IsRequired();
+
+        builder.Property(schedule => schedule.PhienBan)
+            .HasColumnName("phienban")
+            .HasDefaultValue(1)
+            .IsConcurrencyToken()
             .IsRequired();
 
         builder.Property(schedule => schedule.KetLuan)
@@ -88,6 +97,8 @@ public class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoVe>
         builder.HasIndex(schedule => new { schedule.MaDeTai, schedule.LanBaoVe })
             .IsUnique()
             .HasDatabaseName("uq_lich_detai_lan");
+        builder.HasIndex(schedule => new { schedule.MaPhong, schedule.ThoiGianBatDau })
+            .HasDatabaseName("ix_lichbaove_phong_batdau");
 
         builder.HasOne(schedule => schedule.HoiDong)
             .WithMany(council => council.LichBaoVes)
@@ -100,6 +111,11 @@ public class LichBaoVeConfiguration : IEntityTypeConfiguration<LichBaoVe>
             .HasForeignKey(schedule => schedule.MaDeTai)
             .HasConstraintName("lichbaove_madetai_fkey")
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(schedule => schedule.Phong)
+            .WithMany(room => room.LichBaoVes)
+            .HasForeignKey(schedule => schedule.MaPhong)
+            .HasConstraintName("lichbaove_maphong_fkey")
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(schedule => schedule.NguoiXacNhanChinhSua)
             .WithMany(user => user.LichBaoVesXacNhanChinhSua)

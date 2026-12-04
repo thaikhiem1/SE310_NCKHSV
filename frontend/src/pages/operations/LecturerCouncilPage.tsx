@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { researchOperationsService, type LecturerCouncil } from '../../services/researchOperationsService'
+import { defenseCouncilStatusLabel, defenseScheduleStatusLabel } from '../../utils/defenseStatusLabels'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 import { Callout, Empty, Metric, PageTitle, badge, card, dateTime, field } from './OperationsUI'
 
@@ -22,7 +23,7 @@ const modeDetails: Record<Mode, { title: string; help: string; note: string }> =
     note: 'Chưa có quy trình tạo biên bản và xác nhận chỉnh sửa đầy đủ. Các trường dưới đây chỉ là dữ liệu đã ghi nhận trong lịch bảo vệ.',
   },
 }
-const roleText = (role: string) => ({ ChuTich: 'Chủ tịch', ThuKy: 'Thư ký', UyVien: 'Ủy viên' }[role] || role)
+const roleText = (role: string) => ({ ChuTich: 'Chủ tịch', ThuKy: 'Thư ký', UyVien: 'Ủy viên' }[role] || 'Thành viên')
 
 export default function LecturerCouncilPage({ mode }: { mode: Mode }) {
   const [items, setItems] = useState<LecturerCouncil[]>([])
@@ -74,7 +75,7 @@ export default function LecturerCouncilPage({ mode }: { mode: Mode }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div><h2 className="text-lg font-bold text-slate-900">{c.tenHoiDong}</h2>
             <p className="mt-1 text-sm text-slate-500">Hội đồng #{c.maHoiDong} · Đợt #{c.maDot}</p></div>
-          <div className="flex gap-2"><span className={badge}>{roleText(c.vaiTroCuaToi)}</span><span className={badge}>{c.trangThai}</span></div>
+          <div className="flex gap-2"><span className={badge}>{roleText(c.vaiTroCuaToi)}</span><span className={badge}>{defenseCouncilStatusLabel(c.trangThai)}</span></div>
         </div>
         <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
           <p className="mb-1 font-semibold text-slate-800">Thành viên Hội đồng</p>
@@ -86,7 +87,7 @@ export default function LecturerCouncilPage({ mode }: { mode: Mode }) {
           {c.lich.map(s => <article key={s.maLich} className="rounded-xl border border-slate-200 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <Link to={`/topics/${s.maDeTai}`} className="font-semibold text-blue-700 hover:underline">#{s.maDeTai} · {s.tenDeTai}</Link>
-              <span className={badge}>{s.trangThaiLich === 'DuKien' ? 'Dự kiến' : s.trangThaiLich === 'ChinhThuc' ? 'Chính thức' : s.trangThaiLich}</span>
+              <span className={badge}>{defenseScheduleStatusLabel(s.trangThaiLich)}</span>
             </div>
             <p className="mt-2 text-sm text-slate-600">{dateTime(s.thoiGianBatDau)} — {dateTime(s.thoiGianKetThuc)} · Phòng {s.phongBaoVe}</p>
             {mode === 'scoring' && <p className="mt-2 text-sm text-amber-700">Chưa có dữ liệu điểm Hội đồng để nhập hoặc chỉnh sửa.</p>}

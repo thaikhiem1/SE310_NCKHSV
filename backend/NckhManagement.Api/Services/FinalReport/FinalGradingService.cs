@@ -22,7 +22,8 @@ public sealed class FinalGradingService(
 
     private static readonly string[] ListedStatuses =
     [
-        TrangThaiDeTai.DangThucHien, TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy, TrangThaiDeTai.ChoChamBaoCaoCuoiKy, TrangThaiDeTai.DuDieuKienBaoVe
+        TrangThaiDeTai.DangThucHien, TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy, TrangThaiDeTai.ChoChamBaoCaoCuoiKy, TrangThaiDeTai.DuDieuKienBaoVe,
+        TrangThaiDeTai.DaXepLichBaoVe
     ];
 
     private async Task<List<ScoreRow>> ScoresAsync(int topicId, CancellationToken ct) =>

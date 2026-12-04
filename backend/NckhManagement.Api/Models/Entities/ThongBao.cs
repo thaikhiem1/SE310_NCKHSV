@@ -22,6 +22,7 @@ public class ThongBao
     public int? MaMau { get; set; }
     public string? MaSuKien { get; set; }
     public string? LoiGui { get; set; }
+    public short SoLanThu { get; set; }
 
     public MauThongBao? MauThongBao { get; set; }
     public NguoiDung NguoiDung { get; set; } = null!;

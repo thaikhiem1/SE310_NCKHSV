@@ -18,6 +18,7 @@ import LecturerAvailabilityPage from '../pages/operations/LecturerAvailabilityPa
 import FacultyAcceptancePage from '../pages/operations/FacultyAcceptancePage'
 import FacultyDefensePage from '../pages/operations/FacultyDefensePage'
 import FacultyEligibilityPage from '../pages/operations/FacultyEligibilityPage'
+import FacultyRoomsPage from '../pages/operations/FacultyRoomsPage'
 import AccountsPage from '../pages/admin/AccountsPage'
 import BusinessAssignmentsPage from '../pages/admin/BusinessAssignmentsPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
@@ -124,6 +125,7 @@ export default function AppRoutes() {
           '/khoa/groups-overview': <GroupMonitoringPage />,
           '/khoa/progress/defense-eligibility': <FacultyEligibilityPage />,
           '/khoa/defense/council-formation': <FacultyDefensePage mode="committees" />,
+          '/khoa/defense/rooms': <FacultyRoomsPage />,
           '/khoa/defense/scheduling': <FacultyDefensePage mode="scheduling" />,
           '/khoa/defense/schedule-exceptions': <FacultyDefensePage mode="exceptions" />,
           '/khoa/archive-acceptance': <FacultyAcceptancePage />,

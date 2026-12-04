@@ -21,6 +21,7 @@ const STATUS: Record<string, StatusInfo> = {
   ChoGVHDDuyetBaoCaoCuoiKy: { label: 'Chờ GVHD duyệt báo cáo cuối kỳ', short: 'GVHD duyệt BC', hint: 'Nhóm đã nộp báo cáo cuối kỳ, chờ GVHD duyệt hoặc yêu cầu nộp lại.', tone: 'warning' },
   ChoChamBaoCaoCuoiKy: { label: 'Chờ chấm báo cáo cuối kỳ', short: 'Chờ chấm BC', hint: 'GVHD đã duyệt báo cáo cuối kỳ, chờ GVHD và GVPB chấm điểm, sau đó chờ Khoa duyệt cho bảo vệ.', tone: 'warning' },
   DuDieuKienBaoVe: { label: 'Đủ điều kiện bảo vệ', short: 'Đủ điều kiện BV', hint: 'Đã có đủ điểm GVHD và GVPB, Khoa đã duyệt cho bảo vệ, chờ xếp lịch và bảo vệ.', tone: 'info' },
+  DaXepLichBaoVe: { label: 'Đã xếp lịch bảo vệ', short: 'Đã xếp lịch BV', hint: 'Khoa đã duyệt lịch bảo vệ chính thức. Chờ đến ngày bảo vệ trước Hội đồng.', tone: 'info' },
   KhongDuDieuKienBaoVe: { label: 'Không đủ điều kiện bảo vệ', short: 'Không đủ ĐK BV', hint: 'Khoa xác định đề tài không đủ điều kiện bảo vệ, đề tài kết thúc.', tone: 'danger' },
   ChoNopHoSoLuuTru: { label: 'Chờ nộp hồ sơ lưu trữ', short: 'Chờ hồ sơ', hint: 'Chủ nhiệm nộp hồ sơ và sản phẩm đầu ra.', tone: 'warning' },
   ChoNghiemThu: { label: 'Chờ nghiệm thu', short: 'Chờ nghiệm thu', hint: 'Khoa đã kiểm tra hồ sơ.', tone: 'warning' },
@@ -43,7 +44,7 @@ export const TERMINAL_STATUSES = ['BiTuChoi', 'DeCuongKhongDat', 'Rut', 'DaHuy',
 
 /** Từ khi đề tài đang thực hiện trở đi: có tài liệu dự án và báo cáo cuối kỳ để xem (khớp TrangThaiDeTai.ExecutionStartedStatuses). */
 export const EXECUTION_STARTED_STATUSES = [
-  'DangThucHien', 'ChoGVHDDuyetBaoCaoCuoiKy', 'ChoChamBaoCaoCuoiKy', 'DuDieuKienBaoVe', 'KhongDuDieuKienBaoVe',
+  'DangThucHien', 'ChoGVHDDuyetBaoCaoCuoiKy', 'ChoChamBaoCaoCuoiKy', 'DuDieuKienBaoVe', 'DaXepLichBaoVe', 'KhongDuDieuKienBaoVe',
   'ChoNopHoSoLuuTru', 'ChoNghiemThu', 'NghiemThuDat', 'KhongDatNghiemThu', 'HoanTat', 'LuuTru',
 ] as const
 export const hasStartedExecution = (status: string | null | undefined) =>
@@ -187,7 +188,8 @@ export function buildStages(status: string, opts: { passedSupervisor: boolean; l
       current = 5
       break
     case 'DuDieuKienBaoVe':
-      // Khoa đã xác nhận đủ điều kiện: đề tài đang ở giai đoạn Bảo vệ.
+    case 'DaXepLichBaoVe':
+      // Khoa đã xác nhận đủ điều kiện hoặc đã duyệt lịch: đề tài đang ở giai đoạn Bảo vệ.
       current = 5
       break
     case 'HoanTat':
@@ -238,6 +240,7 @@ export function nextAction(status: string, supervisorName?: string): string {
     case 'ChoGVHDDuyetBaoCaoCuoiKy': return 'Đã nộp báo cáo cuối kỳ. Chờ GVHD duyệt hoặc yêu cầu nộp lại.'
     case 'ChoChamBaoCaoCuoiKy': return 'GVHD đã duyệt báo cáo cuối kỳ. Chờ GVHD và GVPB chấm điểm, rồi chờ Khoa duyệt cho bảo vệ.'
     case 'DuDieuKienBaoVe': return 'Đề tài đủ điều kiện bảo vệ. Chờ Khoa xếp lịch và Hội đồng chấm.'
+    case 'DaXepLichBaoVe': return 'Đã có lịch bảo vệ chính thức. Chờ đến ngày bảo vệ để Hội đồng chấm.'
     case 'KhongDuDieuKienBaoVe': return 'Đề tài không đủ điều kiện bảo vệ. Không còn bước tiếp theo.'
     case 'HoanTat': return 'Đề tài đã hoàn tất. Hồ sơ sẽ được lưu trữ.'
     case 'LuuTru': return 'Đề tài đã hoàn tất và được lưu trữ. Không còn bước tiếp theo.'
@@ -290,7 +293,7 @@ export function buildOutlineSteps(status: string, returnedBy?: 'GVHD' | 'GVPB' |
     ChoXacNhanThucHien: 5,
   }
   // Đã sang giai đoạn Thực hiện thì đề cương đã xong: ẩn hàng bước, thanh giai đoạn phía trên đã đánh dấu Đề cương hoàn thành.
-  if (status === 'DangThucHien' || status === 'ChoGVHDDuyetBaoCaoCuoiKy' || status === 'ChoChamBaoCaoCuoiKy') return []
+  if (['DangThucHien', 'ChoGVHDDuyetBaoCaoCuoiKy', 'ChoChamBaoCaoCuoiKy', 'DuDieuKienBaoVe', 'DaXepLichBaoVe'].includes(status)) return []
   if (status === 'DeCuongKhongDat') {
     return OUTLINE_STEPS.map((s, i) => ({ ...s, state: (i < 4 ? 'done' : i === 4 ? 'failed' : 'upcoming') as StageState }))
   }

@@ -19,10 +19,16 @@ public static class HanhDongNhatKy
     public const string Export = "EXPORT";
     public const string Approve = "APPROVE";
     public const string Reject = "REJECT";
+    public const string SchedulePreview = "XepLich.XemTruoc";
+    public const string ScheduleManual = "XepLich.ChinhTay";
+    public const string ScheduleApprove = "XepLich.DuyetLich";
+    public const string ScheduleChange = "XepLich.DoiLich";
+    public const string ScheduleDraftDelete = "XepLich.XoaDuKien";
 
     public static readonly IReadOnlyList<string> All =
     [
         Login, Logout, View, Add, Update, Cancel, Lock, Unlock,
-        AutoLock, Delete, Export, Approve, Reject,
+        AutoLock, Delete, Export, Approve, Reject, SchedulePreview, ScheduleManual,
+        ScheduleApprove, ScheduleChange, ScheduleDraftDelete,
     ];
 }

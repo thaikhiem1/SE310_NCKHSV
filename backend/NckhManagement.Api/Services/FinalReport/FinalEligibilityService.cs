@@ -18,7 +18,7 @@ public sealed class FinalEligibilityService(
     private static readonly string[] ListedStatuses =
     [
         TrangThaiDeTai.DangThucHien, TrangThaiDeTai.ChoGVHDDuyetBaoCaoCuoiKy, TrangThaiDeTai.ChoChamBaoCaoCuoiKy,
-        TrangThaiDeTai.DuDieuKienBaoVe, TrangThaiDeTai.KhongDuDieuKienBaoVe
+        TrangThaiDeTai.DuDieuKienBaoVe, TrangThaiDeTai.DaXepLichBaoVe, TrangThaiDeTai.KhongDuDieuKienBaoVe
     ];
 
     public async Task<EligibilityPage> ListAsync(int roundId, VaiTroHeThong role, CancellationToken ct)
@@ -91,7 +91,7 @@ public sealed class FinalEligibilityService(
                 rev is null ? "ChuaCham" : rev.ThoiGianChot is null ? "LuuNhap" : "DaChot",
                 showScores ? sup?.DiemSo : null, showScores ? rev?.DiemSo : null, overdueSubmit, overdueGrade,
                 canExtend && role == VaiTroHeThong.Khoa, FinalReportPolicy.CanDeclareIneligible(t.TrangThai, false).Allowed && role == VaiTroHeThong.Khoa,
-                t.TrangThai == TrangThaiDeTai.DuDieuKienBaoVe, awaiting, assessment?.Gap, assessment?.GapExceeded ?? false,
+                t.TrangThai is TrangThaiDeTai.DuDieuKienBaoVe or TrangThaiDeTai.DaXepLichBaoVe, awaiting, assessment?.Gap, assessment?.GapExceeded ?? false,
                 assessment?.Verdict, assessment is not null && FinalReportPolicy.ApprovalNeedsReason(assessment.Verdict),
                 awaiting && isKhoa && assessment?.Verdict != FinalReportPolicy.VerdictBothFail, awaiting && isKhoa);
         }).ToArray();

@@ -79,7 +79,14 @@ test('topic detail shows the documents tab only after execution starts', () => {
 
 test('every new topic status has a display label', () => {
   const display = read('utils/topicDisplay.ts')
-  for (const status of ['ChoGVHDDuyetBaoCaoCuoiKy', 'ChoChamBaoCaoCuoiKy', 'KhongDuDieuKienBaoVe']) {
+  for (const status of ['ChoGVHDDuyetBaoCaoCuoiKy', 'ChoChamBaoCaoCuoiKy', 'DaXepLichBaoVe', 'KhongDuDieuKienBaoVe']) {
     assert.match(display, new RegExp(`${status}: \\{ label:`))
   }
+})
+
+test('a scheduled topic keeps its Kanban board and documents visible', () => {
+  const display = read('utils/topicDisplay.ts')
+  const list = display.slice(display.indexOf('EXECUTION_STARTED_STATUSES'), display.indexOf('export const hasStartedExecution'))
+  assert.match(list, /'DaXepLichBaoVe'/)
+  assert.doesNotMatch(display.slice(display.indexOf('LOCKED_STATUSES'), display.indexOf('TERMINAL_STATUSES')), /DaXepLichBaoVe/)
 })
