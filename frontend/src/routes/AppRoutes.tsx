@@ -12,13 +12,21 @@ import RoleLayout from '../layouts/RoleLayout'
 import AuditLogPage from '../pages/admin/AuditLogPage'
 import RoleDashboardPage from '../pages/dashboard/RoleDashboardPage'
 import StudentArchiveOutputsPage from '../pages/operations/StudentArchiveOutputsPage'
-import LecturerCouncilPage from '../pages/operations/LecturerCouncilPage'
 import ArchiveLookupPage from '../pages/operations/ArchiveLookupPage'
 import LecturerAvailabilityPage from '../pages/operations/LecturerAvailabilityPage'
 import FacultyAcceptancePage from '../pages/operations/FacultyAcceptancePage'
 import FacultyDefensePage from '../pages/operations/FacultyDefensePage'
 import FacultyEligibilityPage from '../pages/operations/FacultyEligibilityPage'
 import FacultyRoomsPage from '../pages/operations/FacultyRoomsPage'
+import CouncilScoringPage from '../pages/defenseResults/CouncilScoringPage'
+import CouncilFinalizePage from '../pages/defenseResults/CouncilFinalizePage'
+import DefenseMinutesPage from '../pages/defenseResults/DefenseMinutesPage'
+import LecturerAppealResponsePage from '../pages/defenseResults/LecturerAppealResponsePage'
+import FacultyScorePublicationPage from '../pages/defenseResults/FacultyScorePublicationPage'
+import FacultyAppealsPage from '../pages/defenseResults/FacultyAppealsPage'
+import StudentResultsPage from '../pages/defenseResults/StudentResultsPage'
+import StudentPostDefenseEditsPage from '../pages/defenseResults/StudentPostDefenseEditsPage'
+import StudentAppealsPage from '../pages/defenseResults/StudentAppealsPage'
 import AccountsPage from '../pages/admin/AccountsPage'
 import BusinessAssignmentsPage from '../pages/admin/BusinessAssignmentsPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
@@ -128,6 +136,8 @@ export default function AppRoutes() {
           '/khoa/defense/rooms': <FacultyRoomsPage />,
           '/khoa/defense/scheduling': <FacultyDefensePage mode="scheduling" />,
           '/khoa/defense/schedule-exceptions': <FacultyDefensePage mode="exceptions" />,
+          '/khoa/scoring/score-publication': <FacultyScorePublicationPage />,
+          '/khoa/scoring/appeals': <FacultyAppealsPage />,
           '/khoa/archive-acceptance': <FacultyAcceptancePage />,
           '/khoa/archive': <ArchiveLookupPage />,
         })}
@@ -155,9 +165,10 @@ export default function AppRoutes() {
           '/giangvien/supervisor/process-grading': <ProcessGradingPage />,
           '/giangvien/reviewer/final-review-grading': <FinalReviewGradingPage />,
           '/giangvien/supervisor/output-confirmation': <CompletionWorkflowPage mode="supervisor" />,
-          '/giangvien/council/council-scoring': <LecturerCouncilPage mode="scoring" />,
-          '/giangvien/council/council-finalize': <LecturerCouncilPage mode="finalize" />,
-          '/giangvien/council/defense-minutes': <LecturerCouncilPage mode="minutes" />,
+          '/giangvien/council/council-scoring': <CouncilScoringPage />,
+          '/giangvien/council/council-finalize': <CouncilFinalizePage />,
+          '/giangvien/council/defense-minutes': <DefenseMinutesPage />,
+          '/giangvien/appeal-responses': <LecturerAppealResponsePage />,
           '/giangvien/availability-schedule': <LecturerAvailabilityPage />,
           '/giangvien/archive': <ArchiveLookupPage />,
         })}
@@ -183,6 +194,9 @@ export default function AppRoutes() {
           '/sinhvien/kanban': <KanbanPage />,
           '/sinhvien/reports/midterm-report': <MidtermReportPage />,
           '/sinhvien/reports/final-documents': <FinalDocumentsPage />,
+          '/sinhvien/defense/results': <StudentResultsPage />,
+          '/sinhvien/defense/post-defense-edits': <StudentPostDefenseEditsPage />,
+          '/sinhvien/defense/appeals': <StudentAppealsPage />,
           '/sinhvien/exception-requests': <StudentExceptionRequestsPage />,
           '/sinhvien/archive-outputs': <StudentArchiveOutputsPage />,
           '/sinhvien/archive': <ArchiveLookupPage />,
