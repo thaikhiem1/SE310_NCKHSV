@@ -22,4 +22,10 @@ export type LoginResponse = {
   redirectUrl: string
   accessToken: string
   expiresAt: string
+  phaiDoiMatKhau?: boolean
+}
+
+export type ChangePasswordRequest = {
+  matKhauHienTai: string
+  matKhauMoi: string
 }
