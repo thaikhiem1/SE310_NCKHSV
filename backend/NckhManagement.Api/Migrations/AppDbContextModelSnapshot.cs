@@ -295,6 +295,69 @@ namespace NckhManagement.Api.Migrations
                     b.ToTable("cauhinhdot", (string)null);
                 });
 
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.CauHinhKinhPhiDot", b =>
+                {
+                    b.Property<int>("MaCauHinhKinhPhi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("macauhinhkinhphi");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MaCauHinhKinhPhi"));
+
+                    b.Property<bool>("BatBuocQuyetToanTruocNghiemThu")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("batbuocquyettoantruocnghiemthu");
+
+                    b.Property<bool>("ChoPhepBoSungDuToan")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("chophepbo_sungdutoan");
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("ghichu");
+
+                    b.Property<decimal>("HanMucToiDaMoiDeTai")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("hanmuctoidamoidetai");
+
+                    b.Property<int>("MaDot")
+                        .HasColumnType("integer")
+                        .HasColumnName("madot");
+
+                    b.Property<int?>("MaNguoiCapNhat")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoicapnhat");
+
+                    b.Property<DateTimeOffset>("NgayCapNhat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaycapnhat")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<decimal>("TyLeTamUngToiDa")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(50m)
+                        .HasColumnName("tyletamungtoida");
+
+                    b.HasKey("MaCauHinhKinhPhi");
+
+                    b.HasIndex("MaDot")
+                        .IsUnique();
+
+                    b.ToTable("cauhinhkinhphidot", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chkpd_hanmuc", "hanmuctoidamoidetai >= 0");
+
+                            t.HasCheckConstraint("ck_chkpd_tamung", "tyletamungtoida >= 0 AND tyletamungtoida <= 100");
+                        });
+                });
+
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiMucLuuTru", b =>
                 {
                     b.Property<int>("MaDeTai")
@@ -830,6 +893,96 @@ namespace NckhManagement.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.DuToanKinhPhi", b =>
+                {
+                    b.Property<int>("MaDuToan")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("madutoan");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MaDuToan"));
+
+                    b.Property<decimal?>("HanMucDuocCap")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("hanmucduoccap");
+
+                    b.Property<string>("LyDo")
+                        .HasColumnType("text")
+                        .HasColumnName("lydo");
+
+                    b.Property<int>("MaDeTai")
+                        .HasColumnType("integer")
+                        .HasColumnName("madetai");
+
+                    b.Property<int?>("MaNguoiDuyetKhoa")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoiduyetkhoa");
+
+                    b.Property<int>("MaNguoiTao")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoitao");
+
+                    b.Property<int?>("MaNguoiXacNhanGVHD")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoixacnhangvhd");
+
+                    b.Property<DateTimeOffset>("NgayCapNhat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaycapnhat")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("NgayDuyetKhoa")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngayduyetkhoa");
+
+                    b.Property<DateTimeOffset>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaytao")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("NgayXacNhanGVHD")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngayxacnhangvhd");
+
+                    b.Property<int>("PhienBan")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("phienban");
+
+                    b.Property<decimal>("TongDuToan")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("tongdutoan");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Nhap")
+                        .HasColumnName("trangthai");
+
+                    b.HasKey("MaDuToan");
+
+                    b.HasIndex("MaNguoiTao");
+
+                    b.HasIndex("MaDeTai", "PhienBan")
+                        .IsUnique();
+
+                    b.ToTable("dutoankinhphi", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_dutoan_hanmuc", "hanmucduoccap IS NULL OR hanmucduoccap >= 0");
+
+                            t.HasCheckConstraint("ck_dutoan_phienban", "phienban >= 1");
+
+                            t.HasCheckConstraint("ck_dutoan_tong", "tongdutoan > 0");
+
+                            t.HasCheckConstraint("ck_dutoan_trangthai", "trangthai IN ('Nhap','ChoGVHD','ChoKhoa','DaDuyet','TuChoi','ThayThe')");
+                        });
+                });
+
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.GiaiDoan", b =>
                 {
                     b.Property<int>("MaGiaiDoan")
@@ -920,6 +1073,52 @@ namespace NckhManagement.Api.Migrations
                             t.HasCheckConstraint("ck_giaidoan_thoigian", "ngayketthuc > ngaybatdau");
 
                             t.HasCheckConstraint("ck_giaidoan_trangthai", "(loaigiaidoan = 'Sprint' AND trangthai IN ('ChuaBatDau', 'DangChay', 'DaKetThuc')) OR (loaigiaidoan = 'Milestone' AND trangthai IN ('Mo', 'DaChot'))");
+                        });
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.HangMucDuToan", b =>
+                {
+                    b.Property<int>("MaHangMuc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("mahangmuc");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MaHangMuc"));
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("ghichu");
+
+                    b.Property<string>("LoaiChiPhi")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("loaichiphi");
+
+                    b.Property<int>("MaDuToan")
+                        .HasColumnType("integer")
+                        .HasColumnName("madutoan");
+
+                    b.Property<decimal>("SoTienDuKien")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("sotiendukien");
+
+                    b.Property<string>("TenKhoanMuc")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("tenkhoanmuc");
+
+                    b.HasKey("MaHangMuc");
+
+                    b.HasIndex("MaDuToan");
+
+                    b.ToTable("hangmucdutoan", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_hangmuc_loai", "loaichiphi IN ('VatTuThietBi','DuLieuCloud','InAnKhaoSat','CongBoKhoaHoc','Khac')");
+
+                            t.HasCheckConstraint("ck_hangmuc_sotien", "sotiendukien > 0");
                         });
                 });
 
@@ -1058,6 +1257,129 @@ namespace NckhManagement.Api.Migrations
                     b.HasIndex("MaNguoiTao");
 
                     b.ToTable("hoidong", (string)null);
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.KhoanChiKinhPhi", b =>
+                {
+                    b.Property<int>("MaKhoanChi")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("makhoanchi");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("MaKhoanChi"));
+
+                    b.Property<string>("LoaiGiaoDich")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("loaigiaodich");
+
+                    b.Property<string>("LyDoTuChoi")
+                        .HasColumnType("text")
+                        .HasColumnName("lydotuchoi");
+
+                    b.Property<int>("MaDeTai")
+                        .HasColumnType("integer")
+                        .HasColumnName("madetai");
+
+                    b.Property<int>("MaDuToan")
+                        .HasColumnType("integer")
+                        .HasColumnName("madutoan");
+
+                    b.Property<int?>("MaHangMuc")
+                        .HasColumnType("integer")
+                        .HasColumnName("mahangmuc");
+
+                    b.Property<int>("MaNguoiDeNghi")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoidenghi");
+
+                    b.Property<int?>("MaNguoiDuyetKhoa")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoiduyetkhoa");
+
+                    b.Property<int?>("MaNguoiGiaiNgan")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoigiaingan");
+
+                    b.Property<int?>("MaNguoiXacNhanGVHD")
+                        .HasColumnType("integer")
+                        .HasColumnName("manguoixacnhangvhd");
+
+                    b.Property<int?>("MaTaiLieuChungTu")
+                        .HasColumnType("integer")
+                        .HasColumnName("matailieuchungtu");
+
+                    b.Property<string>("MaThamChieuGiaiNgan")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("mathamchieugiaingan");
+
+                    b.Property<DateTimeOffset>("NgayCapNhat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaycapnhat")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("NgayDuyetKhoa")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngayduyetkhoa");
+
+                    b.Property<DateTimeOffset?>("NgayGiaiNgan")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaygiaingan");
+
+                    b.Property<DateTimeOffset>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngaytao")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("NgayXacNhanGVHD")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ngayxacnhangvhd");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("noidung");
+
+                    b.Property<decimal>("SoTienDeNghi")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("sotiendenghi");
+
+                    b.Property<decimal?>("SoTienDuyet")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("sotienduyet");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("ChoGVHD")
+                        .HasColumnName("trangthai");
+
+                    b.HasKey("MaKhoanChi");
+
+                    b.HasIndex("MaDeTai");
+
+                    b.HasIndex("MaDuToan");
+
+                    b.HasIndex("MaHangMuc");
+
+                    b.HasIndex("MaNguoiDeNghi");
+
+                    b.HasIndex("MaTaiLieuChungTu");
+
+                    b.ToTable("khoanchikinhphi", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_khoanchi_loai", "loaigiaodich IN ('TamUng','ThanhToan','HoanUng')");
+
+                            t.HasCheckConstraint("ck_khoanchi_sotien", "sotiendenghi > 0 AND (sotienduyet IS NULL OR sotienduyet >= 0)");
+
+                            t.HasCheckConstraint("ck_khoanchi_trangthai", "trangthai IN ('ChoGVHD','ChoKhoa','DaDuyet','DaGiaiNgan','TuChoi')");
+                        });
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.KhungPhongBaoVe", b =>
@@ -2804,6 +3126,17 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("DotDangKy");
                 });
 
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.CauHinhKinhPhiDot", b =>
+                {
+                    b.HasOne("NckhManagement.Api.Models.Entities.DotDangKy", "DotDangKy")
+                        .WithMany()
+                        .HasForeignKey("MaDot")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DotDangKy");
+                });
+
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.ChiMucLuuTru", b =>
                 {
                     b.HasOne("NckhManagement.Api.Models.Entities.DeTai", "DeTai")
@@ -2987,6 +3320,25 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("NguoiTao");
                 });
 
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.DuToanKinhPhi", b =>
+                {
+                    b.HasOne("NckhManagement.Api.Models.Entities.DeTai", "DeTai")
+                        .WithMany()
+                        .HasForeignKey("MaDeTai")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NckhManagement.Api.Models.Entities.NguoiDung", "NguoiTao")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiTao")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DeTai");
+
+                    b.Navigation("NguoiTao");
+                });
+
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.GiaiDoan", b =>
                 {
                     b.HasOne("NckhManagement.Api.Models.Entities.DeTai", "DeTai")
@@ -3014,6 +3366,17 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("GiaiDoanCha");
 
                     b.Navigation("NguoiTao");
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.HangMucDuToan", b =>
+                {
+                    b.HasOne("NckhManagement.Api.Models.Entities.DuToanKinhPhi", "DuToan")
+                        .WithMany("HangMucs")
+                        .HasForeignKey("MaDuToan")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DuToan");
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.HoSoLuuTru", b =>
@@ -3063,6 +3426,47 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("DotDangKy");
 
                     b.Navigation("NguoiTao");
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.KhoanChiKinhPhi", b =>
+                {
+                    b.HasOne("NckhManagement.Api.Models.Entities.DeTai", "DeTai")
+                        .WithMany()
+                        .HasForeignKey("MaDeTai")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NckhManagement.Api.Models.Entities.DuToanKinhPhi", "DuToan")
+                        .WithMany("KhoanChis")
+                        .HasForeignKey("MaDuToan")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NckhManagement.Api.Models.Entities.HangMucDuToan", "HangMuc")
+                        .WithMany()
+                        .HasForeignKey("MaHangMuc")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("NckhManagement.Api.Models.Entities.NguoiDung", "NguoiDeNghi")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDeNghi")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NckhManagement.Api.Models.Entities.TaiLieu", "TaiLieuChungTu")
+                        .WithMany()
+                        .HasForeignKey("MaTaiLieuChungTu")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DeTai");
+
+                    b.Navigation("DuToan");
+
+                    b.Navigation("HangMuc");
+
+                    b.Navigation("NguoiDeNghi");
+
+                    b.Navigation("TaiLieuChungTu");
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.KhungPhongBaoVe", b =>
@@ -3696,6 +4100,13 @@ namespace NckhManagement.Api.Migrations
                     b.Navigation("TieuChiRubrics");
 
                     b.Navigation("YeuCaus");
+                });
+
+            modelBuilder.Entity("NckhManagement.Api.Models.Entities.DuToanKinhPhi", b =>
+                {
+                    b.Navigation("HangMucs");
+
+                    b.Navigation("KhoanChis");
                 });
 
             modelBuilder.Entity("NckhManagement.Api.Models.Entities.GiaiDoan", b =>
