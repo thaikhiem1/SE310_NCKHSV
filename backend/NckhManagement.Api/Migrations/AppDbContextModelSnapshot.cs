@@ -1886,6 +1886,12 @@ namespace NckhManagement.Api.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("password_hash");
 
+                    b.Property<bool>("PhaiDoiMatKhau")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("phaidoimatkhau");
+
                     b.Property<string>("VaiTroHeThong")
                         .IsRequired()
                         .HasMaxLength(20)

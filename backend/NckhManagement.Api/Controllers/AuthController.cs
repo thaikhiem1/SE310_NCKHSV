@@ -51,6 +51,28 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Đổi mật khẩu (bắt buộc khi đăng nhập lần đầu bằng mật khẩu tạm) và cấp token mới.</summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        Guid? sessionId = Guid.TryParse(User.FindFirstValue(JwtTokenService.SessionClaimName), out var sid) ? sid : null;
+        var (ok, error, session) = await _authService.ChangePasswordAsync(
+            userId,
+            sessionId,
+            request,
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            Request.Headers.UserAgent.ToString());
+
+        if (!ok)
+            return BadRequest(new ErrorResponse { Message = error ?? "Đổi mật khẩu thất bại." });
+
+        return Ok(session);
+    }
+
     /// <summary>
     /// Revokes the session bound to the current access token.
     /// </summary>

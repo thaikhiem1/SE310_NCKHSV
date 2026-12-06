@@ -13,6 +13,8 @@ public class NguoiDung
     public VaiTroHeThong VaiTroHeThong { get; set; }
     public bool DaKhoa { get; set; }
     public bool DaXoa { get; set; }
+    /// <summary>Cờ bắt buộc đổi mật khẩu khi đăng nhập bằng mật khẩu tạm do Admin cấp/đặt lại.</summary>
+    public bool PhaiDoiMatKhau { get; set; }
     public DateTimeOffset NgayTao { get; set; }
     public DateTimeOffset? NgayCapNhat { get; set; }
 
