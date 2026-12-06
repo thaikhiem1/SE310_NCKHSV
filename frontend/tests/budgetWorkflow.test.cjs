@@ -24,7 +24,10 @@ test('Budget routes and navigation items are wired for all 4 roles', () => {
 
   assert.match(page, /Cấu hình định mức kinh phí/)
   assert.match(page, /Lịch sử tạm ứng/)
+  assert.match(page, /Xuất báo cáo kinh phí Đợt/)
+  assert.match(page, /Tải bảng quyết toán PDF/)
   assert.match(service, /const root = '\/budget'/)
   assert.match(service, /\$\{root\}\/topics/)
+  assert.match(service, /export-pdf/)
   assert.match(service, /disburse/)
 })

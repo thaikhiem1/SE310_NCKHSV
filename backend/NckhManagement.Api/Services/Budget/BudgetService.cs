@@ -1,4 +1,6 @@
 using System.Data;
+using System.Net;
+using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
@@ -11,7 +13,7 @@ using NckhManagement.Api.Services.Registrations;
 namespace NckhManagement.Api.Services.Budget;
 
 /// <summary>Dịch vụ quản lý kinh phí đề tài: cấu hình đợt, dự toán, tạm ứng, thanh toán, hoàn ứng và quyết toán (UC-50..UC-55).</summary>
-public sealed class BudgetService(AppDbContext db, IFileStorage storage)
+public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocumentConverter converter)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly string[] AllowedReceiptExtensions = [".pdf", ".png", ".jpg", ".jpeg", ".docx", ".xlsx"];
@@ -773,6 +775,146 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage)
         return doc;
     }
 
+    /// <summary>Xuất Bảng quyết toán kinh phí của một đề tài ra file PDF (UC-55).</summary>
+    public async Task<(byte[] PdfBytes, string FileName)> ExportTopicSettlementPdfAsync(
+        int topicId, int actor, VaiTroHeThong role, CancellationToken ct)
+    {
+        var detail = await GetTopicBudgetDetailAsync(topicId, actor, role, ct);
+
+        var itemRows = new StringBuilder();
+        if (detail.DuToanHienTai is { HangMucs.Count: > 0 } est)
+        {
+            var idx = 1;
+            foreach (var h in est.HangMucs)
+            {
+                itemRows.Append("<tr>")
+                    .Append($"<td class='c'>{idx++}</td>")
+                    .Append($"<td>{Enc(FormatCategory(h.LoaiChiPhi))}</td>")
+                    .Append($"<td>{Enc(h.TenKhoanMuc)}</td>")
+                    .Append($"<td class='n'>{h.SoTienDuKien:N0} đ</td>")
+                    .Append($"<td>{Enc(h.GhiChu ?? "—")}</td>")
+                    .Append("</tr>");
+            }
+        }
+        else
+        {
+            itemRows.Append("<tr><td colspan='5' class='c'>Chưa có hạng mục dự toán.</td></tr>");
+        }
+
+        var expenseRows = new StringBuilder();
+        if (detail.KhoanChis.Count > 0)
+        {
+            var idx = 1;
+            foreach (var k in detail.KhoanChis)
+            {
+                expenseRows.Append("<tr>")
+                    .Append($"<td class='c'>{idx++}</td>")
+                    .Append($"<td>{Enc(FormatTxType(k.LoaiGiaoDich))}</td>")
+                    .Append($"<td>{Enc(k.NoiDung)}</td>")
+                    .Append($"<td class='n'>{k.SoTienDeNghi:N0} đ</td>")
+                    .Append($"<td class='n'>{(k.SoTienDuyet.HasValue ? $"{k.SoTienDuyet.Value:N0} đ" : "—")}</td>")
+                    .Append($"<td class='c'>{Enc(FormatExpenseStatus(k.TrangThai))}</td>")
+                    .Append($"<td class='c'>{Enc(k.MaThamChieuGiaiNgan ?? "—")}</td>")
+                    .Append("</tr>");
+            }
+        }
+        else
+        {
+            expenseRows.Append("<tr><td colspan='7' class='c'>Chưa phát sinh khoản tạm ứng, thanh toán hay hoàn ứng nào.</td></tr>");
+        }
+
+        var html = BuildPdfHtml(
+            "BẢNG QUYẾT TOÁN KINH PHÍ ĐỀ TÀI NCKH SINH VIÊN",
+            $"<p><b>Mã đề tài:</b> DT-{detail.MaDeTai:D3} · <b>Đợt:</b> {Enc(detail.TenDot)} · <b>Trạng thái:</b> {Enc(detail.TrangThaiDeTai)}</p>" +
+            $"<p><b>Tên đề tài:</b> {Enc(detail.TenDeTai)}</p>" +
+            $"<p class='sub'>Ngày xuất: {Now.ToOffset(TimeSpan.FromHours(7)):dd/MM/yyyy HH:mm}</p>" +
+            "<table><thead><tr><th>Hạn mức được cấp</th><th>Đã chi thực tế</th><th>Đang chờ duyệt</th><th>Còn lại khả dụng</th><th>Tạm ứng chưa quyết toán</th></tr></thead>" +
+            $"<tbody><tr><td class='n b'>{detail.SoCai.HanMucDuocCap:N0} đ</td><td class='n'>{detail.SoCai.TongDaChiThucTe:N0} đ</td><td class='n'>{detail.SoCai.TongDangChoDuyet:N0} đ</td><td class='n b'>{detail.SoCai.ConLaiKhaDung:N0} đ</td><td class='n'>{detail.SoCai.TamUngChuaQuyetToan:N0} đ</td></tr></tbody></table>" +
+            $"<h3>1. Dự toán kinh phí {(detail.DuToanHienTai is null ? "" : $"(Phiên bản v{detail.DuToanHienTai.PhienBan} · {FormatEstimateStatus(detail.DuToanHienTai.TrangThai)})")}</h3>" +
+            $"<table><thead><tr><th>STT</th><th>Nhóm chi phí</th><th>Khoản mục</th><th>Số tiền dự kiến</th><th>Ghi chú</th></tr></thead><tbody>{itemRows}</tbody></table>" +
+            "<h3>2. Chi tiết tạm ứng, thanh toán &amp; hoàn ứng</h3>" +
+            $"<table><thead><tr><th>STT</th><th>Loại</th><th>Nội dung</th><th>Đề nghị</th><th>Khoa duyệt</th><th>Trạng thái</th><th>Mã CT/UNC</th></tr></thead><tbody>{expenseRows}</tbody></table>" +
+            "<table style='margin-top:24px;border:none'><tr><td style='border:none;text-align:center;width:33%'><b>Chủ nhiệm đề tài</b><br/><small>(Ký, ghi rõ họ tên)</small></td>" +
+            "<td style='border:none;text-align:center;width:33%'><b>GV Hướng dẫn</b><br/><small>(Ký, ghi rõ họ tên)</small></td>" +
+            "<td style='border:none;text-align:center;width:34%'><b>Đại diện Khoa / Kế toán</b><br/><small>(Ký, đóng dấu)</small></td></tr></table>");
+
+        byte[] pdf;
+        try { pdf = await converter.HtmlToPdfAsync(html, ct); }
+        catch (DocumentConversionException)
+        {
+            throw Problem(503, "Không thể tạo file PDF bảng quyết toán. Vui lòng kiểm tra dịch vụ chuyển đổi Gotenberg và thử lại.");
+        }
+
+        AddAudit(actor, topicId, HanhDongNhatKy.Export, "DuToanKinhPhi", topicId, null,
+            new { topicId, detail.SoCai.HanMucDuocCap, detail.SoCai.TongDaChiThucTe, detail.SoCai.TamUngChuaQuyetToan },
+            "XuatBangQuyetToanKinhPhiPDF");
+        await db.SaveChangesAsync(ct);
+
+        return (pdf, $"quyet-toan-kinh-phi-DT-{topicId:D3}.pdf");
+    }
+
+    /// <summary>Xuất Báo cáo tổng hợp kinh phí toàn Đợt ra file PDF cho Khoa/Admin (UC-55).</summary>
+    public async Task<(byte[] PdfBytes, string FileName)> ExportRoundBudgetPdfAsync(
+        int roundId, int actor, CancellationToken ct)
+    {
+        var roundCfg = await GetRoundConfigAsync(roundId, ct);
+        var items = await ListTopicsBudgetAsync(actor, VaiTroHeThong.Khoa, roundId, ct);
+
+        var rows = new StringBuilder();
+        var stt = 1;
+        foreach (var item in items)
+        {
+            rows.Append("<tr>")
+                .Append($"<td class='c'>{stt++}</td>")
+                .Append($"<td class='c'>DT-{item.MaDeTai:D3}</td>")
+                .Append($"<td>{Enc(item.TenDeTai)}<br/><small>GVHD: {Enc(item.TenGVHD ?? "—")}</small></td>")
+                .Append($"<td class='n'>{(item.TongDuToan.HasValue ? $"{item.TongDuToan.Value:N0} đ" : "—")}</td>")
+                .Append($"<td class='n'>{(item.HanMucDuocCap.HasValue ? $"{item.HanMucDuocCap.Value:N0} đ" : "—")}</td>")
+                .Append($"<td class='n'>{item.TongDaChiThucTe:N0} đ</td>")
+                .Append($"<td class='n'>{item.TongDangChoDuyet:N0} đ</td>")
+                .Append($"<td class='n'>{item.ConLaiKhaDung:N0} đ</td>")
+                .Append($"<td class='n'>{item.TamUngChuaQuyetToan:N0} đ</td>")
+                .Append("</tr>");
+        }
+
+        var sumCap = items.Sum(x => x.HanMucDuocCap ?? 0m);
+        var sumSpent = items.Sum(x => x.TongDaChiThucTe);
+        var sumPending = items.Sum(x => x.TongDangChoDuyet);
+        var sumRemain = items.Sum(x => x.ConLaiKhaDung);
+        var sumAdvance = items.Sum(x => x.TamUngChuaQuyetToan);
+
+        rows.Append("<tr style='background:#f1f5f9;font-weight:bold'>")
+            .Append("<td colspan='4' class='c'>TỔNG CỘNG TOÀN ĐỢT</td>")
+            .Append($"<td class='n'>{sumCap:N0} đ</td>")
+            .Append($"<td class='n'>{sumSpent:N0} đ</td>")
+            .Append($"<td class='n'>{sumPending:N0} đ</td>")
+            .Append($"<td class='n'>{sumRemain:N0} đ</td>")
+            .Append($"<td class='n'>{sumAdvance:N0} đ</td>")
+            .Append("</tr>");
+
+        var html = BuildPdfHtml(
+            "BÁO CÁO TỔNG HỢP KINH PHÍ ĐỀ TÀI NCKH",
+            $"<p class='sub'>Đợt: <b>{Enc(roundCfg.TenDot)}</b> · Trần/đề tài: {(roundCfg.HanMucToiDaMoiDeTai > 0 ? $"{roundCfg.HanMucToiDaMoiDeTai:N0} đ" : "Không giới hạn")} · Tạm ứng tối đa: {roundCfg.TyLeTamUngToiDa:0.##}%</p>" +
+            $"<p class='sub'>Ngày xuất: {Now.ToOffset(TimeSpan.FromHours(7)):dd/MM/yyyy HH:mm} · Số đề tài: {items.Count}</p>" +
+            "<table><thead><tr>" +
+            "<th>STT</th><th>Mã ĐT</th><th>Tên đề tài &amp; GVHD</th><th>Dự toán</th><th>Hạn mức cấp</th><th>Đã chi thực tế</th><th>Đang chờ</th><th>Còn lại</th><th>Tạm ứng treo</th>" +
+            $"</tr></thead><tbody>{rows}</tbody></table>");
+
+        byte[] pdf;
+        try { pdf = await converter.HtmlToPdfAsync(html, ct); }
+        catch (DocumentConversionException)
+        {
+            throw Problem(503, "Không thể tạo file PDF báo cáo kinh phí. Vui lòng kiểm tra dịch vụ chuyển đổi Gotenberg và thử lại.");
+        }
+
+        AddAudit(actor, null, HanhDongNhatKy.Export, "DotDangKy", roundId, null,
+            new { roundId, soDeTai = items.Count, sumCap, sumSpent, sumAdvance },
+            "XuatBaoCaoKinhPhiDotPDF");
+        await db.SaveChangesAsync(ct);
+
+        return (pdf, $"bao-cao-kinh-phi-dot-{roundId}.pdf");
+    }
+
     // =========================================================================
     // UC-55: Kiểm tra quyết toán kinh phí cho Nghiệm thu (gọi từ CompletionService)
     // =========================================================================
@@ -924,4 +1066,53 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage)
         BudgetPolicy.TxRefund => "Hoàn ứng",
         _ => txType
     };
+
+    private static string FormatCategory(string cat) => cat switch
+    {
+        "VatTuThietBi" => "Vật tư / Thiết bị",
+        "DuLieuCloud" => "Dữ liệu / Cloud / API",
+        "InAnKhaoSat" => "In ấn / Khảo sát",
+        "CongBoKhoaHoc" => "Công bố khoa học",
+        "Khac" => "Khác",
+        _ => cat
+    };
+
+    private static string FormatEstimateStatus(string st) => st switch
+    {
+        BudgetPolicy.EstimateDraft => "Bản nháp",
+        BudgetPolicy.EstimatePendingSupervisor => "Chờ GVHD",
+        BudgetPolicy.EstimatePendingFaculty => "Chờ Khoa",
+        BudgetPolicy.EstimateApproved => "Đã duyệt",
+        BudgetPolicy.EstimateRejected => "Từ chối",
+        BudgetPolicy.EstimateReplaced => "Đã thay thế",
+        _ => st
+    };
+
+    private static string FormatExpenseStatus(string st) => st switch
+    {
+        BudgetPolicy.ExpensePendingSupervisor => "Chờ GVHD",
+        BudgetPolicy.ExpensePendingFaculty => "Chờ Khoa",
+        BudgetPolicy.ExpenseApproved => "Đã duyệt",
+        BudgetPolicy.ExpenseDisbursed => "Đã giải ngân",
+        BudgetPolicy.ExpenseRejected => "Từ chối",
+        _ => st
+    };
+
+    private static string Enc(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
+
+    private static string BuildPdfHtml(string title, string body) =>
+        "<!doctype html><html lang='vi'><head><meta charset='utf-8'>" +
+        "<style>" +
+        "body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#0f172a;margin:20px;}" +
+        "h1{font-size:16px;text-align:center;margin:4px 0 8px;}" +
+        "h2{font-size:13px;text-align:center;margin:0;color:#334155;font-weight:normal;}" +
+        "h3{font-size:13px;margin:14px 0 6px;}" +
+        ".sub{font-size:11px;color:#475569;margin:4px 0;}" +
+        "table{width:100%;border-collapse:collapse;margin-top:8px;}" +
+        "th,td{border:1px solid #cbd5e1;padding:6px 8px;vertical-align:top;}" +
+        "th{background:#f1f5f9;font-size:11px;text-transform:uppercase;}" +
+        ".c{text-align:center;} .n{text-align:right;} .b{font-weight:bold;}" +
+        "</style></head><body>" +
+        "<h2>TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN</h2>" +
+        $"<h1>{Enc(title)}</h1>{body}</body></html>";
 }

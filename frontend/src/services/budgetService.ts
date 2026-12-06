@@ -14,6 +14,21 @@ import type {
 
 const root = '/budget'
 
+async function downloadPdf(path: string, fallbackName: string) {
+  const res = await api.get<Blob>(path, { responseType: 'blob' })
+  const disposition = String(res.headers['content-disposition'] ?? '')
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1]
+  const filename = encoded
+    ? decodeURIComponent(encoded)
+    : /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName
+  const url = URL.createObjectURL(res.data)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
 export const budgetService = {
   getRoundConfig: (roundId: number) =>
     api.get<RoundBudgetConfig>(`${root}/rounds/${roundId}/config`).then((r) => r.data),
@@ -55,6 +70,12 @@ export const budgetService = {
 
   disburseExpense: (expenseId: number, payload: DisburseExpensePayload) =>
     api.post<BudgetExpense>(`${root}/expenses/${expenseId}/disburse`, payload).then((r) => r.data),
+
+  exportRoundPdf: (roundId: number) =>
+    downloadPdf(`${root}/rounds/${roundId}/export-pdf`, `bao-cao-kinh-phi-dot-${roundId}.pdf`),
+
+  exportTopicPdf: (topicId: number) =>
+    downloadPdf(`${root}/topics/${topicId}/export-pdf`, `quyet-toan-kinh-phi-DT-${topicId}.pdf`),
 
   async openReceipt(docId: number) {
     const res = await api.get<Blob | { url?: string }>(`${root}/receipts/${docId}`, { responseType: 'blob' })

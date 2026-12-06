@@ -367,7 +367,18 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
 
       {/* Bảng tổng hợp đề tài */}
       <section className={`${card} space-y-3`}>
-        <h2 className="text-lg font-bold text-slate-900">Danh sách kinh phí đề tài đang thực hiện ({topics.length})</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-slate-900">Danh sách kinh phí đề tài đang thực hiện ({topics.length})</h2>
+          {(audience === 'khoa' || audience === 'admin') && roundId > 0 && topics.length > 0 && (
+            <button
+              type="button"
+              className={secondary}
+              onClick={() => void budgetService.exportRoundPdf(roundId).catch((err) => setError(getErrorMessage(err)))}
+            >
+              Xuất báo cáo kinh phí Đợt (PDF)
+            </button>
+          )}
+        </div>
         {topics.length === 0 ? (
           <Empty text="Chưa có đề tài nào bước vào giai đoạn thực hiện trong đợt này." />
         ) : (
@@ -437,11 +448,20 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
               <h3 className="text-lg font-bold text-slate-900">
                 Dự toán kinh phí {detail.duToanHienTai ? `(v${detail.duToanHienTai.phienBan})` : ''}
               </h3>
-              {detail.duToanHienTai && (
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${(ESTIMATE_STATUS[detail.duToanHienTai.trangThai] ?? ESTIMATE_STATUS.Nhap).cls}`}>
-                  {(ESTIMATE_STATUS[detail.duToanHienTai.trangThai] ?? ESTIMATE_STATUS.Nhap).label}
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {detail.duToanHienTai && (
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${(ESTIMATE_STATUS[detail.duToanHienTai.trangThai] ?? ESTIMATE_STATUS.Nhap).cls}`}>
+                    {(ESTIMATE_STATUS[detail.duToanHienTai.trangThai] ?? ESTIMATE_STATUS.Nhap).label}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={secondary}
+                  onClick={() => void budgetService.exportTopicPdf(detail.maDeTai).catch((err) => setError(getErrorMessage(err)))}
+                >
+                  Tải bảng quyết toán PDF
+                </button>
+              </div>
             </div>
 
             {detail.duToanHienTai && (

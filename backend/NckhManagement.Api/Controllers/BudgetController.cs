@@ -95,6 +95,23 @@ public sealed class BudgetController(BudgetService service, IFileStorage storage
     public Task<IActionResult> DisburseExpense(int expenseId, [FromBody] DisburseExpenseRequest request, CancellationToken ct) =>
         Run(async () => Ok(await service.DisburseExpenseAsync(expenseId, Actor, request, ct)));
 
+    /// <summary>Xuất báo cáo tổng hợp kinh phí toàn Đợt ra PDF (Khoa/Admin).</summary>
+    [HttpGet("rounds/{roundId:int}/export-pdf")]
+    [Authorize(Roles = "Khoa,Admin")]
+    public Task<IActionResult> ExportRoundPdf(int roundId, CancellationToken ct) => Run(async () =>
+    {
+        var (bytes, fileName) = await service.ExportRoundBudgetPdfAsync(roundId, Actor, ct);
+        return File(bytes, "application/pdf", fileName);
+    });
+
+    /// <summary>Xuất bảng quyết toán kinh phí đề tài ra PDF.</summary>
+    [HttpGet("topics/{topicId:int}/export-pdf")]
+    public Task<IActionResult> ExportTopicPdf(int topicId, CancellationToken ct) => Run(async () =>
+    {
+        var (bytes, fileName) = await service.ExportTopicSettlementPdfAsync(topicId, Actor, Role, ct);
+        return File(bytes, "application/pdf", fileName);
+    });
+
     /// <summary>Tải chứng từ kinh phí đã đính kèm.</summary>
     [HttpGet("receipts/{docId:int}")]
     public Task<IActionResult> DownloadReceipt(int docId, CancellationToken ct) =>
