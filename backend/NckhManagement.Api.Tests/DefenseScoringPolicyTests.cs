@@ -138,6 +138,12 @@ public class DefenseScoringPolicyTests
         Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaTinh", null, deadline, now, false));
         Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaCongBo", publishedAt, now.AddMinutes(-5), now, false));
         Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaCongBo", publishedAt, deadline, now, true));
+
+        Assert.True(DefenseScoringPolicy.CanSubmitAppeal("DaCongBoKetQua", "DaCongBo", publishedAt, deadline, now, false));
+        Assert.True(DefenseScoringPolicy.CanSubmitAppeal("ChoChinhSuaSauBaoVe", "DaCongBo", publishedAt, deadline, now, false));
+        Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DuDieuKienBaoVe", "DaCongBo", publishedAt, deadline, now, false));
+        Assert.False(DefenseScoringPolicy.CanSubmitAppeal("DaXepLichBaoVe", "DaCongBo", publishedAt, deadline, now, false));
+        Assert.False(DefenseScoringPolicy.CanSubmitAppeal("KhongDatNghiemThu", "DaCongBo", publishedAt, deadline, now, false));
     }
 
     [Fact]

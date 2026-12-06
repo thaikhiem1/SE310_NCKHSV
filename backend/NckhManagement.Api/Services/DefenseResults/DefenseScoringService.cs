@@ -1319,7 +1319,7 @@ public sealed class DefenseScoringService(
             TrongSoHoiDong: config?.TrongSoHoiDong ?? 0m,
             DiemDat: config?.DiemDat ?? 5m,
             HanPhucKhao: appealDeadline,
-            CoTheGuiPhucKhao: role == VaiTroHeThong.SinhVien && DefenseScoringPolicy.CanSubmitAppeal(effectiveSummary?.TrangThai, effectiveSummary?.NgayCongBo, appealDeadline, Now, hasActiveAppeal),
+            CoTheGuiPhucKhao: role == VaiTroHeThong.SinhVien && DefenseScoringPolicy.CanSubmitAppeal(topic.TrangThai, effectiveSummary?.TrangThai, effectiveSummary?.NgayCongBo, appealDeadline, Now, hasActiveAppeal),
             CanChinhSuaSauBaoVe: needsCorrection,
             DaXacNhanChinhSua: effectiveSchedule?.NgayXacNhanChinhSua != null,
             HanChinhSua: needsCorrection ? effectiveSchedule!.HanChinhSua : null,
@@ -1358,6 +1358,12 @@ public sealed class DefenseScoringService(
         var hasCorrectionUpdate = !string.IsNullOrWhiteSpace(request.NoiDungCanChinhSua) || request.HanChinhSua.HasValue;
         Require(file is not null || hasMinutesText || hasLink || hasCorrectionUpdate,
             "Vui lòng nhập nội dung biên bản, tải tệp biên bản, nhập liên kết hoặc cập nhật yêu cầu chỉnh sửa.", 422);
+
+        if (hasCorrectionUpdate)
+        {
+            Require(schedule.KetLuan is null or KetLuanBaoVe.DatCoChinhSua,
+                "Chỉ được thiết lập nội dung hoặc hạn chỉnh sửa sau bảo vệ khi kết luận Hội đồng là Đạt có chỉnh sửa.");
+        }
 
         if (!string.IsNullOrWhiteSpace(request.NoiDungCanChinhSua))
         {

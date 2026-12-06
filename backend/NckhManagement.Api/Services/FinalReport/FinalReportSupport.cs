@@ -78,6 +78,7 @@ public sealed record TopicAccess(
 
     /// <summary>GVPB chấm báo cáo chỉ đọc hồ sơ sau khi GVHD đã duyệt báo cáo (độc lập với GVHD khi chấm).</summary>
     public bool ReviewerMayRead => TrangThai is TrangThaiDeTai.ChoChamBaoCaoCuoiKy or TrangThaiDeTai.DuDieuKienBaoVe or TrangThaiDeTai.DaXepLichBaoVe
+        or TrangThaiDeTai.DaBaoVe or TrangThaiDeTai.DaCongBoKetQua or TrangThaiDeTai.ChoChinhSuaSauBaoVe
         or TrangThaiDeTai.KhongDuDieuKienBaoVe or TrangThaiDeTai.ChoNopHoSoLuuTru or TrangThaiDeTai.ChoNghiemThu
         or TrangThaiDeTai.NghiemThuDat or TrangThaiDeTai.KhongDatNghiemThu or TrangThaiDeTai.HoanTat or TrangThaiDeTai.LuuTru;
 }

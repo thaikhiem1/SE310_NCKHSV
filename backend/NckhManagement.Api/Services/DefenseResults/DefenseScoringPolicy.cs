@@ -288,6 +288,9 @@ public static class DefenseScoringPolicy
         && !hasPendingAppeal
         && attemptNumber < 1 + Math.Max(0, maxRetakes);
 
+    public static bool IsTopicEligibleForAppeal(string? topicStatus) =>
+        topicStatus is TrangThaiDeTai.DaCongBoKetQua or TrangThaiDeTai.ChoChinhSuaSauBaoVe;
+
     public static bool CanSubmitAppeal(
         string? summaryStatus,
         DateTimeOffset? publishedAt,
@@ -298,6 +301,16 @@ public static class DefenseScoringPolicy
         && appealDeadline.HasValue
         && now <= appealDeadline.Value
         && !hasActiveAppeal;
+
+    public static bool CanSubmitAppeal(
+        string? topicStatus,
+        string? summaryStatus,
+        DateTimeOffset? publishedAt,
+        DateTimeOffset? appealDeadline,
+        DateTimeOffset now,
+        bool hasActiveAppeal) =>
+        IsTopicEligibleForAppeal(topicStatus)
+        && CanSubmitAppeal(summaryStatus, publishedAt, appealDeadline, now, hasActiveAppeal);
 
     public static string FormatRole(LoaiVaiTroHoiDong role) => role switch
     {
