@@ -246,7 +246,7 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
         detail.maDeTai,
         {
           maHangMuc: txCategoryId ? Number(txCategoryId) : null,
-          loaiGiaoDich: txType,
+          loaiGiaoDich: canRefundAfterStop ? 'HoanUng' : txType,
           soTienDeNghi: Number(txAmount || 0),
           noiDung: txDesc.trim(),
           linkChungTu: txLink.trim() || null,
@@ -313,6 +313,13 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
   const approvedEstimate = useMemo(
     () => detail?.lichSuDuToan.find((e) => e.trangThai === 'DaDuyet') ?? null,
     [detail],
+  )
+
+  const canRefundAfterStop = Boolean(
+    detail &&
+      !detail.coTheChinhSua &&
+      detail.soCai.tamUngChuaQuyetToan > 0 &&
+      ['Rut', 'KhongDuDieuKienBaoVe', 'KhongDatNghiemThu'].includes(detail.trangThaiDeTai),
   )
 
   const pageMeta = {
@@ -561,15 +568,17 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
           <section className={`${card} space-y-4`}>
             <h3 className="text-lg font-bold text-slate-900">Lịch sử tạm ứng, thanh toán &amp; hoàn ứng ({detail.khoanChis.length})</h3>
 
-            {audience === 'sinhvien' && detail.coTheChinhSua && approvedEstimate && (
+            {audience === 'sinhvien' && (detail.coTheChinhSua || canRefundAfterStop) && approvedEstimate && (
               <form onSubmit={(e) => void handleCreateExpense(e)} className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="text-sm font-semibold text-slate-800">Tạo đề nghị chi / tạm ứng / hoàn ứng mới</p>
+                <p className="text-sm font-semibold text-slate-800">
+                  {canRefundAfterStop ? 'Tạo đề nghị hoàn ứng thu hồi tạm ứng' : 'Tạo đề nghị chi / tạm ứng / hoàn ứng mới'}
+                </p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <label className="text-sm font-medium text-slate-700">
                     Loại giao dịch
-                    <select className={`${field} mt-1`} value={txType} onChange={(e) => setTxType(e.target.value as BudgetTxType)}>
-                      <option value="TamUng">Tạm ứng</option>
-                      <option value="ThanhToan">Thanh toán (bắt buộc chứng từ)</option>
+                    <select className={`${field} mt-1`} value={canRefundAfterStop ? 'HoanUng' : txType} onChange={(e) => setTxType(e.target.value as BudgetTxType)}>
+                      {!canRefundAfterStop && <option value="TamUng">Tạm ứng</option>}
+                      {!canRefundAfterStop && <option value="ThanhToan">Thanh toán (bắt buộc chứng từ)</option>}
                       <option value="HoanUng">Hoàn ứng (bắt buộc chứng từ)</option>
                     </select>
                   </label>
@@ -608,7 +617,7 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
               <Empty text="Chưa có khoản tạm ứng, thanh toán hay hoàn ứng nào." />
             ) : (
               <div className="space-y-3">
-                {(audience === 'giangvien' || audience === 'khoa') && detail.coTheChinhSua && (
+                {(audience === 'giangvien' || audience === 'khoa') && (detail.coTheChinhSua || canRefundAfterStop) && (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <input className={field} value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Lý do / ghi chú khi duyệt hoặc từ chối..." />
                     {audience === 'khoa' && (
@@ -661,7 +670,7 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
                             </td>
                             <td className={td}>
                               <div className="flex flex-wrap gap-1.5">
-                                {detail.coTheChinhSua && audience === 'giangvien' && exp.trangThai === 'ChoGVHD' && (
+                                {(detail.coTheChinhSua || (canRefundAfterStop && exp.loaiGiaoDich === 'HoanUng')) && audience === 'giangvien' && exp.trangThai === 'ChoGVHD' && (
                                   <>
                                     <button type="button" className={primary} disabled={busyKey === `exp-${exp.maKhoanChi}`}
                                       onClick={() => void handleExpenseDecision(exp.maKhoanChi, true)}>Xác nhận</button>
@@ -669,7 +678,7 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
                                       onClick={() => void handleExpenseDecision(exp.maKhoanChi, false)}>Từ chối</button>
                                   </>
                                 )}
-                                {detail.coTheChinhSua && audience === 'khoa' && exp.trangThai === 'ChoKhoa' && (
+                                {(detail.coTheChinhSua || (canRefundAfterStop && exp.loaiGiaoDich === 'HoanUng')) && audience === 'khoa' && exp.trangThai === 'ChoKhoa' && (
                                   <>
                                     <button type="button" className={primary} disabled={busyKey === `exp-${exp.maKhoanChi}`}
                                       onClick={() => void handleExpenseDecision(exp.maKhoanChi, true, exp.soTienDeNghi)}>Duyệt chi</button>
@@ -677,7 +686,7 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
                                       onClick={() => void handleExpenseDecision(exp.maKhoanChi, false)}>Từ chối</button>
                                   </>
                                 )}
-                                {detail.coTheChinhSua && audience === 'khoa' && exp.trangThai === 'DaDuyet' && (
+                                {(detail.coTheChinhSua || (canRefundAfterStop && exp.loaiGiaoDich === 'HoanUng')) && audience === 'khoa' && exp.trangThai === 'DaDuyet' && (
                                   <button type="button" className={primary} disabled={busyKey === `disb-${exp.maKhoanChi}`}
                                     onClick={() => void handleDisburse(exp.maKhoanChi)}>Xác nhận giải ngân</button>
                                 )}

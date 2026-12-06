@@ -15,7 +15,8 @@ public sealed record BudgetLedgerSummary(
     decimal TongDaChiThucTe,
     decimal ConLaiKhaDung,
     decimal TamUngChuaQuyetToan,
-    decimal TamUngDangCho);
+    decimal TamUngDangCho,
+    decimal HoanUngDangCho = 0m);
 
 /// <summary>Luật nghiệp vụ thuần cho phân hệ Quản lý kinh phí (UC-50..UC-55).</summary>
 public static class BudgetPolicy
@@ -49,7 +50,17 @@ public static class BudgetPolicy
     public static bool CanAccessBudget(string? topicStatus) =>
         TrangThaiDeTai.HasStartedExecution(topicStatus);
 
-    /// <summary>Kiểm tra đề tài còn được phép lập/sửa dự toán và đề nghị chi hay đã khóa quyết toán.</summary>
+    /// <summary>Kiểm tra đề tài đã dừng/trượt nhưng chưa lưu trữ có được phép hoàn ứng thu hồi tạm ứng không.</summary>
+    public static bool CanProcessRefundAfterStop(string? topicStatus, bool archived) =>
+        !archived && topicStatus is
+            TrangThaiDeTai.Rut or
+            TrangThaiDeTai.KhongDuDieuKienBaoVe or
+            TrangThaiDeTai.KhongDatNghiemThu;
+
+    /// <summary>Kiểm tra đề tài có được phép thực hiện thao tác trên một loại giao dịch cụ thể không.</summary>
+    public static bool CanMutateTransaction(string? topicStatus, bool cancelled, bool archived, string txType) =>
+        CanMutateBudget(topicStatus, cancelled, archived)
+        || (txType == TxRefund && CanProcessRefundAfterStop(topicStatus, archived));
     public static bool CanMutateBudget(string? topicStatus, bool cancelled, bool archived) =>
         !cancelled && !archived && topicStatus is
             TrangThaiDeTai.DangThucHien or
@@ -121,6 +132,10 @@ public static class BudgetPolicy
             .Where(e => e.LoaiGiaoDich == TxAdvance && e.TrangThai is ExpensePendingSupervisor or ExpensePendingFaculty or ExpenseApproved)
             .Sum(e => e.SoTienDuyet ?? e.SoTienDeNghi);
 
+        var pendingRefund = expenses
+            .Where(e => e.LoaiGiaoDich == TxRefund && e.TrangThai is ExpensePendingSupervisor or ExpensePendingFaculty or ExpenseApproved)
+            .Sum(e => e.SoTienDuyet ?? e.SoTienDeNghi);
+
         var actualSpent = Math.Max(0m, advanceDisbursed + paymentDisbursed - refundDisbursed);
         var remaining = Math.Max(0m, cap - actualSpent - pendingNonRefund);
         var unreturnedAdvance = Math.Max(0m, advanceDisbursed - refundDisbursed);
@@ -134,7 +149,8 @@ public static class BudgetPolicy
             TongDaChiThucTe: actualSpent,
             ConLaiKhaDung: remaining,
             TamUngChuaQuyetToan: unreturnedAdvance,
-            TamUngDangCho: pendingAdvance);
+            TamUngDangCho: pendingAdvance,
+            HoanUngDangCho: pendingRefund);
     }
 
     /// <summary>Kiểm tra điều kiện tạo đề nghị tạm ứng, thanh toán hoặc hoàn ứng (UC-54).</summary>
@@ -155,10 +171,11 @@ public static class BudgetPolicy
 
         if (txType == TxRefund)
         {
-            if (ledger.TamUngChuaQuyetToan <= 0m)
-                return (false, "Đề tài hiện không có khoản tạm ứng nào cần hoàn ứng.");
-            if (amount > ledger.TamUngChuaQuyetToan)
-                return (false, $"Số tiền hoàn ứng ({amount:N0} đ) vượt quá số tạm ứng chưa quyết toán ({ledger.TamUngChuaQuyetToan:N0} đ).");
+            var remainingRefundable = Math.Max(0m, ledger.TamUngChuaQuyetToan - ledger.HoanUngDangCho);
+            if (remainingRefundable <= 0m)
+                return (false, "Đề tài hiện không còn khoản tạm ứng nào cần hoàn ứng (hoặc đã gửi đủ hoàn ứng chờ duyệt).");
+            if (amount > remainingRefundable)
+                return (false, $"Số tiền hoàn ứng ({amount:N0} đ) vượt quá số tạm ứng còn phải hoàn ({remainingRefundable:N0} đ).");
             return (true, null);
         }
 

@@ -305,7 +305,7 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocume
     {
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
-        var topic = await LoadMutableTopicForLeaderAsync(topicId, actor, ct);
+        var topic = await LoadMutableTopicForLeaderAsync(topicId, actor, null, ct);
         var roundCfg = await GetRoundConfigAsync(topic.MaDot, ct);
 
         var rules = (request.HangMucs ?? []).Select(x => new BudgetItemRule(x.LoaiChiPhi.Trim(), x.TenKhoanMuc.Trim(), x.SoTienDuKien)).ToList();
@@ -535,7 +535,7 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocume
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
-        var topic = await LoadMutableTopicForLeaderAsync(topicId, actor, ct);
+        var topic = await LoadMutableTopicForLeaderAsync(topicId, actor, txType, ct);
         var roundCfg = await GetRoundConfigAsync(topic.MaDot, ct);
 
         var approvedEstimate = await db.DuToanKinhPhis
@@ -623,7 +623,7 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocume
             .SingleOrDefaultAsync(k => k.MaKhoanChi == expenseId, ct)
             ?? throw Problem(404, "Không tìm thấy khoản chi kinh phí.");
 
-        Require(BudgetPolicy.CanMutateBudget(expense.DeTai.TrangThai, expense.DeTai.DaHuy, expense.DeTai.DaLuuTru),
+        Require(BudgetPolicy.CanMutateTransaction(expense.DeTai.TrangThai, expense.DeTai.DaHuy, expense.DeTai.DaLuuTru, expense.LoaiGiaoDich),
             "Đề tài đã khóa kinh phí.");
         Require(await IsSupervisorAsync(expense.MaDeTai, actor, ct), "Bạn không phải GVHD của đề tài này.", 403);
         Require(expense.TrangThai == BudgetPolicy.ExpensePendingSupervisor, "Khoản chi không ở trạng thái chờ GVHD xác nhận.");
@@ -674,7 +674,7 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocume
             .SingleOrDefaultAsync(k => k.MaKhoanChi == expenseId, ct)
             ?? throw Problem(404, "Không tìm thấy khoản chi kinh phí.");
 
-        Require(BudgetPolicy.CanMutateBudget(expense.DeTai.TrangThai, expense.DeTai.DaHuy, expense.DeTai.DaLuuTru),
+        Require(BudgetPolicy.CanMutateTransaction(expense.DeTai.TrangThai, expense.DeTai.DaHuy, expense.DeTai.DaLuuTru, expense.LoaiGiaoDich),
             "Đề tài đã khóa kinh phí.");
         Require(expense.TrangThai == BudgetPolicy.ExpensePendingFaculty, "Khoản chi không ở trạng thái chờ Khoa duyệt.");
 
@@ -731,7 +731,7 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocume
             .SingleOrDefaultAsync(k => k.MaKhoanChi == expenseId, ct)
             ?? throw Problem(404, "Không tìm thấy khoản chi kinh phí.");
 
-        Require(BudgetPolicy.CanMutateBudget(expense.DeTai.TrangThai, expense.DeTai.DaHuy, expense.DeTai.DaLuuTru),
+        Require(BudgetPolicy.CanMutateTransaction(expense.DeTai.TrangThai, expense.DeTai.DaHuy, expense.DeTai.DaLuuTru, expense.LoaiGiaoDich),
             "Đề tài đã khóa kinh phí.");
         Require(expense.TrangThai == BudgetPolicy.ExpenseApproved, "Chỉ xác nhận giải ngân cho khoản chi đã được Khoa duyệt.");
 
@@ -966,15 +966,15 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage, IDocume
         throw Problem(403, "Không có quyền truy cập kinh phí đề tài.");
     }
 
-    /// <summary>Tải đề tài và kiểm tra quyền CNĐT + trạng thái còn được sửa/chi kinh phí.</summary>
-    private async Task<DeTai> LoadMutableTopicForLeaderAsync(int topicId, int actor, CancellationToken ct)
+    /// <summary>Tải đề tài và kiểm tra quyền CNĐT + trạng thái còn được sửa/chi kinh phí (hoặc hoàn ứng thu hồi).</summary>
+    private async Task<DeTai> LoadMutableTopicForLeaderAsync(int topicId, int actor, string? txType, CancellationToken ct)
     {
         var topic = await db.DeTais.SingleOrDefaultAsync(t => t.MaDeTai == topicId, ct)
             ?? throw Problem(404, "Không tìm thấy đề tài.");
 
         var isLeader = await db.NhomSinhViens.AnyAsync(g => !g.DaXoa && g.MaDeTai == topicId && g.MaTruongNhom == actor, ct);
         Require(isLeader, "Chỉ Chủ nhiệm đề tài mới có quyền lập dự toán hoặc đề nghị chi kinh phí.", 403);
-        Require(BudgetPolicy.CanMutateBudget(topic.TrangThai, topic.DaHuy, topic.DaLuuTru),
+        Require(BudgetPolicy.CanMutateTransaction(topic.TrangThai, topic.DaHuy, topic.DaLuuTru, txType ?? string.Empty),
             "Đề tài chưa bắt đầu thực hiện hoặc đã khóa kinh phí để lưu trữ/nghiệm thu.");
 
         return topic;

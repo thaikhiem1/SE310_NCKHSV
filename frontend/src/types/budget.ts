@@ -75,6 +75,7 @@ export interface BudgetLedgerSummary {
   conLaiKhaDung: number
   tamUngChuaQuyetToan: number
   tamUngDangCho: number
+  hoanUngDangCho?: number
 }
 
 export interface TopicBudgetDetail {

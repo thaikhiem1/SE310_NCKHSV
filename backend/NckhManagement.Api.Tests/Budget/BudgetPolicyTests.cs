@@ -68,6 +68,16 @@ public class BudgetPolicyTests
         // Hoàn ứng không được vượt quá số tạm ứng chưa quyết toán (1.5tr)
         Assert.False(BudgetPolicy.ValidateExpenseRequest(BudgetPolicy.TxRefund, 1_800_000m, true, ledger, 50m).IsValid);
         Assert.True(BudgetPolicy.ValidateExpenseRequest(BudgetPolicy.TxRefund, 1_500_000m, true, ledger, 50m).IsValid);
+
+        // Chặn gửi trùng nhiều đề nghị hoàn ứng khi đã có hoàn ứng đang chờ duyệt
+        var ledgerWithPendingRefund = ledger with { HoanUngDangCho = 1_000_000m };
+        Assert.False(BudgetPolicy.ValidateExpenseRequest(BudgetPolicy.TxRefund, 600_000m, true, ledgerWithPendingRefund, 50m).IsValid);
+        Assert.True(BudgetPolicy.ValidateExpenseRequest(BudgetPolicy.TxRefund, 500_000m, true, ledgerWithPendingRefund, 50m).IsValid);
+
+        // Cho phép hoàn ứng thu hồi khi đề tài dừng/trượt nhưng chưa lưu trữ
+        Assert.True(BudgetPolicy.CanMutateTransaction(TrangThaiDeTai.Rut, false, false, BudgetPolicy.TxRefund));
+        Assert.False(BudgetPolicy.CanMutateTransaction(TrangThaiDeTai.Rut, false, false, BudgetPolicy.TxAdvance));
+        Assert.False(BudgetPolicy.CanMutateTransaction(TrangThaiDeTai.LuuTru, false, true, BudgetPolicy.TxRefund));
     }
 
     [Fact]
