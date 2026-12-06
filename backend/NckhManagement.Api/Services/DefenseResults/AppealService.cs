@@ -222,12 +222,14 @@ public sealed class AppealService(
         var hasActiveAppeal = await db.PhucKhaos.AnyAsync(p => p.MaDeTai == topic.MaDeTai && p.NgayXuLy == null, ct);
 
         Require(
-            DefenseScoringPolicy.CanSubmitAppeal(latestSummary.TrangThai, latestSummary.NgayCongBo, appealDeadline, Now, hasActiveAppeal),
-            hasActiveAppeal
-                ? "Đề tài đang có yêu cầu phúc khảo chưa xử lý xong."
-                : !DefenseScoringPolicy.IsPublishedForStudent(latestSummary.TrangThai, latestSummary.NgayCongBo)
-                    ? "Chỉ được gửi phúc khảo sau khi Khoa công bố kết quả."
-                    : "Đã quá thời hạn gửi phúc khảo của đợt nghiên cứu.");
+            DefenseScoringPolicy.CanSubmitAppeal(topic.TrangThai, latestSummary.TrangThai, latestSummary.NgayCongBo, appealDeadline, Now, hasActiveAppeal),
+            !DefenseScoringPolicy.IsTopicEligibleForAppeal(topic.TrangThai)
+                ? "Đề tài không ở trạng thái đã công bố kết quả (hoặc đã mở lượt bảo vệ lại / đã kết thúc); không thể gửi phúc khảo."
+                : hasActiveAppeal
+                    ? "Đề tài đang có yêu cầu phúc khảo chưa xử lý xong."
+                    : !DefenseScoringPolicy.IsPublishedForStudent(latestSummary.TrangThai, latestSummary.NgayCongBo)
+                        ? "Chỉ được gửi phúc khảo sau khi Khoa công bố kết quả."
+                        : "Đã quá thời hạn gửi phúc khảo của đợt nghiên cứu.");
 
         decimal oldScore;
         int? targetScoreId = null;

@@ -372,8 +372,17 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
         }
         else if (h == null && t.KhoaNhomVaGVHD && g.Defense is { } defense && !g.Pending)
         {
-            if (CompletionPolicy.CorrectionPending(defense) && defense.HanChinhSua is { } correction && Now > correction && defense.NgayChotDiem.HasValue)
-                await RecordAcceptance(t, null, false, "Quá hạn chỉnh sửa sau bảo vệ.", NguyenNhanKhongDat.QuaHanChinhSua, ct);
+            if (CompletionPolicy.CorrectionPending(defense) && defense.HanChinhSua is { } correction && defense.NgayChotDiem.HasValue)
+            {
+                if (Now > correction)
+                    await RecordAcceptance(t, null, false, "Quá hạn chỉnh sửa sau bảo vệ.", NguyenNhanKhongDat.QuaHanChinhSua, ct);
+                else
+                {
+                    var days = (int)Math.Ceiling((correction - Now).TotalDays);
+                    if (days is 7 or 3 or 1)
+                        await Notify(await Students(id, ct), id, $"Còn {days} ngày hoàn tất chỉnh sửa sau bảo vệ", t.TenDeTai, ct, $"correction:{id}:{defense.MaLich}:T{days}");
+                }
+            }
             else if (CompletionPolicy.ScoreLocked(g.Score, defense) && g.Score!.KetQuaCuoi == "KhongDat" && g.Appeal.HasValue && Now > g.Appeal.Value && defense.LanBaoVe >= 1 + c.SoLanBaoVeLaiToiDa)
                 await RecordAcceptance(t, null, false, "Không đạt sau phúc khảo và hết lượt bảo vệ lại.", NguyenNhanKhongDat.KhongDatSauPhucKhao, ct);
         }
