@@ -27,6 +27,7 @@ import FacultyAppealsPage from '../pages/defenseResults/FacultyAppealsPage'
 import StudentResultsPage from '../pages/defenseResults/StudentResultsPage'
 import StudentPostDefenseEditsPage from '../pages/defenseResults/StudentPostDefenseEditsPage'
 import StudentAppealsPage from '../pages/defenseResults/StudentAppealsPage'
+import BudgetManagementPage from '../pages/budget/BudgetManagementPage'
 import AccountsPage from '../pages/admin/AccountsPage'
 import BusinessAssignmentsPage from '../pages/admin/BusinessAssignmentsPage'
 import ConfigChangeCreatePage from '../pages/admin/ConfigChangeCreatePage'
@@ -100,6 +101,7 @@ export default function AppRoutes() {
           '/admin/groups-overview': <GroupMonitoringPage />,
           '/admin/rounds': <RegistrationListPage />,
           '/admin/round-config': <RegistrationConfigurationSelectionPage />,
+          '/admin/budget-config': <BudgetManagementPage audience="admin" />,
           '/admin/config-requests': <ConfigChangeListPage role="Admin" />,
           '/admin/notification-config': null,
           '/admin/archive': <div className="space-y-5"><ArchiveLookupPage /><RegistrationBansPanel mode="admin"/></div>,
@@ -139,6 +141,7 @@ export default function AppRoutes() {
           '/khoa/scoring/score-publication': <FacultyScorePublicationPage />,
           '/khoa/scoring/appeals': <FacultyAppealsPage />,
           '/khoa/archive-acceptance': <FacultyAcceptancePage />,
+          '/khoa/budget': <BudgetManagementPage audience="khoa" />,
           '/khoa/archive': <ArchiveLookupPage />,
         })}
         <Route path="round-config/view/:id" element={<RegistrationConfigurationPage viewOnly />} />
@@ -165,6 +168,7 @@ export default function AppRoutes() {
           '/giangvien/supervisor/process-grading': <ProcessGradingPage />,
           '/giangvien/reviewer/final-review-grading': <FinalReviewGradingPage />,
           '/giangvien/supervisor/output-confirmation': <CompletionWorkflowPage mode="supervisor" />,
+          '/giangvien/supervisor/budget': <BudgetManagementPage audience="giangvien" />,
           '/giangvien/council/council-scoring': <CouncilScoringPage />,
           '/giangvien/council/council-finalize': <CouncilFinalizePage />,
           '/giangvien/council/defense-minutes': <DefenseMinutesPage />,
@@ -192,6 +196,7 @@ export default function AppRoutes() {
           '/sinhvien/outline/submission': <OutlineSubmissionPage />,
           '/sinhvien/outline/execution-confirmation': <ExecutionConfirmationPage audience="sinhvien" />,
           '/sinhvien/kanban': <KanbanPage />,
+          '/sinhvien/budget': <BudgetManagementPage audience="sinhvien" />,
           '/sinhvien/reports/midterm-report': <MidtermReportPage />,
           '/sinhvien/reports/final-documents': <FinalDocumentsPage />,
           '/sinhvien/defense/results': <StudentResultsPage />,

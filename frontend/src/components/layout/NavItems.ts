@@ -23,6 +23,7 @@ export const adminNavItems: NavItem[] = [
   { label: 'Phân công vai trò nghiệp vụ', to: '/admin/role-assignments' },
   { label: 'Danh sách Đợt', to: '/admin/rounds', end: true },
   { label: 'Cấu hình đợt', to: '/admin/round-config' },
+  { label: 'Định mức kinh phí', to: '/admin/budget-config' },
   { label: 'Đề xuất sửa cấu hình giữa Đợt', to: '/admin/config-requests' },
   { label: 'Nhật ký audit', to: '/admin/audit-logs', title: 'Nhật ký hệ thống' },
   { label: 'Theo dõi nhóm & GVHD', to: '/admin/groups-overview' },
@@ -42,6 +43,7 @@ export const gvNavItems: NavItem[] = [
       { code: 'GV06', label: 'Duyệt giữa kỳ', path: 'midterm-approval' },
       { code: 'GV08', label: 'Duyệt báo cáo & chấm quá trình', path: 'process-grading' },
       { code: 'GV14', label: 'Xác nhận kết quả & sản phẩm', path: 'output-confirmation' },
+      { code: 'GV15', label: 'Kinh phí đề tài', path: 'budget' },
     ],
   },
   { label: 'Phản biện (GVPB)', to: '/giangvien/reviewer',
@@ -79,6 +81,7 @@ export const svNavItems: NavItem[] = [
     ],
   },
   { label: 'Kanban', to: '/sinhvien/kanban' },
+  { label: 'Kinh phí đề tài', to: '/sinhvien/budget' },
   { label: 'Báo cáo & tài liệu', to: '/sinhvien/reports',
     tabs: [
       { code: 'SV08', label: 'Báo cáo giữa kỳ', path: 'midterm-report' },
@@ -130,6 +133,7 @@ export const khoaNavItems: NavItem[] = [
     ],
   },
   { label: 'Hồ sơ & nghiệm thu', to: '/khoa/archive-acceptance' },
+  { label: 'Kinh phí đề tài', to: '/khoa/budget' },
   { label: 'Cấu hình Đợt', to: '/khoa/round-config', title: 'Cấu hình Đợt',
     tabs: [
       { code: 'K15', label: 'Duyệt đề xuất sửa', path: 'config-requests' },
