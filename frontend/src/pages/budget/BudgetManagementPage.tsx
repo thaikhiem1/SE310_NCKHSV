@@ -592,7 +592,7 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <input className={field} value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Lý do / ghi chú khi duyệt hoặc từ chối..." />
                     {audience === 'khoa' && (
-                      <input className={field} value={disburseRef} onChange={(e) => setDisburseRef(e.target.value)} placeholder="Mã chứng từ / Ủy nhiệm chi (khi xác nhận giải ngân)..." />
+                      <input className={field} value={disburseRef} onChange={(e) => setDisburseRef(e.target.value)} placeholder="Mã chứng từ / UNC (để trống hệ thống tự sinh)..." />
                     )}
                   </div>
                 )}

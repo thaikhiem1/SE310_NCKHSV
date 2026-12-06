@@ -723,8 +723,6 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage)
     public async Task<BudgetExpenseDto> DisburseExpenseAsync(
         int expenseId, int actor, DisburseExpenseRequest request, CancellationToken ct)
     {
-        var refCode = RequireText(request.MaThamChieuGiaiNgan, "Mã chứng từ / ủy nhiệm chi", 3, 100);
-
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
 
         var expense = await db.KhoanChiKinhPhis.Include(k => k.DeTai)
@@ -735,8 +733,12 @@ public sealed class BudgetService(AppDbContext db, IFileStorage storage)
             "Đề tài đã khóa kinh phí.");
         Require(expense.TrangThai == BudgetPolicy.ExpenseApproved, "Chỉ xác nhận giải ngân cho khoản chi đã được Khoa duyệt.");
 
-        var before = new { expense.TrangThai, expense.MaThamChieuGiaiNgan, expense.NgayGiaiNgan };
         var now = Now;
+        var refCode = string.IsNullOrWhiteSpace(request.MaThamChieuGiaiNgan)
+            ? $"{(expense.LoaiGiaoDich == BudgetPolicy.TxRefund ? "PT" : "UNC")}-{now.ToOffset(TimeSpan.FromHours(7)):yyyyMMdd}-{expense.MaKhoanChi:D4}"
+            : RequireText(request.MaThamChieuGiaiNgan, "Mã chứng từ / ủy nhiệm chi", 3, 100);
+
+        var before = new { expense.TrangThai, expense.MaThamChieuGiaiNgan, expense.NgayGiaiNgan };
         expense.TrangThai = BudgetPolicy.ExpenseDisbursed;
         expense.MaThamChieuGiaiNgan = refCode;
         expense.MaNguoiGiaiNgan = actor;
