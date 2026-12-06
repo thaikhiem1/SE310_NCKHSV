@@ -40,7 +40,11 @@ export const budgetService = {
     const form = new FormData()
     form.append('payload', JSON.stringify(payload))
     if (file) form.append('file', file)
-    return api.post<BudgetExpense>(`${root}/topics/${topicId}/expenses`, form).then((r) => r.data)
+    return api
+      .post<BudgetExpense>(`${root}/topics/${topicId}/expenses`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data)
   },
 
   supervisorDecideExpense: (expenseId: number, payload: BudgetDecisionPayload) =>
