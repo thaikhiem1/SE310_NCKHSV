@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using NckhManagement.Api.Data;
 using NckhManagement.Api.Models.Entities;
 using NckhManagement.Api.Models.Enums;
+using NckhManagement.Api.Services.Budget;
 using NckhManagement.Api.Services.Files;
 using NckhManagement.Api.Services.Registrations;
 
@@ -159,8 +160,10 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
             var appeals = await db.PhucKhaos.Where(x => x.MaDeTai == id).Select(x => new { x.MaPhucKhao, x.TrangThai, x.LyDo, x.KetQua, x.NgayGui, x.NgayXuLy, x.DiemCu, x.DiemMoi }).ToListAsync(ct);
             var revisions = await db.PhienBanDeTais.Where(x => x.MaDeTai == id).Select(x => new { x.SoPhienBan, x.TenDeTai, x.MoTa, x.MucTieu, x.NgaySua, x.LyDoSua }).ToListAsync(ct);
             var reviews = await db.PhanBienTaiLieus.Where(x => x.TaiLieu.MaDeTai == id).Select(x => new { x.MaTaiLieu, x.SoVong, buocDuyet = x.BuocDuyet.ToString(), ketQua = x.KetQua.ToString(), x.NhanXet, x.ThoiGian }).ToListAsync(ct);
+            var budgetEstimates = await db.DuToanKinhPhis.Where(x => x.MaDeTai == id).OrderByDescending(x => x.PhienBan).Select(x => new { x.PhienBan, x.TongDuToan, x.HanMucDuocCap, x.TrangThai, x.NgayDuyetKhoa }).ToListAsync(ct);
+            var budgetExpenses = await db.KhoanChiKinhPhis.Where(x => x.MaDeTai == id).OrderByDescending(x => x.NgayTao).Select(x => new { x.LoaiGiaoDich, x.SoTienDeNghi, x.SoTienDuyet, x.TrangThai, x.MaThamChieuGiaiNgan, x.NgayGiaiNgan }).ToListAsync(ct);
             var audit = await db.NhatKyHeThongs.Where(x => x.MaDeTai == id).OrderByDescending(x => x.ThoiGian).Select(x => new { x.MaNhatKy, x.MaNguoiDung, x.HanhDong, x.LyDo, x.GiaTriCu, x.GiaTriMoi, x.ThoiGian }).ToListAsync(ct);
-            archiveInfo = new { members, lecturers, scores, assessmentScores, rubricScores, defenses, appeals, revisions, reviews, audit };
+            archiveInfo = new { members, lecturers, scores, assessmentScores, rubricScores, defenses, appeals, revisions, reviews, budgetEstimates, budgetExpenses, audit };
         }
         return new { t.MaDeTai, t.TenDeTai, t.TrangThai, t.DaLuuTru, required = c == null || restricted ? Array.Empty<string>() : Required(c), history, acceptance, certificates, documents, missing, archiveInfo, score = (role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin) || gate.Score?.NgayCongBo != null ? gate.Score?.DiemTong : null,
             gate = new { finalResult = gate.Score?.NgayCongBo != null || (role is VaiTroHeThong.Khoa or VaiTroHeThong.Admin) ? gate.Score?.KetQuaCuoi : null, scoreLocked = CompletionPolicy.ScoreLocked(gate.Score, gate.Defense), appealPending = gate.Pending, appealDeadline = gate.Appeal, correctionPending = CompletionPolicy.CorrectionPending(gate.Defense) },
@@ -288,7 +291,15 @@ public sealed class CompletionService(AppDbContext db, IFileStorage storage, IDo
         await using var tx = await BeginWrite(ct);
         var t = await Topic(id, actor, VaiTroHeThong.Khoa, ct); var h = await Expected(t, input.MaHoSo, ct);
         Require(t.TrangThai == TrangThaiDeTai.ChoNghiemThu && h.TrangThai == "DaKiemTra" && h.NgayXacNhanGVHD.HasValue && h.NgayKiemTraKhoa.HasValue && await Eligible(t, ct), "Chưa đủ điều kiện nghiệm thu.");
-        if (input.ChapNhan) await EnsureComplete(h, await Config(t.MaDot, ct) ?? throw Problem(409, "Thiếu cấu hình đợt."), ct);
+        if (input.ChapNhan)
+        {
+            await EnsureComplete(h, await Config(t.MaDot, ct) ?? throw Problem(409, "Thiếu cấu hình đợt."), ct);
+            var budgetCfg = await db.CauHinhKinhPhiDots.AsNoTracking().SingleOrDefaultAsync(c => c.MaDot == t.MaDot, ct);
+            var hasPendingEst = await db.DuToanKinhPhis.AsNoTracking().AnyAsync(d => d.MaDeTai == id && (d.TrangThai == BudgetPolicy.EstimatePendingSupervisor || d.TrangThai == BudgetPolicy.EstimatePendingFaculty), ct);
+            var expenseRows = await db.KhoanChiKinhPhis.AsNoTracking().Where(k => k.MaDeTai == id).Select(k => new ExpenseLedgerRow(k.LoaiGiaoDich, k.TrangThai, k.SoTienDeNghi, k.SoTienDuyet)).ToListAsync(ct);
+            var budgetBlocking = BudgetPolicy.GetSettlementBlockingReasons(budgetCfg?.BatBuocQuyetToanTruocNghiemThu ?? true, hasPendingEst, expenseRows);
+            Require(budgetBlocking.Count == 0, string.Join(" ", budgetBlocking));
+        }
         Require(input.LyDo == null || input.LyDo.Length <= 4000, "Nhận xét tối đa 4000 ký tự.", 422);
         await RecordAcceptance(t, actor, input.ChapNhan, input.ChapNhan ? input.LyDo : Text(input.LyDo, "Lý do không đạt"), input.ChapNhan ? null : NguyenNhanKhongDat.KhoaNghiemThuKhongDat, ct);
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);

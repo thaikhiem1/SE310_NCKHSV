@@ -43,6 +43,10 @@ public class AppDbContext : DbContext
     public DbSet<YeuCau> YeuCaus => Set<YeuCau>();
     public DbSet<LichSuCauHinhDot> LichSuCauHinhDots => Set<LichSuCauHinhDot>();
     public DbSet<PhienDangNhap> PhienDangNhaps => Set<PhienDangNhap>();
+    public DbSet<CauHinhKinhPhiDot> CauHinhKinhPhiDots => Set<CauHinhKinhPhiDot>();
+    public DbSet<DuToanKinhPhi> DuToanKinhPhis => Set<DuToanKinhPhi>();
+    public DbSet<HangMucDuToan> HangMucDuToans => Set<HangMucDuToan>();
+    public DbSet<KhoanChiKinhPhi> KhoanChiKinhPhis => Set<KhoanChiKinhPhi>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
