@@ -12,6 +12,7 @@ public sealed class JwtTokenService
 {
     public const string RoleClaimName = "role";
     public const string SessionClaimName = "session_id";
+    public const string MustChangePasswordClaimName = "must_change_password";
 
     private readonly JwtSettings _settings;
     private readonly SymmetricSecurityKey _signingKey;
@@ -38,7 +39,7 @@ public sealed class JwtTokenService
 
     public string CreateAccessToken(NguoiDung user, Guid sessionId, DateTimeOffset issuedAt, DateTimeOffset expiresAt)
     {
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.MaNguoiDung.ToString(CultureInfo.InvariantCulture)),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
@@ -47,6 +48,8 @@ public sealed class JwtTokenService
             new Claim(RoleClaimName, user.VaiTroHeThong.ToString()),
             new Claim(SessionClaimName, sessionId.ToString("D"))
         };
+        if (user.PhaiDoiMatKhau)
+            claims.Add(new Claim(MustChangePasswordClaimName, "true"));
 
         var token = new JwtSecurityToken(
             issuer: _settings.Issuer,

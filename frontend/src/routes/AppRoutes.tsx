@@ -51,6 +51,7 @@ import KanbanProgressPage from '../pages/groupResearch/KanbanProgressPage'
 import TeamProgressPage from '../pages/giangvien/TeamProgressPage'
 import ForbiddenPage from '../pages/ForbiddenPage'
 import Login from '../pages/LoginPage'
+import ChangePasswordPage from '../pages/ChangePasswordPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import RegistrationListPage from '../pages/registrations/RegistrationListPage'
 import RegistrationConfigurationPage from '../pages/registrations/RegistrationConfigurationPage'
@@ -83,6 +84,14 @@ export default function AppRoutes() {
     <Routes>
       <Route path="/" element={<RootRedirect />} />
       <Route path={PATHS.login} element={<GuestRoute><Login /></GuestRoute>} />
+      <Route
+        path={PATHS.changePassword}
+        element={
+          <ProtectedRoute>
+            <ChangePasswordPage />
+          </ProtectedRoute>
+        }
+      />
 
       <Route
         path="/admin"

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuthSession } from '../hooks/useAuthSession'
 import { login } from '../services/authService'
+import { PATHS } from '../routes/paths'
 import { getHomePathByRole } from '../utils/roleRoutes'
 
 const DEFAULT_MESSAGE = 'Lịch sử đăng nhập sẽ được ghi nhận.'
@@ -37,7 +38,7 @@ export default function Login() {
     try {
       const user = await login({ idNumber: idNumber.trim(), password })
       signIn(user)
-      navigate(getHomePathByRole(user.role), { replace: true })
+      navigate(user.phaiDoiMatKhau ? PATHS.changePassword : getHomePathByRole(user.role), { replace: true })
     } catch (error) {
       setIsError(true)
       setMessage(getErrorMessage(error))

@@ -22,7 +22,7 @@ public sealed record PasswordResetRequest(string Password);
 public sealed class AdminAccountsController(AppDbContext db) : ControllerBase
 {
     private int? Actor => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
-    private static object View(NguoiDung u) => new { u.MaNguoiDung, u.MaSo, u.HoTen, u.Email, u.Khoa, VaiTroHeThong = u.VaiTroHeThong.ToString(), u.DaKhoa, u.DaXoa, u.NgayTao };
+    private static object View(NguoiDung u) => new { u.MaNguoiDung, u.MaSo, u.HoTen, u.Email, u.Khoa, VaiTroHeThong = u.VaiTroHeThong.ToString(), u.DaKhoa, u.DaXoa, u.PhaiDoiMatKhau, u.NgayTao };
     private static bool Valid(string? code, string? name, string? email) =>
         !string.IsNullOrWhiteSpace(code) && code.Length <= 30 && !string.IsNullOrWhiteSpace(name) && name.Length <= 150 &&
         !string.IsNullOrWhiteSpace(email) && email.Length <= 254 && new EmailAddressAttribute().IsValid(email);
@@ -57,7 +57,7 @@ public sealed class AdminAccountsController(AppDbContext db) : ControllerBase
         if (!Valid(body.MaSo, body.HoTen, body.Email) || !ValidRole(body.VaiTroHeThong) || string.IsNullOrWhiteSpace(body.Password) || body.Password.Length < 8 || body.Password.Length > 128 || (body.Khoa?.Length ?? 0) > 150)
             return BadRequest(new { message = "Mã số, họ tên, email, vai trò hoặc mật khẩu (8–128 ký tự) không hợp lệ." });
         var account = new NguoiDung { MaSo = body.MaSo.Trim(), HoTen = body.HoTen.Trim(), Email = body.Email.Trim(), Khoa = body.Khoa?.Trim(),
-            VaiTroHeThong = body.VaiTroHeThong, PasswordHash = PasswordHashHelper.HashPassword(body.Password), NgayTao = DateTimeOffset.UtcNow };
+            VaiTroHeThong = body.VaiTroHeThong, PasswordHash = PasswordHashHelper.HashPassword(body.Password), PhaiDoiMatKhau = true, NgayTao = DateTimeOffset.UtcNow };
         db.NguoiDungs.Add(account);
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException e) when (Conflict(e)) { return Conflict(new { message = "Mã số hoặc email đã tồn tại." }); }
@@ -106,7 +106,9 @@ public sealed class AdminAccountsController(AppDbContext db) : ControllerBase
         if (string.IsNullOrWhiteSpace(body.Password) || body.Password.Length < 8 || body.Password.Length > 128) return BadRequest(new { message = "Mật khẩu phải có 8–128 ký tự." });
         var user = await db.NguoiDungs.FirstOrDefaultAsync(u => u.MaNguoiDung == id && !u.DaXoa, ct);
         if (user is null) return NotFound();
-        user.PasswordHash = PasswordHashHelper.HashPassword(body.Password); user.NgayCapNhat = DateTimeOffset.UtcNow;
+        user.PasswordHash = PasswordHashHelper.HashPassword(body.Password);
+        user.PhaiDoiMatKhau = true;
+        user.NgayCapNhat = DateTimeOffset.UtcNow;
         var sessions = await db.PhienDangNhaps.Where(p => p.MaNguoiDung == id && p.ThoiGianThuHoi == null).ToListAsync(ct);
         foreach (var session in sessions) session.ThoiGianThuHoi = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);

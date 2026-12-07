@@ -175,6 +175,27 @@ app.UseAuthentication();
 app.UseNotificationFeature();
 app.UseAuthorization();
 
+// Chặn toàn bộ API nghiệp vụ nếu tài khoản đang dùng mật khẩu tạm chưa đổi.
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true &&
+        string.Equals(context.User.FindFirst(JwtTokenService.MustChangePasswordClaimName)?.Value, "true", StringComparison.OrdinalIgnoreCase))
+    {
+        var path = context.Request.Path;
+        if (!path.StartsWithSegments("/api/auth/change-password") && !path.StartsWithSegments("/api/auth/logout"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                message = "Tài khoản đang sử dụng mật khẩu tạm. Vui lòng đổi mật khẩu trước khi tiếp tục.",
+                requirePasswordChange = true
+            });
+            return;
+        }
+    }
+    await next();
+});
+
 app.MapControllers();
 
 app.MapGet("/api/health/db", async (AppDbContext db, CancellationToken ct) =>

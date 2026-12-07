@@ -59,6 +59,11 @@ public class NguoiDungConfiguration : IEntityTypeConfiguration<NguoiDung>
             .HasDefaultValue(false)
             .IsRequired();
 
+        builder.Property(user => user.PhaiDoiMatKhau)
+            .HasColumnName("phaidoimatkhau")
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.Property(user => user.NgayTao)
             .HasColumnName("ngaytao")
             .HasColumnType("timestamp with time zone")
