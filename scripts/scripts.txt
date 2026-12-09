@@ -1,0 +1,45 @@
+    Chạy Script này để Auto Seed đợt (10 đợt từ 2022 - 2026)
+    Tại root:
+
+    Bước 1:
+```
+docker cp "scripts/seed_registration_2022_2026.sql" nckh-postgres:/tmp/seed_registration_2022_2026.sql
+```
+
+    Bước 2:
+```
+$dbUser = (docker exec nckh-postgres printenv POSTGRES_USER).Trim()
+$dbName = (docker exec nckh-postgres printenv POSTGRES_DB).Trim()
+
+docker exec nckh-postgres psql `
+    -U $dbUser `
+    -d $dbName `
+    -v ON_ERROR_STOP=1 `
+    -c "SET client_encoding TO 'UTF8';" `
+    -f /tmp/seed_registration_2022_2026.sql
+```
+
+    Seed đề tài giảng viên đăng (sau khi đã seed người dùng và đợt; chạy lại không tạo trùng)
+    Tại root:
+```
+docker cp "scripts/seed_topics.sql" nckh-postgres:/tmp/seed_topics.sql
+$dbUser = (docker exec nckh-postgres printenv POSTGRES_USER).Trim()
+$dbName = (docker exec nckh-postgres printenv POSTGRES_DB).Trim()
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -c "SET client_encoding TO 'UTF8';" -f /tmp/seed_topics.sql
+```
+
+    Chạy Script này để Auto XÓA HẾT CÁC ĐỢT (cẩn thận có thể cascade các bảng khác, chỉ xóa khi testing UC04)
+    Tại Root:
+
+    Bước 1:
+```
+docker cp "scripts/clear_registration.sql" nckh-postgres:/tmp/clear_registration.sql
+```
+
+    Bước 2:
+```
+$dbUser = (docker exec nckh-postgres printenv POSTGRES_USER).Trim()
+$dbName = (docker exec nckh-postgres printenv POSTGRES_DB).Trim()
+
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/clear_registration.sql
+```
