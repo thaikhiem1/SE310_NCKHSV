@@ -41,8 +41,8 @@ export default function StudentResultsPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Kết quả & bảng điểm bảo vệ (SV11)"
-        description="Điểm tổng hợp 3 nguồn (GVHD, GVPB, Hội đồng), xếp loại và nhận xét chính thức. Điểm chỉ hiển thị sau khi Khoa công bố (UC-37)."
+        title="Kết quả & bảng điểm bảo vệ"
+        description="Điểm tổng hợp 3 nguồn (GVHD, GVPB, Hội đồng), xếp loại và nhận xét chính thức. Điểm chỉ hiển thị sau khi Khoa công bố."
         busy={loading}
         onRefresh={reload}
       />
@@ -84,12 +84,12 @@ export default function StudentResultsPage() {
                     )}
                     {item.canChinhSuaSauBaoVe && !item.daXacNhanChinhSua && (
                       <Link to="/sinhvien/defense/post-defense-edits" className={primary}>
-                        Nộp bản chỉnh sửa (SV12)
+                        Nộp bản chỉnh sửa
                       </Link>
                     )}
                     {item.coTheGuiPhucKhao && (
                       <Link to="/sinhvien/defense/appeals" className={secondary}>
-                        Gửi phúc khảo (SV13)
+                        Gửi phúc khảo
                       </Link>
                     )}
                   </div>
@@ -178,7 +178,7 @@ export default function StudentResultsPage() {
                       </div>
                     )}
 
-                    {/* Lịch sử nhiều lần bảo vệ (UC-39) */}
+                    {/* Lịch sử nhiều lần bảo vệ */}
                     {item.lichSuBaoVe.length > 1 && (
                       <div className="space-y-2 border-t border-slate-100 pt-3">
                         <h3 className="text-sm font-bold text-slate-900">Lịch sử các lần bảo vệ</h3>

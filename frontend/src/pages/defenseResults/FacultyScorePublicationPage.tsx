@@ -145,8 +145,8 @@ export default function FacultyScorePublicationPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Khoa · Tổng hợp điểm & công bố kết quả (K12)"
-        description="Xem điểm 3 nguồn GVHD – GVPB – Hội đồng, tự động tổng hợp điểm tổng & xếp loại, công bố kết quả, xuất bảng điểm PDF và duyệt bảo vệ lại (UC-36, UC-37, UC-39)."
+        title="Khoa · Tổng hợp điểm & công bố kết quả"
+        description="Xem điểm 3 nguồn GVHD – GVPB – Hội đồng, tự động tổng hợp điểm tổng & xếp loại, công bố kết quả, xuất bảng điểm PDF và duyệt bảo vệ lại."
         busy={loading || loadingRounds}
         onRefresh={() => {
           void reloadRounds()

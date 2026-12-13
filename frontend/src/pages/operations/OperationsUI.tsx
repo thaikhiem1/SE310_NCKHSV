@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import PageMeta from '../../components/common/PageMeta'
 import { researchOperationsService, type RoundOption } from '../../services/researchOperationsService'
 import { getErrorMessage } from '../../utils/getErrorMessage'
 
@@ -18,7 +19,7 @@ export function PageTitle({ title, description, onRefresh, busy }: {
   title: string; description: string; onRefresh?: () => void; busy?: boolean
 }) {
   return <div className="flex flex-wrap items-start justify-between gap-3">
-    <div><h1 className="text-2xl font-bold text-slate-900">{title}</h1><p className="mt-1 text-sm text-slate-500">{description}</p></div>
+    <PageMeta title={title} description={description} />
     {onRefresh && <button type="button" className={secondary} onClick={onRefresh} disabled={busy}>{busy ? 'Đang tải...' : '↻ Làm mới'}</button>}
   </div>
 }

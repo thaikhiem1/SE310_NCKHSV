@@ -88,8 +88,8 @@ export default function StudentPostDefenseEditsPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Chỉnh sửa sau bảo vệ (SV12)"
-        description="Xem yêu cầu chỉnh sửa và hạn chót từ Hội đồng, nộp bản chỉnh sửa (lưu đầy đủ lịch sử phiên bản) và theo dõi xác nhận từ Chủ tịch/Thư ký (UC-38)."
+        title="Chỉnh sửa sau bảo vệ"
+        description="Xem yêu cầu chỉnh sửa và hạn chót từ Hội đồng, nộp bản chỉnh sửa (lưu đầy đủ lịch sử phiên bản) và theo dõi xác nhận từ Chủ tịch/Thư ký."
         busy={loading}
         onRefresh={reload}
       />

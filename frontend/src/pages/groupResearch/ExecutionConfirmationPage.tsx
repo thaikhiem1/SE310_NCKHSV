@@ -70,7 +70,7 @@ export default function ExecutionConfirmationPage({ audience }: { audience: 'sin
               <Link className="mx-1 font-medium text-primary underline" to={`/topics/${item.maDeTai}`}>
                 yêu cầu ngoại lệ tại trang chi tiết đề tài
               </Link>
-              để Khoa xem xét theo UC14; việc này không tự chuyển trạng thái đề tài.
+              để Khoa xem xét theo quy trình xử lý ngoại lệ; việc này không tự chuyển trạng thái đề tài.
             </p>
           )}
           <div className="mt-4 grid gap-3 sm:grid-cols-2">

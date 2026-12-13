@@ -221,10 +221,6 @@ export default function FacultyTopicApprovalPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">Duyệt đề tài</h1>
-          <p className="text-sm text-pending">
-            Khoa xét duyệt đề tài chính thức theo đợt, duyệt hàng loạt độc lập từng đề tài, khóa
-            Nhóm & GVHD và khởi tạo không gian tài liệu/bình luận
-          </p>
         </div>
         <button className={secondary} onClick={() => void load()}>
           Làm mới

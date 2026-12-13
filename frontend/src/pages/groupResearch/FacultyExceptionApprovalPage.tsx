@@ -51,7 +51,7 @@ function RequestStatusBadge({ status }: { status: string }) {
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${
+      className={`inline-flex max-w-full items-center justify-center whitespace-normal break-words rounded-full border px-2 py-1 text-center text-xs font-semibold leading-4 ${
         styles[status] ?? 'bg-slate-100 text-slate-800 border-slate-200'
       }`}
     >
@@ -230,9 +230,6 @@ export default function FacultyExceptionApprovalPage() {
           <h1 className="text-xl font-bold text-slate-900">
             Xử lý ngoại lệ &amp; Hạn chế đăng ký
           </h1>
-          <p className="text-sm text-pending">
-            Khoa xét duyệt yêu cầu ngoại lệ sau khóa: mở khóa tạm thời có phạm vi, áp dụng thay đổi, ghi log Trước/Sau và khóa lại đề tài
-          </p>
         </div>
         <button
           className={secondary}
@@ -382,7 +379,7 @@ export default function FacultyExceptionApprovalPage() {
                   <th className="px-3 py-3">Đề tài &amp; Loại ngoại lệ</th>
                   <th className="px-3 py-3">Người gửi</th>
                   <th className="px-3 py-3">So sánh Trước &rarr; Sau</th>
-                  <th className="px-3 py-3">Trạng thái</th>
+                  <th className="px-3 py-3 text-center">Trạng thái</th>
                   <th className="px-3 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
@@ -441,7 +438,7 @@ export default function FacultyExceptionApprovalPage() {
                             <strong>Sau:</strong> {item.tomTatSau}
                           </div>
                         </td>
-                        <td className="px-3 py-3">
+                        <td className="px-3 py-3 align-middle text-center">
                           <RequestStatusBadge status={item.trangThai} />
                         </td>
                         <td className="px-3 py-3 text-right">

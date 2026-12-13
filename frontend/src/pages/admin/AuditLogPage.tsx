@@ -36,11 +36,8 @@ export default function AuditLogPage() {
 
   return (
     <div className="space-y-1">
-      <p className="text-base text-pending">Toàn bộ log trước/sau</p>
 
       <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-        <h3 className="text-xl font-bold">Nhật ký audit</h3>
-
         <AuditLogFilter
           key={searchParams.toString()}
           value={filters}

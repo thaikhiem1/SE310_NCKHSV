@@ -74,12 +74,9 @@ export default function ConfigChangeCreatePage() {
     <div className="space-y-4">
       <div>
         <Link to="/admin/config-requests" className="text-base font-medium text-primary hover:underline">← Danh sách đề xuất</Link>
-        <p className="mt-2 text-base text-pending">Admin soạn thay đổi cho đợt đã khóa cấu hình, Khoa sẽ xét duyệt</p>
       </div>
 
       <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
-        <h3 className="text-xl font-bold">Gửi yêu cầu sửa cấu hình giữa Đợt</h3>
-
         {!periods && !listError && <p className="text-pending">Đang tải danh sách đợt...</p>}
         {listError && <p role="alert" className="rounded-lg bg-danger/10 px-4 py-3 text-base text-danger">{listError}</p>}
 

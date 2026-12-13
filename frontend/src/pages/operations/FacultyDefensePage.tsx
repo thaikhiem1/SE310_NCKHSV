@@ -267,9 +267,9 @@ export default function FacultyDefensePage({ mode }: { mode: 'committees' | 'sch
 
   return <div className="space-y-5">
     <PageTitle title={titleText} description={mode === 'committees' ?
-      'K09 · Thành lập, chỉnh sửa, xóa và kiểm tra mức sẵn sàng của Hội đồng.' :
-      mode === 'scheduling' ? 'K10 · Ghép đề tài, Hội đồng, phòng và giờ; kiểm tra xung đột trước khi duyệt.' :
-      'K11 · Xử lý yêu cầu đổi lịch đã công bố; luôn giữ lịch cũ khi từ chối hoặc vi phạm.'}
+      'Thành lập, chỉnh sửa, xóa và kiểm tra mức sẵn sàng của Hội đồng.' :
+      mode === 'scheduling' ? 'Ghép đề tài, Hội đồng, phòng và giờ; kiểm tra xung đột trước khi duyệt.' :
+      'Xử lý yêu cầu đổi lịch đã công bố; luôn giữ lịch cũ khi từ chối hoặc vi phạm.'}
       onRefresh={() => setRefresh(value => value + 1)} busy={pending}/>
     <RoundFilter rounds={rounds} roundId={roundId} setRoundId={setRoundId}/>
     {(error || roundError) && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error || roundError}</p>}

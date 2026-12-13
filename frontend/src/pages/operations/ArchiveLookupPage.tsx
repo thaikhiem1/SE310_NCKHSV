@@ -41,7 +41,7 @@ export default function ArchiveLookupPage() {
       .catch(e => { if (mounted) setLoaded({ key: requestKey, result: null, error: getErrorMessage(e) }) })
     return () => { mounted = false }
   }, [round, search, areaFilter, page, requestKey])
-  return <div className="space-y-5"><PageTitle title="Kho lưu trữ & tra cứu" description="UC-46 · Tra cứu metadata đề tài lưu trữ."
+  return <div className="space-y-5"><PageTitle title="Kho lưu trữ & tra cứu" description="Tra cứu thông tin đề tài đã lưu trữ."
     busy={loading} onRefresh={() => setRefresh(x => x + 1)}/>
     <div className="grid gap-3 sm:grid-cols-2"><Metric label="Đề tài trong bộ lọc" value={result?.total ?? '—'}/>
       <Metric label="Trang kết quả" value={page}/></div>

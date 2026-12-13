@@ -99,7 +99,7 @@ export default function FacultyRoomsPage() {
   }
 
   return <div className="space-y-5">
-    <PageTitle title="Phòng & khung giờ bảo vệ" description="K10A · Quản lý danh mục phòng dùng chung và thời gian sử dụng theo đợt."
+    <PageTitle title="Phòng & khung giờ bảo vệ" description="Quản lý danh mục phòng dùng chung và thời gian sử dụng theo đợt."
       onRefresh={() => setRefresh(value => value + 1)} busy={loading}/>
     <RoundFilter rounds={rounds} roundId={roundId} setRoundId={value => {
       setRoundId(value); setSlotPageNumber(1)

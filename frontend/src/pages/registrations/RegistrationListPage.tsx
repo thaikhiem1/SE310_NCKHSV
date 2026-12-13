@@ -81,15 +81,9 @@ export default function RegistrationListPage() {
 
   return (
     <div className="space-y-1">
-      <p className="mb-4 text-base text-pending">
-        Quản lý danh sách và thời gian các đợt nghiên cứu
-      </p>
       <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold text-ink">
-              Quản lý đợt nghiên cứu
-            </h1>
             <p className="mt-1 text-sm text-pending">{total} đợt nghiên cứu</p>
           </div>
           <div className="flex items-center gap-2">

@@ -32,10 +32,6 @@ export default function KhoaRegistrationConfigurationSelectionPage() {
   const pageCount = Math.max(1, Math.ceil(total / 20))
 
   return <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-    <div>
-      <h1 className="text-xl font-bold">Xem cấu hình đợt nghiên cứu</h1>
-      <p className="mt-2 text-sm text-slate-600">Khoa được xem mốc thời gian, quy định và trọng số của từng đợt. Việc chỉnh sửa và kích hoạt thuộc quyền Admin.</p>
-    </div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <div className="flex flex-wrap items-end gap-3">
       <label className="block min-w-64 flex-1 text-sm font-medium" htmlFor="khoa-config-round">

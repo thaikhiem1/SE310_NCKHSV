@@ -401,7 +401,7 @@ export default function StudentExceptionRequestsPage() {
 
         {lockedTopics.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
-            Hiện bạn chưa có đề tài nào ở trạng thái <strong>Đã được Khoa phê duyệt &amp; Khóa Nhóm/GVHD</strong>. Quy trình ngoại lệ chỉ áp dụng cho các đề tài đã khóa sau khi Khoa duyệt chính thức (UC-13).
+            Hiện bạn chưa có đề tài nào ở trạng thái <strong>Đã được Khoa phê duyệt &amp; Khóa Nhóm/GVHD</strong>. Quy trình ngoại lệ chỉ áp dụng cho các đề tài đã khóa sau khi Khoa duyệt chính thức.
           </div>
         ) : (
           <div className="space-y-4">

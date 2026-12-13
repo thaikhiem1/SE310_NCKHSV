@@ -1,0 +1,75 @@
+Bo seed demo moi: scripts/demo_reset_2022_2026
+CHI CHAY TREN DATABASE LOCAL/TEST. KHONG CHAY TREN PRODUCTION.
+
+Noi dung:
+- 00_clean_all.sql xoa du lieu trong cac bang ung dung schema public, gom ca tai khoan,
+  nhom, de tai, diem, thong bao va nhat ky. Giu nguyen schema va __EFMigrationsHistory.
+- 01_seed_accounts_rounds.sql tao tai khoan AD001, GV001-GV005, SV001-SV015 va 10 dot:
+  moi nam 2022-2026 co dot 01/01-30/06 va dot 01/07-31/12 (gio Viet Nam).
+  9 dot da ket thuc co 13 moc thoi gian; dot nhap moi nhat chi co cau hinh,
+  khong co moc thoi gian.
+- 02_seed_historical_projects.sql tao 3 nhom, 3 de tai, de cuong, phan bien,
+  hoi dong, diem va ket qua cho moi dot da ket thuc. SV duoc xao tron doc lap theo tung dot.
+- Dot moi nhat (2026, hoc ky 2) o trang thai Nhap, chua khoa cau hinh;
+  giu cau hinh dot nhung chua co moc thoi gian hay du lieu de tai.
+- Mat khau tai khoan demo: Pass@123.
+- AD001 duoc dung lam nguoi tao/ghi nhan cac buoc duyet mau vi bo tai khoan yeu cau
+  khong bao gom tai khoan Khoa.
+
+Thu tu chay tu PowerShell tai root repository:
+
+1. Copy script clean:
+```
+docker cp "scripts/demo_reset_2022_2026/00_clean_all.sql" nckh-postgres:/tmp/00_clean_all.sql
+```
+
+2. Xac nhan va clean. Thao tac nay xoa toan bo du lieu bang ung dung trong schema public:
+```
+$dbUser = (docker exec nckh-postgres printenv POSTGRES_USER).Trim()
+$dbName = (docker exec nckh-postgres printenv POSTGRES_DB).Trim()
+docker exec nckh-postgres psql -U $dbUser -d $dbName `
+    -v ON_ERROR_STOP=1 `
+    -v confirm_full_reset=ERASE_ALL_APP_DATA `
+    -f /tmp/00_clean_all.sql
+```
+
+3. Tao tai khoan, 10 dot; 9 dot lich su co 13 moc moi dot, dot moi nhat chi co cau hinh:
+```
+docker cp "scripts/demo_reset_2022_2026/01_seed_accounts_rounds.sql" nckh-postgres:/tmp/01_seed_accounts_rounds.sql
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/01_seed_accounts_rounds.sql
+```
+
+4. Tao nhom, de tai, de cuong va ket qua cho 9 dot da ket thuc:
+```
+docker cp "scripts/demo_reset_2022_2026/02_seed_historical_projects.sql" nckh-postgres:/tmp/02_seed_historical_projects.sql
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/02_seed_historical_projects.sql
+```
+
+5. Tao nhom va de tai cho dot moi nhat (chi khi dot hien tai dang active)
+``
+docker cp "scripts/demo_reset_2022_2026/03_seed_groups_topics.sql" nckh-postgres:/tmp/03_seed_groups_topics.sql
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/03_seed_groups_topics.sql
+``
+
+00_clean_all.sql yeu cau bien psql confirm_full_reset dung chinh xac chuoi tren.
+Neu khong truyen xac nhan, script se dung truoc khi xoa du lieu.
+
+
+full command:
+
+docker cp "scripts/demo_reset_2022_2026/00_clean_all.sql" nckh-postgres:/tmp/00_clean_all.sql
+$dbUser = (docker exec nckh-postgres printenv POSTGRES_USER).Trim()
+$dbName = (docker exec nckh-postgres printenv POSTGRES_DB).Trim()
+docker exec nckh-postgres psql -U $dbUser -d $dbName `
+    -v ON_ERROR_STOP=1 `
+    -v confirm_full_reset=ERASE_ALL_APP_DATA `
+    -f /tmp/00_clean_all.sql
+docker cp "scripts/demo_reset_2022_2026/01_seed_accounts_rounds.sql" nckh-postgres:/tmp/01_seed_accounts_rounds.sql
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/01_seed_accounts_rounds.sql
+docker cp "scripts/demo_reset_2022_2026/02_seed_historical_projects.sql" nckh-postgres:/tmp/02_seed_historical_projects.sql
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/02_seed_historical_projects.sql
+
+Cấu hình đợt rồi tiếp tục mới thực hiện:
+
+docker cp "scripts/demo_reset_2022_2026/03_seed_groups_topics.sql" nckh-postgres:/tmp/03_seed_groups_topics.sql
+docker exec nckh-postgres psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -f /tmp/03_seed_groups_topics.sql
