@@ -432,8 +432,6 @@ export default function FacultyDefensePage({ mode }: { mode: 'committees' | 'sch
       <div className="grid gap-3 sm:grid-cols-3"><Metric label="Tổng yêu cầu" value={requests.length}/>
         <Metric label="Chờ duyệt" value={requests.filter(request => request.trangThai === 'ChoDuyet').length}/>
         <Metric label="Đã xử lý" value={requests.filter(request => request.trangThai !== 'ChoDuyet').length}/></div>
-      <Callout>Chấp nhận chỉ được áp dụng khi backend không phát hiện xung đột. Nếu từ chối hoặc vi phạm, lịch cũ được giữ nguyên
-        và thông báo phản hồi hiển thị cả với người yêu cầu.</Callout>
       <div className="space-y-3">{requests.map(request => <section key={request.maYeuCau} className={card}>
         <div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">Yêu cầu #{request.maYeuCau} · Lịch #{request.maLichBaoVe}</p>
           <span className={badge}>{defenseRequestStatusLabel(request.trangThai)}</span></div>
