@@ -128,8 +128,8 @@ export default function DefenseMinutesPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Hội đồng · Biên bản & xác nhận chỉnh sửa sau BV (GV12)"
-        description="Thư ký / Chủ tịch ghi hoặc tải biên bản bảo vệ, cập nhật yêu cầu chỉnh sửa và xác nhận bản chỉnh sửa nhóm sinh viên nộp lại (UC-38)."
+        title="Hội đồng · Biên bản & xác nhận chỉnh sửa sau bảo vệ"
+        description="Thư ký / Chủ tịch ghi hoặc tải biên bản bảo vệ, cập nhật yêu cầu chỉnh sửa và xác nhận bản chỉnh sửa nhóm sinh viên nộp lại."
         busy={loading}
         onRefresh={reloadAll}
       />

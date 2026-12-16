@@ -323,10 +323,10 @@ export default function BudgetManagementPage({ audience }: { audience: Audience 
   )
 
   const pageMeta = {
-    admin: { title: 'Admin · Định mức & theo dõi kinh phí (UC-50)', desc: 'Thiết lập trần kinh phí mỗi đề tài, tỷ lệ tạm ứng tối đa và quy tắc quyết toán theo Đợt.' },
-    khoa: { title: 'Khoa · Phê duyệt dự toán & giải ngân kinh phí (UC-53..55)', desc: 'Duyệt hạn mức, phê duyệt tạm ứng/thanh toán/hoàn ứng và kiểm soát quyết toán trước nghiệm thu.' },
-    giangvien: { title: 'GVHD · Xác nhận dự toán & khoản chi đề tài (UC-52, UC-54)', desc: 'Kiểm tra tính hợp lý của dự toán và chứng từ chi tiêu của nhóm hướng dẫn.' },
-    sinhvien: { title: 'Sinh viên · Dự toán & sổ cái kinh phí đề tài (UC-51, UC-54)', desc: 'Lập dự toán, đề nghị tạm ứng/thanh toán/hoàn ứng kèm chứng từ và theo dõi số dư minh bạch.' },
+    admin: { title: 'Admin · Định mức & theo dõi kinh phí', desc: 'Thiết lập trần kinh phí mỗi đề tài, tỷ lệ tạm ứng tối đa và quy tắc quyết toán theo Đợt.' },
+    khoa: { title: 'Khoa · Phê duyệt dự toán & giải ngân kinh phí', desc: 'Duyệt hạn mức, phê duyệt tạm ứng/thanh toán/hoàn ứng và kiểm soát quyết toán trước nghiệm thu.' },
+    giangvien: { title: 'GVHD · Xác nhận dự toán & khoản chi đề tài', desc: 'Kiểm tra tính hợp lý của dự toán và chứng từ chi tiêu của nhóm hướng dẫn.' },
+    sinhvien: { title: 'Sinh viên · Dự toán & sổ cái kinh phí đề tài', desc: 'Lập dự toán, đề nghị tạm ứng/thanh toán/hoàn ứng kèm chứng từ và theo dõi số dư minh bạch.' },
   }[audience]
 
   return (

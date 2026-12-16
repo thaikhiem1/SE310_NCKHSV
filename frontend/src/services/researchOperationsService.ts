@@ -42,6 +42,10 @@ export type StudentArchiveItem = { maNhom: number; maDot: number; maDeTai: numbe
   danhMucHoSoBatBuoc: string[]; taiLieu: StudentArchiveDocument[] }
 export type StudentArchiveResponse = { items: StudentArchiveItem[]; limited: boolean;
   dossierWorkflowReady: boolean; productsWorkflowReady: boolean; explanation: string }
+export type StudentDefenseSchedule = { maLich: number; maHoiDong: number; tenHoiDong: string;
+  maDeTai: number; tenDeTai: string; phongBaoVe: string; thoiGianBatDau: string;
+  thoiGianKetThuc: string; lanBaoVe: number;
+  thanhVien: { hoTen: string; maSo: string; vaiTro: string }[] }
 export type CommitteeMemberInput = { maGiangVien: number; loaiVaiTro: string }
 export type CommitteeInput = { maDot: number; tenHoiDong: string; thanhVien: CommitteeMemberInput[] }
 export type CommitteeReadiness = { ready?: boolean; sanSang: boolean; viTriConThieu: string[]; message?: string }
@@ -159,6 +163,8 @@ export const researchOperationsService = {
     (await api.post<ScheduleDecisionResult>(`${ROOT}/defense/schedule-requests/${id}/decide`, { chapNhan, ghiChu })).data,
   lecturerCommittees: async () => (await api.get<LecturerCouncilResponse>(`${ROOT}/lecturer/committees`)).data,
   studentArchiveOutputs: async () => (await api.get<StudentArchiveResponse>(`${ROOT}/student/archive-outputs`)).data,
+  studentDefenseSchedules: async () =>
+    (await api.get<StudentDefenseSchedule[]>(`${ROOT}/student/defense-schedules`)).data,
   lecturerSchedules: async () => (await api.get<DefenseSchedule[]>(`${ROOT}/lecturer/schedules`)).data,
   lecturerRequests: async () => (await api.get<ScheduleRequest[]>(`${ROOT}/lecturer/schedule-requests`)).data,
   requestScheduleChange: async (payload: { maLich: number; lyDo: string; maPhong?: number | null; phongBaoVe: string;

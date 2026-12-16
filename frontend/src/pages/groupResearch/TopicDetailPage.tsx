@@ -208,9 +208,6 @@ export default function TopicDetailPage() {
           <button type="button" onClick={goBack} className="mb-1 text-base font-medium text-primary hover:underline">
             &larr; Quay lại
           </button>
-          <p className="text-base text-pending">
-            Tiến trình, thành viên nhóm, các phiên bản, yêu cầu ngoại lệ sau khóa và lịch sử xét duyệt
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button className={secondary} onClick={() => void loadAll()}>

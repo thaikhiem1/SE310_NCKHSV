@@ -118,7 +118,7 @@ export default function CouncilFinalizePage() {
       })
       setNotice(
         summary.diemTong !== null
-          ? `Đã chốt & khóa điểm Hội đồng! Hệ thống tự động tổng hợp điểm tổng: ${formatScore(summary.diemTong)} (${summary.xepLoai ?? '—'}), chờ Khoa công bố tại K12.`
+          ? `Đã chốt & khóa điểm Hội đồng! Hệ thống tự động tổng hợp điểm tổng: ${formatScore(summary.diemTong)} (${summary.xepLoai ?? '—'}), chờ Khoa công bố.`
           : `Đã chốt & khóa điểm Hội đồng (TB Hội đồng: ${formatScore(summary.diemHoiDong)}). Chưa đủ nguồn điểm (${summary.nguonThieu.join(', ')}) nên Khoa sẽ tổng hợp lại khi đủ nguồn.`,
       )
       reloadAll()
@@ -132,7 +132,7 @@ export default function CouncilFinalizePage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Hội đồng · Chốt điểm & kết luận (GV11)"
+        title="Hội đồng · Chốt điểm & kết luận"
         description="Kiểm tra đủ thành viên Hội đồng, cảnh báo chênh lệch điểm, nhập kết luận Hội đồng và khóa điểm. Chỉ Chủ tịch Hội đồng có thẩm quyền chốt."
         busy={loading || loadingDetail}
         onRefresh={reloadAll}
@@ -287,7 +287,7 @@ export default function CouncilFinalizePage() {
 
               {(!detail.phien.coDiemGVHD || !detail.phien.coDiemGVPB) && (
                 <Callout>
-                  Lưu ý nguồn tổng hợp (UC-36):{' '}
+                  Lưu ý nguồn tổng hợp điểm:{' '}
                   {[
                     !detail.phien.coDiemGVHD ? 'Thiếu điểm GVHD đã chốt' : null,
                     !detail.phien.coDiemGVPB ? 'Thiếu điểm GVPB đã chốt' : null,

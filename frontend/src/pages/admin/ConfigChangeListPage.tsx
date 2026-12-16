@@ -89,26 +89,16 @@ export default function ConfigChangeListPage({ role }: ConfigChangeListPageProps
       )}
 
       <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="text-xl font-bold">
-              {isKhoa ? 'Duyệt đề xuất sửa cấu hình giữa Đợt' : 'Đề xuất sửa cấu hình giữa Đợt'}
-            </h3>
-            <p className="mt-1 text-base text-pending">
-              {isKhoa
-                ? 'Xem yêu cầu của Admin, xác nhận duyệt hoặc từ chối kèm lý do.'
-                : 'Gửi yêu cầu sửa cấu hình đợt đã khóa và theo dõi trạng thái xử lý của Khoa.'}
-            </p>
-          </div>
-          {!isKhoa && (
+        {!isKhoa && (
+          <div className="flex justify-end">
             <Link
               to="/admin/config-requests/new"
               className="rounded-lg bg-primary px-5 py-2.5 text-base font-semibold text-white transition-colors hover:bg-primary-dark"
             >
               Gửi yêu cầu mới
             </Link>
-          )}
-        </div>
+          </div>
+        )}
 
         <div role="tablist" aria-label="Lọc theo trạng thái" className="flex flex-wrap gap-2">
           {filters.map(item => (

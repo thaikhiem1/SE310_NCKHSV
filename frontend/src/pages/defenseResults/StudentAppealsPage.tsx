@@ -119,8 +119,8 @@ export default function StudentAppealsPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Gửi phúc khảo điểm (SV13)"
-        description="Gửi yêu cầu phúc khảo / khiếu nại điểm trong thời hạn quy định kèm lý do và minh chứng, theo dõi tiến trình xử lý từ Khoa và giảng viên (UC-40)."
+        title="Gửi phúc khảo điểm"
+        description="Gửi yêu cầu phúc khảo hoặc khiếu nại điểm trong thời hạn quy định kèm lý do và minh chứng, theo dõi tiến trình xử lý từ Khoa và giảng viên."
         busy={loading}
         onRefresh={reload}
       />

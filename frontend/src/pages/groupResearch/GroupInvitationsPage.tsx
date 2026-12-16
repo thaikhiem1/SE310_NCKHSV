@@ -36,7 +36,12 @@ export default function GroupInvitationsPage() {
     finally { setBusy(false) }
   }
   return <div className="space-y-4">
-    <div className="flex items-center justify-between"><h1 className="text-xl font-bold">Lời mời tham gia nhóm</h1><button className={secondary} onClick={() => void load()}>Làm mới</button></div>
+    <div className="flex items-center justify-between">
+      <div>
+        <h1 className="text-xl font-bold">Lời mời tham gia nhóm</h1>
+      </div>
+      <button className={secondary} onClick={() => void load()}>Làm mới</button>
+    </div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
     {loading ? <p>Đang tải...</p> : hasGroup ? <div className={panel}>Bạn đã tham gia một nhóm trong đợt hiện tại. <Link className="text-primary underline" to="/sinhvien/group-topic/my-group">Xem nhóm của tôi</Link></div> : items.length === 0 ? <div className={panel}>Không có lời mời đang chờ xác nhận.</div> : items.map(item =>

@@ -72,7 +72,7 @@ export default function GroupManagementPage() {
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-xl font-bold">Nhóm nghiên cứu của tôi</h1><p className="text-sm text-pending">Tạo nhóm, theo dõi thành viên và gửi lời mời</p></div>
+      <div><h1 className="text-xl font-bold">Nhóm nghiên cứu của tôi</h1></div>
       <button className={secondary} onClick={() => { void refreshRound(); void load() }}>Làm mới</button>
     </div>
     {error && <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}

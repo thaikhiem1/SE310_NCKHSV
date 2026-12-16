@@ -1,7 +1,7 @@
 export const channelLabels: Record<string, string> = {
   TrongHeThong: 'Trong hệ thống',
-  Email: 'Email mock',
-  ZaloZNS: 'Zalo ZNS mock',
+  Email: 'Email',
+  ZaloZNS: 'Zalo ZNS',
 }
 
 export { formatDateTime as formatNotificationDate } from './formatDateTime'

@@ -92,7 +92,7 @@ export default function SupervisorApprovalPage() {
     finally { setWorking(false) }
   }
   return <div className="space-y-5">
-    <div className="flex items-center justify-between gap-3"><div><h1 className="text-xl font-bold">Duyệt nhóm & đề xuất</h1><p className="text-sm text-pending">Đề tài gửi tới giảng viên hướng dẫn và giới hạn theo đợt</p></div><button className={secondary} onClick={() => void load()}>Làm mới</button></div>
+    <div className="flex items-center justify-between gap-3"><div><h1 className="text-xl font-bold">Duyệt nhóm & đề xuất</h1></div><button className={secondary} onClick={() => void load()}>Làm mới</button></div>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
     <div className="grid gap-4 lg:grid-cols-[310px_minmax(0,1fr)]">

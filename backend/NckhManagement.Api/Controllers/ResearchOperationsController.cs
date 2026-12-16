@@ -200,6 +200,42 @@ public sealed class ResearchOperationsController(AppDbContext db, DefenseCommitt
         });
     });
 
+    /// <summary>Lịch bảo vệ đã công bố của các đề tài thuộc nhóm sinh viên hiện tại.</summary>
+    [HttpGet("student/defense-schedules")]
+    [Authorize(Roles = "SinhVien")]
+    public Task<IActionResult> StudentDefenseSchedules(CancellationToken ct) => Run(async () =>
+    {
+        var topicIds = db.NhomSinhViens.AsNoTracking()
+            .Where(g => !g.DaXoa && g.MaDeTai.HasValue &&
+                (g.MaTruongNhom == Actor || g.ThanhVienNhoms.Any(m =>
+                    m.MaSinhVien == Actor && m.TrangThai == TrangThaiThanhVienNhom.DaVao)))
+            .Select(g => g.MaDeTai!.Value);
+        var schedules = await db.LichBaoVes.AsNoTracking()
+            .Where(l => topicIds.Contains(l.MaDeTai) && l.TrangThai == "ChinhThuc")
+            .OrderBy(l => l.ThoiGianBatDau)
+            .Select(l => new
+            {
+                l.MaLich, l.MaHoiDong, l.HoiDong.TenHoiDong, l.MaDeTai, l.DeTai.TenDeTai,
+                l.PhongBaoVe, l.ThoiGianBatDau, l.ThoiGianKetThuc, l.LanBaoVe
+            }).ToListAsync(ct);
+        var committeeIds = schedules.Select(s => s.MaHoiDong).Distinct().ToArray();
+        var members = await db.ThanhVienHoiDongs.AsNoTracking()
+            .Where(m => committeeIds.Contains(m.MaHoiDong))
+            .OrderBy(m => m.LoaiVaiTro)
+            .Select(m => new
+            {
+                m.MaHoiDong, m.GiangVien.HoTen, m.GiangVien.MaSo,
+                vaiTro = m.LoaiVaiTro.ToString()
+            }).ToListAsync(ct);
+        return Ok(schedules.Select(s => new
+        {
+            s.MaLich, s.MaHoiDong, s.TenHoiDong, s.MaDeTai, s.TenDeTai,
+            s.PhongBaoVe, s.ThoiGianBatDau, s.ThoiGianKetThuc, s.LanBaoVe,
+            thanhVien = members.Where(m => m.MaHoiDong == s.MaHoiDong)
+                .Select(m => new { m.HoTen, m.MaSo, m.vaiTro })
+        }));
+    });
+
     private static string[]? ParseRequiredDocuments(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return Array.Empty<string>();

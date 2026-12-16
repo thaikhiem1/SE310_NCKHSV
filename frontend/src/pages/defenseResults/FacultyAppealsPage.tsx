@@ -138,8 +138,8 @@ export default function FacultyAppealsPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Khoa · Xử lý phúc khảo điểm (K13)"
-        description="Tiếp nhận yêu cầu phúc khảo từ sinh viên, chuyển GV/Hội đồng liên quan phản hồi, phê duyệt giữ nguyên hoặc điều chỉnh điểm kèm log trước/sau (UC-40)."
+        title="Khoa · Xử lý phúc khảo điểm"
+        description="Tiếp nhận yêu cầu phúc khảo từ sinh viên, chuyển giảng viên hoặc Hội đồng liên quan phản hồi, phê duyệt giữ nguyên hoặc điều chỉnh điểm kèm lịch sử trước và sau."
         busy={loading || loadingRounds}
         onRefresh={() => {
           void reloadRounds()
