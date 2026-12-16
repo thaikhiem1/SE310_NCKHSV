@@ -4,9 +4,7 @@ import { Link } from 'react-router-dom'
 export default function RegistrationConfigurationSelectionPage() {
   return (
     <div className="space-y-1">
-      <p className="mb-4 text-base text-pending">Thiết lập mốc thời gian, quy định và tiêu chí đánh giá cho từng đợt nghiên cứu</p>
       <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 lg:p-8">
-        <h1 className="text-xl font-bold text-ink">Cấu hình đợt nghiên cứu</h1>
         <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-12 text-center sm:py-16">
           <div className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden="true">
             <svg className="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">

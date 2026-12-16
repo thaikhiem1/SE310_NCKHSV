@@ -64,7 +64,7 @@ export default function RegistrationBansPanel({ mode }: { mode: 'student' | 'fac
   }, [revision])
   const rows = bans.filter(b => `${b.hoTen} ${b.maSo} ${b.tenDeTai} ${labels[b.trangThai]}`.toLowerCase().includes(search.toLowerCase()))
   return <section className={`${card} space-y-3`}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">Hạn chế đăng ký · UC-47</h2><button type="button" className={secondary} onClick={load}>Làm mới</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold">Hạn chế đăng ký</h2><button type="button" className={secondary} onClick={load}>Làm mới</button></div>
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     {success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
     <input className={field} placeholder="Tìm sinh viên / đề tài / trạng thái" value={search} onChange={e => setSearch(e.target.value)}/>

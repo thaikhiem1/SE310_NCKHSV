@@ -56,7 +56,7 @@ export const gvNavItems: NavItem[] = [
     tabs: [
       { code: 'GV10', label: 'Nhập điểm', path: 'council-scoring' },
       { code: 'GV11', label: 'Chốt điểm', path: 'council-finalize' },
-      { code: 'GV12', label: 'Biên bản & chỉnh sửa sau BV', path: 'defense-minutes' },
+      { code: 'GV12', label: 'Biên bản & chỉnh sửa sau bảo vệ', path: 'defense-minutes' },
     ],
   },
   { label: 'Phúc khảo', to: '/giangvien/appeal-responses' },
@@ -92,7 +92,7 @@ export const svNavItems: NavItem[] = [
     tabs: [
       { code: 'SV10', label: 'Lịch bảo vệ', path: 'schedule' },
       { code: 'SV11', label: 'Kết quả & bảng điểm', path: 'results' },
-      { code: 'SV12', label: 'Chỉnh sửa sau BV', path: 'post-defense-edits' },
+      { code: 'SV12', label: 'Chỉnh sửa sau bảo vệ', path: 'post-defense-edits' },
       { code: 'SV13', label: 'Gửi phúc khảo', path: 'appeals' },
     ],
   },

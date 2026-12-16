@@ -82,7 +82,7 @@ export default function LecturerAvailabilityPage() {
   }
   const official = schedules.filter(s => s.trangThaiLich === 'ChinhThuc')
   return <div className="space-y-5"><PageTitle title="Lịch rảnh & yêu cầu đổi lịch"
-    description="GV15 · Xem lịch bảo vệ liên quan và gửi đề nghị điều chỉnh cho Khoa."
+    description="Xem lịch bảo vệ liên quan và gửi đề nghị điều chỉnh cho Khoa."
     busy={loading} onRefresh={() => void load()}/>
     <RoundFilter rounds={rounds} roundId={roundId} setRoundId={setRoundId}/>
     {(error || roundError) && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error || roundError}</p>}

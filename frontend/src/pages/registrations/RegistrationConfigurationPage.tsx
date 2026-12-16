@@ -177,7 +177,6 @@ export default function RegistrationConfigurationPage({ viewOnly = false }: { vi
           <p className="mt-1 text-sm text-slate-500">{viewOnly ? 'Khoa được xem cấu hình nhưng không thể chỉnh sửa hoặc kích hoạt.' : readOnly ? 'Cấu hình đã được kích hoạt và chỉ có thể xem.' : 'Thiết lập thông tin và lưu thay đổi trong từng bước.'}</p></div>
         <fieldset disabled={readOnly || busy}>
           {step === 0 && <div className="space-y-5">
-            <p className="text-sm text-slate-600">Đăng ký đề tài luôn bắt buộc có giờ mở và hạn chót. Các mốc bỏ chọn Bắt buộc có thể để trống hạn chót; mốc nào có thời gian vẫn phải nằm trong đợt.</p>
             <div className="rounded-xl border border-blue-100 bg-slate-50 p-4 space-y-3">
               <h3 className="font-semibold text-slate-800">Tính nhanh hạn chót</h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(160px,2fr)_minmax(130px,1fr)_90px_110px_auto] items-end">

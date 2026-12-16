@@ -25,6 +25,7 @@ import LecturerAppealResponsePage from '../pages/defenseResults/LecturerAppealRe
 import FacultyScorePublicationPage from '../pages/defenseResults/FacultyScorePublicationPage'
 import FacultyAppealsPage from '../pages/defenseResults/FacultyAppealsPage'
 import StudentResultsPage from '../pages/defenseResults/StudentResultsPage'
+import StudentDefenseSchedulePage from '../pages/sinhvien/StudentDefenseSchedulePage'
 import StudentPostDefenseEditsPage from '../pages/defenseResults/StudentPostDefenseEditsPage'
 import StudentAppealsPage from '../pages/defenseResults/StudentAppealsPage'
 import BudgetManagementPage from '../pages/budget/BudgetManagementPage'
@@ -208,6 +209,7 @@ export default function AppRoutes() {
           '/sinhvien/budget': <BudgetManagementPage audience="sinhvien" />,
           '/sinhvien/reports/midterm-report': <MidtermReportPage />,
           '/sinhvien/reports/final-documents': <FinalDocumentsPage />,
+          '/sinhvien/defense/schedule': <StudentDefenseSchedulePage />,
           '/sinhvien/defense/results': <StudentResultsPage />,
           '/sinhvien/defense/post-defense-edits': <StudentPostDefenseEditsPage />,
           '/sinhvien/defense/appeals': <StudentAppealsPage />,

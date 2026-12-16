@@ -181,7 +181,7 @@ export default function CouncilScoringPage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Hội đồng · Nhập điểm độc lập (GV10)"
+        title="Hội đồng · Nhập điểm độc lập"
         description="Chấm điểm bảo vệ theo Rubric của đợt. Chỉ mở khi đến giờ bảo vệ; ẩn điểm các thành viên khác trước khi Chủ tịch chốt."
         busy={loading || loadingDetail}
         onRefresh={reloadAll}

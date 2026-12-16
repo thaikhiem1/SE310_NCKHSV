@@ -102,8 +102,8 @@ export default function LecturerAppealResponsePage() {
   return (
     <div className="space-y-5">
       <PageTitle
-        title="Giảng viên · Phản hồi phúc khảo (GV13)"
-        description="Xem yêu cầu phúc khảo do Khoa chuyển đến, kiểm tra minh chứng của sinh viên và gửi ý kiến phản hồi cho Khoa (UC-40)."
+        title="Giảng viên · Phản hồi phúc khảo"
+        description="Xem yêu cầu phúc khảo do Khoa chuyển đến, kiểm tra minh chứng của sinh viên và gửi ý kiến phản hồi cho Khoa."
         busy={loading}
         onRefresh={reloadAll}
       />
