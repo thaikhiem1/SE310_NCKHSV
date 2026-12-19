@@ -95,7 +95,7 @@ BEGIN
     -- =========================================================================
     -- A. TÀI KHOẢN NGƯỜI DÙNG (Pass@123)
     -- =========================================================================
-    INSERT INTO nguoidung (maso, hoten, email, password_hash, vaitrohethong, khoa, dakhoa, daxoa, phaidoimatkhau, ngaytao)
+    INSERT INTO nguoidung (maso, hoten, email, password_hash, vairohethong, khoa, dakhoa, daxoa, phaidoimatkhau, ngaytao)
     SELECT v.maso, v.hoten, lower(v.maso) || '@nckh.edu.vn', v_hash, v.role, v.khoa, false, false, false, v_now
     FROM (VALUES
         ('AD001', 'Quản trị hệ thống', 'Admin',     NULL::text),
@@ -266,14 +266,14 @@ BEGIN
     FROM (VALUES (v_gv1),(v_gv2),(v_gv3),(v_gv4),(v_gv5)) AS gv(id);
 
     -- Hội đồng Đợt 1 (lịch sử) & Đợt 2 (GV003 Chủ tịch, GV004 Thư ký, GV005 Ủy viên)
-    INSERT INTO hoidong (madot, tenhoidong, mota, trangthai, manguoitao, ngaytao)
-    VALUES (v_r1, 'Hội đồng CNPM Lịch sử', 'Hội đồng nghiệm thu khóa 2025', 'DaXepLich', v_khoa, v_now - interval '30 days')
+    INSERT INTO hoidong (madot, tenhoidong, trangthai, manguoitao, ngaytao)
+    VALUES (v_r1, 'Hội đồng CNPM Lịch sử', 'DaXepLich', v_khoa, v_now - interval '30 days')
     RETURNING mahoidong INTO v_hd1;
     INSERT INTO thanhvienhoidong (mahoidong, magiangvien, loaivaitro) VALUES
         (v_hd1, v_gv3, 'ChuTich'), (v_hd1, v_gv4, 'ThuKy'), (v_hd1, v_gv5, 'UyVien');
 
-    INSERT INTO hoidong (madot, tenhoidong, mota, trangthai, manguoitao, ngaytao)
-    VALUES (v_r2, 'Hội đồng CNPM 01', 'Hội đồng chấm bảo vệ đợt hiện tại', 'DaXepLich', v_khoa, v_now - interval '10 days')
+    INSERT INTO hoidong (madot, tenhoidong, trangthai, manguoitao, ngaytao)
+    VALUES (v_r2, 'Hội đồng CNPM 01', 'DaXepLich', v_khoa, v_now - interval '10 days')
     RETURNING mahoidong INTO v_hd2;
     INSERT INTO thanhvienhoidong (mahoidong, magiangvien, loaivaitro) VALUES
         (v_hd2, v_gv3, 'ChuTich'), (v_hd2, v_gv4, 'ThuKy'), (v_hd2, v_gv5, 'UyVien');
@@ -613,7 +613,7 @@ BEGIN
         'module', jsonb_build_object('batBaoCaoGiuaKy', true, 'danhMucHoSoBatBuoc', v_req_docs_json)
     );
     INSERT INTO lichsucauhinhdot (madot, manguoithaydoi, phienban, giatricu, giatrimoi, lydo, ngaythaydoi)
-    VALUES (v_r2, v_admin, 1, NULL, v_cfg_json, 'Kích hoạt cấu hình khởi tạo Đợt Demo', v_now - interval '60 days');
+    VALUES (v_r2, v_admin, 1, '{}'::jsonb, v_cfg_json, 'Kích hoạt cấu hình khởi tạo Đợt Demo', v_now - interval '60 days');
 
     INSERT INTO mauthongbao (loaithongbao, kenhgui, tieudemau, noidungmau, bat, manguoicapnhat, ngaycapnhat) VALUES
         ('NghiepVuNghienCuu', 'TrongHeThong', 'Thông báo nghiệp vụ: {{tenDeTai}}', 'Hệ thống ghi nhận cập nhật mới cho đề tài {{tenDeTai}}.', true, v_admin, v_now),
